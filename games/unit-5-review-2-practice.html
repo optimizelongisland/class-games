@@ -31,6 +31,7 @@ i{font-style:italic} sup{font-size:.7em} sub{font-size:.7em}
 .btn:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 h1{font:800 clamp(1.7rem,1.2rem + 2vw,2.6rem)/1.05 var(--disp);margin:0}
 .sub{color:var(--mute);margin:.3rem 0 0}
+.matchnote{display:inline-block;margin:.7rem 0 0;padding:.55rem 1rem;background:var(--soft);border:2px solid var(--accent);border-radius:12px;color:var(--accent);font-weight:800;font-size:1.15rem}
 .head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem;align-items:flex-end;border-bottom:3px solid var(--ink);padding-bottom:.8rem;margin-bottom:1.2rem}
 .head .who{font:600 1rem var(--body);color:var(--mute)}
 .stn{margin-bottom:1.6rem;padding-bottom:1.2rem;border-bottom:1px dashed var(--line)}
@@ -378,7 +379,7 @@ function form() {
     '<form id="cf" class="codebox"><label for="cd">Type the code the stations game gave you</label><div class="row"><input type="text" id="cd" maxlength="20" placeholder="Example: Fox7K" autocomplete="off" autocapitalize="characters" value="' + esc(code) + '"><button class="btn" type="submit">Start my practice</button></div><p id="cmsg" class="empty">' + (code && !fromCode ? 'That code doesn’t look right. Check each letter and number and try again.' : '') + '</p></form>' +
     '<a class="btn ghost nocode" href="?pick=1' + keep + '">No code? Click here</a></main>' :
     '<a class="back2" href="?' + keep.slice(1) + '">← I have a code</a>' +
-    '<h1>Pick your own questions</h1><p class="sub">Pick the review questions you want more practice on. <b>The numbers match your review packet (1 to 20).</b></p>' +
+    '<h1>Pick your own questions</h1><p class="sub">Pick the review questions you want more practice on. </p><p class="matchnote">📋 These questions match the order of your review sheet (#1 to #20).</p>' +
     '<form id="f"><label for="nm">First name</label><input type="text" id="nm" maxlength="16" value="' + esc(name) + '" autocomplete="off">' +
     '<div class="picks">' + Object.keys(P).map(Number).map(n => '<label><input type="checkbox" value="' + n + '"' + (on.has(n) ? ' checked' : '') + '><span><b>' + n + '.</b> ' + P[n].topic + '</span></label>').join('') + '</div>' +
     '<button class="btn" type="submit">Start practicing</button> <span id="msg" class="empty"></span></form></main>');
