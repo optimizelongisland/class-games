@@ -140,6 +140,7 @@ h2{font:800 clamp(1.4rem,1rem + 1.2vw,2.1rem)/1.1 var(--disp);margin:0 0 .8rem}
 .pc h3{font:400 clamp(1.4rem,.9rem + 2vw,2.5rem)/1 var(--disp);white-space:nowrap;color:#ffcf3a;text-shadow:0 4px 0 #9b2fae,0 0 24px rgba(255,207,58,.35);margin:0 0 .3rem;letter-spacing:1px}
 .pc .yours{display:inline-block;background:#ffcf3a;color:#2a1240;font:400 clamp(1rem,.85rem + .6vw,1.3rem) var(--disp);padding:.3rem 1.1rem;border-radius:999px;box-shadow:0 3px 0 #b8861a;margin:0}
 .pc>p{margin:.25rem 0}
+.npnote{background:rgba(255,207,58,.12);border:2px solid #ffcf3a;border-radius:12px;padding:.7rem 1rem;margin:.6rem 0 1rem;font-size:1.05rem}
 .lvls{display:grid;gap:.55rem;margin-top:.6rem;text-align:center}
 .lvl{border:2.5px solid #ffcf3a;border-radius:18px;background:#2a1a4e;display:flex;overflow:hidden;position:relative;transition:opacity .2s}
 .lvl .side{flex:0 0 7rem;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:.4rem .3rem;text-align:center;color:#2a1240;background:#ffcf3a}
@@ -402,7 +403,7 @@ function meta() {
   const live = U.dbBase() ? '<span class="pill"><span class="dot ' + (online === false ? 'off' : online ? 'on' : '') + '"></span>' + (online === false ? 'Board offline' : 'Board') + '</span>' : '';
   $('#meta').innerHTML = (S.started ? '<span class="pill">' + esc(label()) + '</span><span class="pill">' + doneList().length + ' / ' + U.READY.length + ' done</span>' + (hasPts() ? '<span class="pill">⭐ Team ' + teamPts() + ' points</span>' : '') : '') + live;
 }
-function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 1600); }
+function toast(t, ms) { const el = $('#toast'); el.textContent = t; el.hidden = false; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, ms || 1600); }
 
 /* ---------- screens ---------- */
 function render() {
@@ -471,13 +472,15 @@ function goStation(n) {
 
 // worked example from the practice pages, shown one step at a time
 const EX = n => U.PRACTICE && U.PRACTICE[n] && U.PRACTICE[n].ex;
-function exPanel(n) {
+function exPanel(n, key) {
   // an extra problem like this station's, answered the same way (pick or type), part by part
-  const P = U.PRACTICE[n], x = xs[n] = xs[n] || { k: 0, j: 0, wrong: [], got: [], typed: '', solved: false, msg: '', miss: false };
+  // key 'np…' = the new problem after a Teacher Check-In (worth 5 points on the first try)
+  key = key || n; const NP = String(key).startsWith('np');
+  const P = U.PRACTICE[n], x = xs[key] = xs[key] || { k: 0, j: 0, wrong: [], got: [], typed: '', solved: false, msg: '', miss: false };
   const t = P.tries[x.k % P.tries.length], Sb = t.sub, one = Sb.length === 1, cur = Sb[x.j], last = x.j === Sb.length - 1;
   const PLx = i => '(' + 'abcdef'[i] + ')';
   const shown = (p, i) => p.t === 'mc' ? p.choices[p.right] : (p.prefix ? p.prefix + ' ' : '') + esc(x.got[i] || '');
-  let h = '<div class="panel" id="expanel"><p class="tag">Extra example for Station ' + n + '</p><p class="ptext" style="margin:0 0 .4rem">' + t.q + '</p>' + (t.graph ? U.graph(t.graph) : '') +
+  let h = '<div class="panel" id="expanel"><p class="tag">' + (NP ? 'New problem' : 'Extra example for Station ' + n) + '</p><p class="ptext" style="margin:0 0 .4rem">' + t.q + '</p>' + (t.graph ? U.graph(t.graph) : '') +
     Sb.slice(0, x.j).map((p, i) => '<div class="part ok"><p class="pq"><b>' + PLx(i) + '</b> ' + p.q + '</p><div class="got">✓ ' + shown(p, i) + '</div></div>').join('') +
     '<div class="part now"><p class="pq">' + (one ? (cur.q || 'Your answer:') : '<b>' + PLx(x.j) + '</b> ' + cur.q) + '</p>';
   if (cur.t === 'mc') h += '<div class="chs" id="xchs">' + cur.choices.map((c, i) => { const bad = x.wrong.includes(i), ok = x.solved && i === cur.right;
@@ -490,7 +493,7 @@ function exPanel(n) {
       '<input id="xans" inputmode="' + (cur.t === 'num' ? 'decimal' : 'text') + '" placeholder="' + esc(cur.placeholder || 'Type your answer') + '" spellcheck="false" autocapitalize="off" value="' + esc(x.typed) + '"' + (x.solved ? ' disabled' : '') + '>' +
       (x.solved ? '' : '<button class="btn fill cyan" type="submit">Check</button>') + '</form>';
   if (x.solved) h += '<div class="fb good">✓ Correct!' + (cur.ans ? ' ' + cur.ans : '') + '</div>' +
-      (last ? (P.tries.length > 1 ? '<button class="pill2 ex" id="xmore" style="margin-top:.7rem">Try another example</button>' : '') : '<button class="pill2 ex" id="xnext" style="margin-top:.7rem">Next: part ' + PLx(x.j + 1) + '</button>');
+      (last ? (NP ? '<button class="btn fill cyan" id="xfin" style="margin-top:.7rem">Continue</button>' : P.tries.length > 1 ? '<button class="pill2 ex" id="xmore" style="margin-top:.7rem">Try another example</button>' : '') : '<button class="pill2 ex" id="xnext" style="margin-top:.7rem">Next: part ' + PLx(x.j + 1) + '</button>');
   else if (x.msg) h += '<div class="fb ' + (x.miss ? 'bad' : 'info') + '">' + esc(x.msg) + '</div>';
   return h + '</div></div>';
 }
@@ -501,14 +504,15 @@ function renderExtra(q) {
   $('#exback').onclick = () => { exOpen = 0; render(); scrollTo(0, 0); };
   wireEx(q.n);
 }
-function wireEx(n) {
-  const P = U.PRACTICE[n], x = xs[n], t = P.tries[x.k % P.tries.length], cur = t.sub[x.j];
+function wireEx(n, key, onFin) {
+  key = key || n;
+  const P = U.PRACTICE[n], x = xs[key], t = P.tries[x.k % P.tries.length], cur = t.sub[x.j];
   const answer = val => {
     const r = U.check(cur, val);
     x.typed = cur.t === 'mc' ? '' : String(val);
     if (r.empty) { x.msg = r.msg; x.miss = false; }
     else if (r.ok) { x.solved = true; x.msg = ''; x.miss = false; if (cur.t !== 'mc') x.got[x.j] = String(val).trim(); }
-    else { if (cur.t === 'mc') x.wrong.push(+val); x.miss = true; x.msg = r.msg || 'Not quite. Check your work and try again.'; }
+    else { if (cur.t === 'mc') x.wrong.push(+val); x.miss = true; x.missed = true; x.msg = r.msg || 'Not quite. Check your work and try again.'; }
     render(); const pnl = $('#expanel'); if (pnl && !x.solved) { const a = $('#xans'); if (a && a.focus) a.focus(); }
   };
   if ($('#xchs')) $('#xchs').onclick = e => { const b = e.target.closest('.ch'); if (b && !b.disabled) answer(+b.dataset.i); };
@@ -527,11 +531,33 @@ function wireEx(n) {
     }
   } else if (a && a.classList.contains('mf') && x.got[x.j]) mfSet(a, x.got[x.j]);
   if ($('#xnext')) $('#xnext').onclick = () => { Object.assign(x, { j: x.j + 1, wrong: [], typed: '', solved: false, msg: '', miss: false }); render(); };
+  if ($('#xfin') && onFin) $('#xfin').onclick = onFin;
   if ($('#xmore')) $('#xmore').onclick = () => { Object.assign(x, { k: x.k + 1, j: 0, wrong: [], got: [], typed: '', solved: false, msg: '', miss: false }); render(); };
+}
+// after a Teacher Check-In the locked problem pays nothing; the pair solves a new problem like it instead
+const npActive = st => (st.tu || []).includes(S.part) && !(st.npd || []).includes(S.part) && !!(U.PRACTICE && U.PRACTICE[S.cur]);
+function renderNew(q, st) {
+  const P = U.PRACTICE[q.n];
+  if (!st.np || st.np.part !== S.part) st.np = { part: S.part, k: P.tries.length - 1, j: 0, wrong: [], got: [], typed: '', solved: false, msg: '', miss: false, missed: false };
+  xs['np' + q.n] = st.np;
+  view.innerHTML = '<div class="stn"><section class="card"><div class="sthead"><h2 style="margin:0">Station ' + q.n + ': new problem</h2></div>' +
+    '<p class="npnote">🙋 Your teacher helped with this one, so now try a new problem like it. <b>Get it right on the first try for 5 points.</b></p>' +
+    exPanel(q.n, 'np' + q.n) + '</section></div>';
+  wireEx(q.n, 'np' + q.n, () => finishNew(q, st));
+}
+function finishNew(q, st) {
+  const ap = st.np.missed ? 0 : 5, p = q.parts[S.part];
+  S.tp = (S.tp || 0) + ap; st.ap = (st.ap || 0) + ap;
+  st.npd = st.npd || []; st.npd.push(S.part);
+  st.got = st.got || []; st.got[S.part] = U.keyOf(p);   // the original problem shows its answer
+  st.np = null; delete xs['np' + q.n];
+  advance(); scrollTo(0, 0);
+  toast(ap ? 'Nice work! +5 points' : 'Correct! No points this time.', 3000);
 }
 function renderStation() {
   const q = U.byN(S.cur), st = qs(S.cur), P = q.parts;
   if (exOpen === q.n && EX(q.n)) return renderExtra(q);
+  if (npActive(st)) return renderNew(q, st);
   let parts = '';
   for (let k = 0; k < S.part; k++) {
     const sk = st.sk[k];
@@ -706,10 +732,12 @@ function submit(val, el) {
     st.got = st.got || []; st.got[S.part] = p.t === 'mc' ? U.keyOf(p) : String(val).trim();
     const d = doneList().length, k = answerer();   // d = this team's station count so far (0 = first)
     st.won = st.won || {}; st.won[k] = (st.won[k] || 0) + 1;   // who answered this part right
-    const ap = S.wrongNow || st.w[S.part] ? 5 : 10; S.tp = (S.tp || 0) + ap; st.ap = (st.ap || 0) + ap;
-    const msg = PRAISE[Math.floor(Math.random() * PRAISE.length)] + ' +' + ap + ' points';
+    // after a Teacher Check-In the part earns no points, and the station gets no bonus game
+    const helped = (st.tu || []).includes(S.part);
+    const ap = helped ? 0 : S.wrongNow || st.w[S.part] ? 5 : 10; S.tp = (S.tp || 0) + ap; st.ap = (st.ap || 0) + ap;
+    const msg = helped ? 'Correct! No points after a Teacher Check-In.' : PRAISE[Math.floor(Math.random() * PRAISE.length)] + ' +' + ap + ' points';
     advance();
-    if (st.done) reward(msg, d, stationWinner(st, d)); else toast(msg);   // one game per station, after the last part
+    if (st.done && !(st.tu || []).length) reward(msg, d, stationWinner(st, d)); else toast(msg, helped ? 3500 : 0);   // one game per station, after the last part
     return;
   }
   st.w[S.part] = (st.w[S.part] || 0) + 1; S.wrongNow++;
