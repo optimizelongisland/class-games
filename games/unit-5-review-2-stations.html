@@ -467,7 +467,7 @@ function exPanel(n) {
     Sb.slice(0, x.j).map((p, i) => '<div class="part ok"><p class="pq"><b>' + PLx(i) + '</b> ' + p.q + '</p><div class="got">✓ ' + shown(p, i) + '</div></div>').join('') +
     '<div class="part now"><p class="pq">' + (one ? (cur.q || 'Your answer:') : '<b>' + PLx(x.j) + '</b> ' + cur.q) + '</p>';
   if (cur.t === 'mc') h += '<div class="chs" id="xchs">' + cur.choices.map((c, i) => { const bad = x.wrong.includes(i), ok = x.solved && i === cur.right;
-      return '<button class="ch' + (bad ? ' bad' : '') + (ok ? ' good' : '') + '" data-i="' + i + '"' + (bad || x.solved ? ' disabled' : '') + '><span class="k">(' + (i + 1) + ')</span><span>' + c + '</span></button>'; }).join('') + '</div>';
+      return '<button class="ch' + (bad ? ' bad' : '') + (ok ? ' good' : '') + '" data-i="' + i + '"' + (bad || x.solved ? ' disabled' : '') + '><span class="k">' + (i + 1) + ')</span><span>' + c + '</span></button>'; }).join('') + '</div>';
   else if (cur.t === 'expr') h += '<form class="ans" id="xansf" autocomplete="off">' + (cur.prefix ? '<span class="pre">' + cur.prefix + '</span>' : '') +
       '<div class="mf" id="xans" contenteditable="' + (x.solved ? 'false' : 'true') + '" role="textbox" aria-label="Your answer" spellcheck="false" autocapitalize="off" data-ph="Type your answer"></div>' +
       (x.solved ? '' : '<button class="btn fill cyan" type="submit">Check</button>') + '</form>' +
@@ -528,7 +528,7 @@ function renderStation() {
   if (p.t === 'mc') {
     const tried = (st.wa[S.part] || []).map(Number);
     inp = '<div class="chs' + (HIDE ? ' lets' : '') + '" id="chs">' + p.choices.map((c, i) => {
-      const L = '(' + (i + 1) + ')', bad = tried.includes(i);
+      const L = (i + 1) + ')', bad = tried.includes(i);
       return '<button class="ch' + (bad ? ' bad' : '') + '" data-i="' + i + '"' + (bad ? ' disabled' : '') + ' aria-label="Choice ' + L + '"><span class="k">' + L + '</span>' + (HIDE ? '' : '<span>' + c + '</span>') + '</button>';
     }).join('') + '</div>';
   } else if (p.t === 'expr') {
@@ -559,7 +559,7 @@ function renderStation() {
     (q.alt && altOpen === q.n ? '<div class="panel altp"><p class="alt">' + q.alt.html + '</p><p class="note">' + q.alt.note + '</p></div>' : '') +
     (probOpen === q.n ? '<div class="panel"><div class="ptext">' + q.text + '</div>' + (q.graph ? U.graph(q.graph) : '') +
       (HIDE ? '<p class="pq" style="margin-top:.8rem">' + (P.length > 1 ? '<b>' + PL(S.part) + '</b> ' : '') + p.q + '</p>' +
-        (p.t === 'mc' ? '<div class="chs pchs">' + p.choices.map((c, i) => '<div class="ch"><span class="k">(' + (i + 1) + ')</span><span>' + c + '</span></div>').join('') + '</div>' : '') : '') + '</div>' : '');
+        (p.t === 'mc' ? '<div class="chs pchs">' + p.choices.map((c, i) => '<div class="ch"><span class="k">' + (i + 1) + ')</span><span>' + c + '</span></div>').join('') + '</div>' : '') : '') + '</div>' : '');
   view.innerHTML = '<div class="stn"><section class="card"><div class="sthead"><h2 class="stitle">Station ' + q.n + '</h2>' +
     '<button class="btn line violet" id="leave">&larr; <span class="wl">Wrong station? </span>Back to the board</button></div>' +
     '</section>' +
