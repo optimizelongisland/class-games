@@ -589,8 +589,8 @@ function renderStation() {
   }
   // two wrong tries on a part: the station locks until the teacher comes over and types the teacher code
   if (tLocked(st, S.part)) {
-    view.insertAdjacentHTML('beforeend', '<div class="tlock"><div class="tl"><p class="tlh">🙋 Get your teacher!</p>' +
-      '<p class="tls">Two tries missed. Raise your hand. Your teacher will help, then you can keep going.</p>' +
+    view.insertAdjacentHTML('beforeend', '<div class="tlock"><div class="tl"><p class="tlh">🙋 Teacher Check-In</p>' +
+      '<p class="tls">Call your teacher over for assistance before you can move forward.</p>' +
       '<form id="tlf" autocomplete="off"><input id="tlc" type="password" placeholder="Teacher code" aria-label="Teacher code" spellcheck="false" autocapitalize="off"><button class="btn fill cyan" type="submit">Unlock</button></form>' +
       '<p class="tlm" id="tlm"></p></div></div>');
     $('#tlf').onsubmit = e => {
