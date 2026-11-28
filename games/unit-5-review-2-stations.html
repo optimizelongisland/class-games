@@ -214,7 +214,7 @@ h2{font:800 clamp(1.4rem,1rem + 1.2vw,2.1rem)/1.1 var(--disp);margin:0 0 .8rem}
 .chs.lets .ch .k{font-size:clamp(1.3rem,1rem + 1vw,1.7rem);width:auto;min-width:3.4rem;padding:0 .3rem;height:3.4rem;margin:0}
 .tlock{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:1rem;background:rgba(10,4,24,.85)}
 .tlock .tl{background:var(--panel2);border:3px solid var(--orange);border-radius:22px;padding:1.5rem 1.6rem;max-width:560px;width:100%;text-align:center;box-shadow:0 0 0 6px rgba(255,138,58,.18),0 20px 60px rgba(0,0,0,.7);animation:rpbump .5s ease}
-.tlock .tlh{font:400 clamp(2rem,1.5rem + 2vw,2.8rem)/1.1 var(--disp);color:var(--orange);margin:0 0 .6rem}
+.tlock .tlh{font:400 clamp(1.8rem,1.3rem + 2vw,2.6rem)/1.1 var(--disp);color:var(--orange);margin:0 0 .6rem}
 .tlock .tls{color:var(--fg);font-size:1.15rem;margin:0 0 1.1rem}
 .tlock form{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap}
 .tlock input{font:600 1.2rem var(--body);padding:.6rem .9rem;border-radius:12px;border:2px solid var(--line);background:#0c0816;color:var(--fg);width:12rem}
@@ -589,7 +589,7 @@ function renderStation() {
   }
   // two wrong tries on a part: the station locks until the teacher comes over and types the teacher code
   if (tLocked(st, S.part)) {
-    view.insertAdjacentHTML('beforeend', '<div class="tlock"><div class="tl"><p class="tlh">🙋 Teacher Check-In</p>' +
+    view.insertAdjacentHTML('beforeend', '<div class="tlock"><div class="tl"><p class="tlh">🙋 <span style="white-space:nowrap">Teacher Check‑In</span></p>' +
       '<p class="tls">Call your teacher over for assistance before you can move forward.</p>' +
       '<form id="tlf" autocomplete="off"><input id="tlc" type="password" placeholder="Teacher code" aria-label="Teacher code" spellcheck="false" autocapitalize="off"><button class="btn fill cyan" type="submit">Unlock</button></form>' +
       '<p class="tlm" id="tlm"></p></div></div>');
