@@ -198,14 +198,14 @@ const Q = [
     text: 'Find the first 5 terms given the formula ' + nw(v('f') + '(' + v('n') + ') = 2(5)' + sup(v('n') + ' ' + M + ' 1')),
     parts: [
       { t: 'mc', q: 'Choose the first 5 terms.', pq: '', labels: 'abcd',
-        choices: ['10, 50, 250, 1250, 6250', '2, 10, 50, 250, 1250', '1, 10, 100, 1000, 10000', '2, 7, 12, 17, 22'], answer: 1,
+        choices: ['10, 50, 250, 1250, 6250', '2, 10, 50, 250, 1250', '1, 5, 25, 125, 625', '2, 7, 12, 17, 22'], answer: 1,
         hints: ['The first term is ' + v('f') + '(1). Replace ' + v('n') + ' with 1: 2(5)' + sup('1 ' + M + ' 1') + ' = 2(5)' + sup('0') + '.',
                 'Anything to the 0 power is 1. Do the exponent BEFORE you multiply by 2.',
                 'Each term is 5 times the one before it.',
                 'Calculator tip: press the Y= key and type 2(5)^(X ' + M + ' 1) (use X for ' + v('n') + '). Then open the TABLE and read the y-values for X = 1, 2, 3, 4, 5.'] }
     ] },
   { n: 11, ready: true, title: 'Sequence: 1, 2, 4, 8, ...',
-    text: 'Given the following geometric sequence: &nbsp;1, 2, 4, 8, 16, 32, …',
+    text: 'Given the following geometric sequence:<br><span class="seqline">1, 2, 4, 8, 16, 32, …</span>',
     parts: [
       { t: 'mc', q: 'Which rule represents the ' + v('n') + 'th term of the sequence, and what is the 10th term?', labels: 'abcd',
         choices: [AN + '2' + sup(v('n')) + '<br>' + A('10') + '1024', AN + '1 + 2(' + v('n') + ' ' + M + ' 1)<br>' + A('10') + '19',
@@ -216,7 +216,7 @@ const Q = [
                 'For the 10th term, replace ' + v('n') + ' with 10. Do the exponent first: 2' + sup('9') + ' = 512.'] }
     ] },
   { n: 12, ready: true, title: 'Sequence: 4, 7, 10, ...',
-    text: 'Given the following arithmetic sequence: &nbsp;4, 7, 10, 13, 16, …',
+    text: 'Given the following arithmetic sequence:<br><span class="seqline">4, 7, 10, 13, 16, …</span>',
     parts: [
       { t: 'mc', q: 'Which rule represents the ' + v('n') + 'th term of the sequence, and what is the 12th term?', labels: 'abcd',
         choices: [AN + '3 + 4(' + v('n') + ' ' + M + ' 1)<br>' + A('12') + '47', AN + '4 + 3' + v('n') + '<br>' + A('12') + '40',
