@@ -212,7 +212,13 @@ h2{font:800 clamp(1.4rem,1rem + 1.2vw,2.1rem)/1.1 var(--disp);margin:0 0 .8rem}
 .chs.lets{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(.4rem,1.5vw,.8rem)}
 .chs.lets .ch{justify-content:center;padding:1rem .4rem}
 .chs.lets .ch .k{font-size:clamp(1.3rem,1rem + 1vw,1.7rem);width:auto;min-width:3.4rem;padding:0 .3rem;height:3.4rem;margin:0}
-.altp .alt{font:600 1.35rem/1.6 var(--body);color:var(--fg);margin:0}.altp .note{color:var(--mute);margin:.6rem 0 0}
+.altpop{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:1rem;background:rgba(10,4,24,.74);cursor:pointer;animation:cvnfade .25s ease}
+.altpop .ap{background:var(--panel2);border:3px solid var(--yellow);border-radius:22px;padding:1.4rem 1.6rem 1.3rem;max-width:680px;width:100%;box-shadow:0 0 0 6px rgba(255,210,61,.15),0 20px 60px rgba(0,0,0,.7);animation:rpbump .5s ease}
+.altpop .aph{font:400 clamp(1.4rem,1.1rem + 1.4vw,2rem)/1.15 var(--disp);color:var(--yellow);margin:0 0 .8rem;text-align:center}
+.altpop .alt{font:600 clamp(1.4rem,1.1rem + 1.2vw,1.9rem)/1.6 var(--body);color:var(--fg);margin:0}
+.altpop .note{color:var(--mute);margin:.7rem 0 0;font-size:1.05rem}
+.altpop .rpt{text-align:center;color:var(--mute);margin:1rem 0 0;font-size:.95rem}
+@keyframes cvnfade{from{opacity:0}to{opacity:1}}
 .pchs{margin-top:.6rem}.pchs .ch{cursor:default}
 .ch{display:flex;gap:.8rem;align-items:center;text-align:left;min-height:3rem;padding:.45rem .8rem;border-radius:14px;border:2px solid var(--line);background:var(--panel2);cursor:pointer;font-size:1rem;line-height:1.35}
 .ch .k{flex:none;display:grid;place-items:center;width:2.2rem;height:2.2rem;border-radius:10px;background:var(--line);font:600 1rem var(--mono)}
@@ -556,8 +562,7 @@ function renderStation() {
   // under the answer box: show the station problem, or open an extra example
   const tools = '<div class="tools"><button class="pill2' + (probOpen === q.n ? ' on' : '') + '" id="probb">📄 ' + (probOpen === q.n ? 'Hide' : 'Show') + ' station problem</button>' +
     (EX(q.n) ? '<button class="pill2 ex" id="exb">💡 Need an extra example?</button>' : '') +
-    (q.alt ? '<button class="pill2' + (altOpen === q.n ? ' on' : '') + '" id="altb">♾️ ' + (altOpen === q.n ? 'Hide' : 'Show me') + ' another way I could write this</button>' : '') + '</div>' +
-    (q.alt && altOpen === q.n ? '<div class="panel altp"><p class="alt">' + q.alt.html + '</p><p class="note">' + q.alt.note + '</p></div>' : '') +
+    '</div>' +
     (probOpen === q.n ? '<div class="panel"><div class="ptext">' + q.text + '</div>' + (q.graph ? U.graph(q.graph) : '') +
       (HIDE ? '<p class="pq" style="margin-top:.8rem">' + (P.length > 1 ? '<b>' + PL(S.part) + '</b> ' : '') + p.q + '</p>' +
         (p.t === 'mc' ? '<div class="chs pchs">' + p.choices.map((c, i) => '<div class="ch"><span class="k">' + (i + 1) + ')</span><span>' + c + '</span></div>').join('') + '</div>' : '') : '') + '</div>' : '');
@@ -576,7 +581,6 @@ function renderStation() {
     $('#rolepop').onclick = () => { rolesAt = 0; $('#rolepop').remove(); };
   }
   $('#probb').onclick = () => { probOpen = probOpen === q.n ? 0 : q.n; render(); };
-  if ($('#altb')) $('#altb').onclick = () => { altOpen = altOpen === q.n ? 0 : q.n; render(); };
   if ($('#exb')) $('#exb').onclick = () => { exOpen = q.n; render(); scrollTo(0, 0); };
   if (p.t === 'mc') $('#chs').onclick = e => { const b = e.target.closest('.ch'); if (b && !b.disabled) submit(+b.dataset.i, b); };
   else if (p.t === 'expr') {
@@ -776,6 +780,12 @@ function renderFeel() {
     '</div><div class="row" style="justify-content:center;margin-top:1.2rem"><button class="btn fill green big" id="nextst"' + (all ? '' : ' disabled') + '>' + (all ? 'Next station &rarr;' : 'Everyone pick one first') + '</button></div></section>';
   $('#feel').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; f[b.dataset.k] = b.dataset.v; render(); sync(); };
   $('#nextst').onclick = leaveStation;
+  // "another way to write it" pops up only after the station is right (shows under the bonus game), tap to close
+  if (q.alt && altOpen !== q.n) {
+    view.insertAdjacentHTML('beforeend', '<div class="altpop" id="altpop"><div class="ap"><p class="aph">♾️ Another way you could write this</p>' +
+      '<p class="alt">' + q.alt.html + '</p><p class="note">' + q.alt.note + '</p><p class="rpt">Tap anywhere to close</p></div></div>');
+    $('#altpop').onclick = () => { altOpen = q.n; $('#altpop').remove(); };
+  }
 }
 function leaveStation() {
   const left = U.READY.filter(x => !(S.q['q' + x.n] && S.q['q' + x.n].done));
