@@ -46,7 +46,7 @@ css = """
 @page{size:letter;margin:0}
 *{box-sizing:border-box}
 body{margin:0;font-family:'IBM Plex Sans','Segoe UI',Arial,sans-serif;color:#111}
-i{font-style:italic;padding-right:.12em} sup{font-size:.7em}
+i{font-style:italic;padding-right:.12em} sup{font-size:.7em} .seqline{display:block;text-align:center}
 .page{width:8.5in;height:11in;padding:.55in .6in .5in;display:flex;flex-direction:column;page-break-after:always;overflow:hidden}
 header{display:flex;align-items:center;gap:.25in;border-bottom:4px solid #111;padding-bottom:.18in}
 .num{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:1.45in;height:1.45in;background:#111;color:#fff;border-radius:.2in;font:800 72pt/1 'Bricolage Grotesque',Arial,sans-serif}
