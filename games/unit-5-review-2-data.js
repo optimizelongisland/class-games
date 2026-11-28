@@ -209,9 +209,9 @@ const Q = [
     parts: [
       { t: 'mc', q: 'Which rule represents the ' + v('n') + 'th term of the sequence, and what is the 10th term?', labels: 'abcd',
         choices: [AN + '2' + sup(v('n')) + '<br>' + A('10') + '1024', AN + '1 + 2(' + v('n') + ' ' + M + ' 1)<br>' + A('10') + '19',
-                  AN + '1(2)' + sup('(' + v('n') + ' ' + M + ' 1)') + '<br>' + A('10') + '512', AN + '1(2)' + sup('(' + v('n') + ' ' + M + ' 1)') + '<br>' + A('10') + '1024'], answer: 2,
+                  AN + '1(2)' + sup(v('n') + ' ' + M + ' 1') + '<br>' + A('10') + '512', AN + '1(2)' + sup(v('n') + ' ' + M + ' 1') + '<br>' + A('10') + '1024'], answer: 2,
         hints: ['Geometric means you MULTIPLY by the same number each time. What do you multiply 1 by to get 2? 2 by to get 4?',
-                'Geometric rule: ' + AN + v('a') + '<sub>1</sub> · ' + v('r') + sup('(' + v('n') + ' ' + M + ' 1)') + '. ' + v('a') + '<sub>1</sub> is the first term, ' + v('r') + ' is what you multiply by.',
+                'Geometric rule: ' + AN + v('a') + '<sub>1</sub> · ' + v('r') + sup(v('n') + ' ' + M + ' 1') + '. ' + v('a') + '<sub>1</sub> is the first term, ' + v('r') + ' is what you multiply by.',
                 'Check the rule: when ' + v('n') + ' = 1 it should give 1, and when ' + v('n') + ' = 2 it should give 2.',
                 'For the 10th term, replace ' + v('n') + ' with 10. Do the exponent first: 2' + sup('9') + ' = 512.'] }
     ] },
@@ -241,7 +241,7 @@ const Q = [
     text: 'The terms of a geometric sequence are given below.<br><span class="terms">1, &nbsp;&nbsp;' + fr('1', '3') + ', &nbsp;&nbsp;' + fr('1', '9') + ', &nbsp;&nbsp;' + fr('1', '27') + ', &nbsp;…</span>',
     parts: [
       { t: 'expr', vr: 'n', q: 'Write a rule for the ' + v('n') + 'th term of this geometric sequence.', answer: '(1/3)^(n-1)', key: 'aₙ = 1(1/3)ⁿ⁻¹', prefix: v('a') + '<sub>' + v('n') + '</sub> =', keypad: true,
-        hints: ['Geometric rule: ' + v('a') + '<sub>' + v('n') + '</sub> = ' + v('a') + '<sub>1</sub> · ' + v('r') + sup('(' + v('n') + ' ' + M + ' 1)') + '.',
+        hints: ['Geometric rule: ' + v('a') + '<sub>' + v('n') + '</sub> = ' + v('a') + '<sub>1</sub> · ' + v('r') + sup(v('n') + ' ' + M + ' 1') + '.',
                 'To find ' + v('r') + ', divide any term by the term before it: ' + fr('1', '3') + ' ÷ 1 = ?',
                 'Type the fraction with / inside parentheses, like (2/5). Then tap ^ and type ' + v('n') + ' ' + M + ' 1 up in the exponent.'] },
       { t: 'num', q: 'Determine the 7th term.', answer: 1 / 729, key: '1/729', prefix: v('a') + '<sub>7</sub> =',
