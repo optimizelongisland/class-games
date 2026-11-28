@@ -350,13 +350,13 @@ function blank() { return { gid: 'g' + Math.random().toString(36).slice(2, 8), n
 function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.gid) { if (s.ppts && s.tp == null) s.tp = Object.values(s.ppts).reduce((a, b) => a + (+b || 0), 0); return Object.assign(blank(), s); } } catch (e) {} return blank(); }
 function save() { S.last = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 const people = () => (S.names || []).map(x => x.trim()).filter(Boolean);
-// who does which role: the Explainer rotates through the partners, one station at a time; everyone else is the Checker
+// who does which role: the Recorder rotates through the partners, one station at a time
 function jobs(k) {
   const P = people(); if (P.length < 2) return null;
   const r = P[k % P.length];
   return { rec: r, exp: P.filter(x => x !== r).join(' & ') };
 }
-const jobBar = j => j ? '<div class="jobbar"><span class="jb r1"><b>🗣️ ' + esc(j.rec) + '</b> Explainer: talks it through &amp; taps</span><span class="jb r2"><b>✅ ' + esc(j.exp) + '</b> Checker: checks each step</span></div>' : '';
+const jobBar = j => j ? '<div class="jobbar"><span class="jb r1"><b>✏️ ' + esc(j.rec) + '</b> Recorder: writes the work &amp; types</span><span class="jb r2"><b>🗣️ ' + esc(j.exp) + '</b> Explainer: talks it through</span></div>' : '';
 const hue = i => Math.round((i - 1) * 360 / 16 + 190) % 360;
 // stations each student asked for extra practice on (plus any part the pair skipped)
 // station numbers are the review packet numbers (1 to 16), so practice uses them as they are
@@ -420,9 +420,8 @@ function renderSetup() {
     '<input data-n="' + k + '" maxlength="16" value="' + esc(S.names[k] || '') + '" autocomplete="off" autocapitalize="words" spellcheck="false"' + (k === 0 && !S.names[0] ? ' class="need"' : '') + '>' + (k === 0 ? '<span id="need" style="color:var(--yellow);font-size:.95rem"></span>' : '') + '</label>').join('');
   view.innerHTML = '<section class="card"><h2>Type your first names</h2><div class="names" id="names">' + nm + '</div></section>' +
     '<section class="card"><p class="lab">Your roles</p><p style="color:var(--mute);margin:0 0 .8rem">🔄 The game tells you who does which role at each station, and you switch every time.</p><div class="roles">' +
-    '<div class="role r1"><b>🗣️ Explainer</b><span>Talks through each step out loud and taps the answer.</span></div>' +
-    '<div class="role r2"><b>✅ Checker</b><span>Checks the work step by step. You both agree before you submit.</span></div></div>' +
-    '<p style="color:var(--mute);margin:.8rem 0 0">📝 Both of you write the work on your own review sheet.</p></section>' +
+    '<div class="role r1"><b>✏️ Recorder</b><span>Writes all the work on paper and types the answer or picks the choice.</span></div>' +
+    '<div class="role r2"><b>🗣️ Explainer</b><span>Talks through each step out loud.</span></div></div></section>' +
     '<div class="row"><button class="btn fill cyan big" id="go">Next: pick your first station &rarr;</button></div>';
   const check = () => {
     const miss = [!people().length && 'at least one first name'].filter(Boolean);
@@ -576,8 +575,8 @@ function renderStation() {
   const since = Date.now() - rolesAt, J = jobs(doneList().length);
   if (J && since < 6400) {
     view.insertAdjacentHTML('beforeend', '<div class="rolepop" id="rolepop" style="animation-delay:-' + since + 'ms"><div class="rp"><p class="rps">Station ' + q.n + '</p>' +
-      '<div class="rpr r1"><span class="ic">🗣️</span><div><b>' + esc(J.rec) + '</b><span>Explainer</span></div></div>' +
-      '<div class="rpr r2"><span class="ic">✅</span><div><b>' + esc(J.exp) + '</b><span>Checker</span></div></div>' +
+      '<div class="rpr r1"><span class="ic">✏️</span><div><b>' + esc(J.rec) + '</b><span>Recorder</span></div></div>' +
+      '<div class="rpr r2"><span class="ic">🗣️</span><div><b>' + esc(J.exp) + '</b><span>Explainer</span></div></div>' +
       '<p class="rpt">Tap anywhere to start</p></div></div>');
     $('#rolepop').onclick = () => { rolesAt = 0; $('#rolepop').remove(); };
   }
