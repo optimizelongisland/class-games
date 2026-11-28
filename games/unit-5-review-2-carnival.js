@@ -40,7 +40,7 @@ const CSS = `
 const COL = ['#ff5fa2', '#33d6ff', '#ffd23f', '#3ff09a', '#b18cff', '#ff8a3a'];
 const GAMES = {
   balloon: { name: 'Balloon Pop', how: 'Tap balloons to pop them. You have 8 seconds. Gold balloons are worth 3 points.' },
-  toss: { name: 'Paper Toss', how: 'Drag up and let go to flick the paper ball (on a computer, click and drag up). Aim for the moving bucket. 5 tosses.' },
+  toss: { name: 'Bucket Toss', how: 'Drag up and let go to toss the ball (on a computer, click and drag up). Land it in the moving bucket. 5 balls.' },
   ring: { name: 'Ring Toss', how: 'Drag up to aim. The dotted circle shows where the ring will land (it wiggles a little). Let go when it is around a peg. Far pegs are worth more. 5 rings.' },
   cans: { name: 'Can Knockdown', how: 'Tap where you want the bean bag to go. Knock down cans for 1 point each. Hit the bottom row and the cans on top fall too. Clear them all for a 3-point bonus. 5 bean bags.' },
   wheel: { name: 'Spin the Wheel', how: 'The wheel spins fast. Tap STOP and it slows to a stop. Time it to land on the 10. 1 spin.' },
@@ -217,7 +217,7 @@ function binX(now) { return W / 2 + Math.sin((now - toss.t0) / 1000 * toss.speed
 function binGeo() { const w = Math.max(76, Math.min(120, W * 0.14)); return { w, h: w * 1.05, y: H * 0.26 }; }
 function tossLand(d, p) { const g = binGeo(), dy = d.y0 - p.y; return toss.ball.x + (p.x - d.x0) / dy * (toss.ball.y - g.y); }
 function tossPath(f, e, g) { return { x: f.sx + (f.lx - f.sx) * e, y: f.sy + (g.y - f.sy) * e - Math.sin(Math.PI * e) * H * 0.22 }; }
-function tossStart() { tossSetup(); tick = tossTick; hud('Tosses left 5'); }
+function tossStart() { tossSetup(); tick = tossTick; hud('Balls left 5'); }
 function tossTick(now) {
   const f = toss.fly;
   if (f) {
@@ -243,30 +243,49 @@ function tossTick(now) {
     }
   }
   if (toss.face !== 'idle' && toss.face !== 'wow' && now - toss.faceAt > 1100) toss.face = 'idle';
-  hud('Tosses left ' + toss.left);
+  hud('Balls left ' + toss.left);
   tossDraw(now);
 }
 function tossScene(g, now) {
   const fy = g.y + g.h * 0.85, sw = Math.max(36, W / 14);
   // tent stripes
-  for (let x = 0, i = 0; x < W; x += sw, i++) { ctx.fillStyle = i % 2 ? '#fff1dc' : '#e8455a'; ctx.fillRect(x, 0, sw, fy); }
+  for (let x = 0, i = 0; x < W; x += sw, i++) { ctx.fillStyle = i % 2 ? '#ffe08a' : '#e8455a'; ctx.fillRect(x, 0, sw, fy); }
   ctx.fillStyle = 'rgba(10,10,30,.3)'; ctx.fillRect(0, 0, W, fy);
   // scalloped valance
   ctx.fillStyle = '#2f6fd6'; ctx.fillRect(0, 0, W, 34);
   for (let x = 0, i = 0; x < W + sw; x += sw, i++) { ctx.fillStyle = i % 2 ? '#ffd23f' : '#2f6fd6'; ctx.beginPath(); ctx.arc(x + sw / 2, 34, sw / 2, 0, Math.PI); ctx.fill(); }
   // bunting flags
-  const FC = ['#ffd23f', '#3ff09a', '#33d6ff', '#ff8a3a', '#b18cff'];
-  ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5; ctx.beginPath();
-  const sag = x => 70 + Math.sin(Math.PI * x / W) * 22; ctx.moveTo(0, sag(0)); for (let x = 0; x <= W; x += 10) ctx.lineTo(x, sag(x)); ctx.stroke();
-  for (let i = 0, x = 14; x < W; x += 34, i++) { const y = sag(x), sway = Math.sin(now / 400 + i) * 2; ctx.fillStyle = FC[i % 5]; ctx.beginPath(); ctx.moveTo(x - 10, y); ctx.lineTo(x + 10, y); ctx.lineTo(x + sway, y + 22); ctx.closePath(); ctx.fill(); }
+  // prize wall: plush prizes on shelves at both sides
+  const shW = Math.min(150, W * 0.17), PZ = ['🧸', '🦆', '🐻', '🦄', '🐸', '🐙', '🐶', '🦁', '🐼'];
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  for (const side of [0, 1]) {
+    const x0 = side ? W - shW - 8 : 8;
+    for (let r = 0; r < 3; r++) {
+      const y = 132 + r * ((fy - 150) / 3) + (fy - 150) / 3;
+      if (y > fy - 6) break;
+      ctx.fillStyle = '#7a3f18'; ctx.fillRect(x0, y, shW, 7); ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(x0, y + 7, shW, 4);
+      const fs = Math.min(34, (fy - 150) / 3 * 0.62); ctx.font = fs + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; ctx.fillStyle = '#c98a52';
+      for (let k = 0; k < 3; k++) ctx.fillText(PZ[(r * 3 + k + side * 4) % 9], x0 + shW * (k + 0.5) / 3, y - 2);
+    }
+  }
+  // string of carnival lights
+  const LC = ['#ffd23f', '#ff5fa2', '#33d6ff', '#3ff09a', '#ff8a3a'];
+  ctx.strokeStyle = '#2a2a3a'; ctx.lineWidth = 2; ctx.beginPath();
+  const sag = x => 66 + Math.abs(Math.sin(Math.PI * x / (W / 3))) * 16; ctx.moveTo(0, sag(0)); for (let x = 0; x <= W; x += 8) ctx.lineTo(x, sag(x)); ctx.stroke();
+  for (let i = 0, x = 12; x < W; x += 30, i++) {
+    const y = sag(x) + 5, on = (Math.floor(now / 260) + i) % 3 !== 0, c = LC[i % 5];
+    if (on) { const gl = ctx.createRadialGradient(x, y, 1, x, y, 16); gl.addColorStop(0, c + 'aa'); gl.addColorStop(1, c + '00'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, 16, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = on ? c : '#555a6a'; ctx.beginPath(); ctx.ellipse(x, y, 5, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2a2a3a'; ctx.fillRect(x - 3, y - 10, 6, 4);
+  }
   // marquee sign with blinking bulbs
-  const sw2 = Math.min(240, W * 0.5), sh = 46, sx = W / 2 - sw2 / 2, sy = Math.min(fy - sh - 20, 104);
+  const sw2 = Math.min(280, W * 0.5), sh = 50, sx = W / 2 - sw2 / 2, sy = Math.min(fy - sh - 20, 104);
   ctx.fillStyle = '#7a1f9e'; ctx.beginPath(); ctx.roundRect(sx, sy, sw2, sh, 12); ctx.fill();
   ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3; ctx.stroke();
   for (let i = 0; i < 14; i++) { const t = i / 14, on = (Math.floor(now / 180) + i) % 2; ctx.fillStyle = on ? '#fff6b0' : '#a8862a';
     const px = i < 7 ? sx + 10 + t * 2 * (sw2 - 20) : sx + 10 + (t - 0.5) * 2 * (sw2 - 20), py = i < 7 ? sy + 6 : sy + sh - 6; ctx.beginPath(); ctx.arc(px, py, 3, 0, Math.PI * 2); ctx.fill(); }
   ctx.fillStyle = '#fff'; ctx.font = '700 ' + Math.round(sh * 0.48) + 'px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('TOSS IT!', W / 2, sy + sh / 2 + 1);
+  ctx.fillText('BUCKET TOSS', W / 2, sy + sh / 2 + 1);
   // booth counter floor
   ctx.fillStyle = '#c98a52'; ctx.fillRect(0, fy, W, H - fy);
   ctx.strokeStyle = 'rgba(80,40,15,.35)'; ctx.lineWidth = 1.5;
@@ -276,6 +295,14 @@ function tossScene(g, now) {
   ctx.fillStyle = sh2; ctx.fillRect(0, fy, W, H - fy);
   ctx.fillStyle = '#e8455a'; ctx.fillRect(0, fy - 8, W, 8);
   ctx.textBaseline = 'alphabetic'; ctx.lineCap = 'butt';
+}
+function tossCounter() {
+  // wooden booth counter with a striped skirt, where the ball sits
+  const ct = toss.ball.y + toss.ball.r - 2, sw = Math.max(30, W / 18);
+  for (let x = 0, i = 0; x < W; x += sw, i++) { ctx.fillStyle = i % 2 ? '#fff1dc' : '#e8455a'; ctx.fillRect(x, ct + 14, sw, H - ct); }
+  ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.fillRect(0, ct + 14, W, H - ct);
+  const wg = ctx.createLinearGradient(0, ct, 0, ct + 16); wg.addColorStop(0, '#e0a463'); wg.addColorStop(1, '#9a5a28');
+  ctx.fillStyle = wg; ctx.fillRect(0, ct, W, 16); ctx.fillStyle = '#ffd23f'; ctx.fillRect(0, ct + 14, W, 3);
 }
 function tossDraw(now) {
   ctx.clearRect(0, 0, W, H);
@@ -305,6 +332,7 @@ function tossDraw(now) {
       for (let e = 0.08; e < 0.5; e += 0.07) { const q = tossPath(af, e, g); ctx.fillStyle = 'rgba(255,255,255,' + (0.8 - e) + ')'; ctx.beginPath(); ctx.arc(q.x, q.y, 4, 0, Math.PI * 2); ctx.fill(); }
     }
   }
+  tossCounter();
   toss.look = ball;
   // trail
   const fire = toss.streak >= 1;
@@ -332,13 +360,15 @@ function drawBin(x, g, part, now) {
   }
   const age = now - (toss.wob || 0), wob = toss.wob && age < 700 ? Math.sin(age / 45) * (1 - age / 700) * (toss.wobA || 0.1) : 0;
   ctx.save(); ctx.translate(x, top + h); ctx.rotate(wob); ctx.translate(-x, -(top + h));
-  if (part === 'back') { ctx.fillStyle = '#152a55'; ctx.beginPath(); ctx.ellipse(x, top, w / 2, w * 0.14, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); return; }
+  if (part === 'back') { ctx.fillStyle = '#5a1420'; ctx.beginPath(); ctx.ellipse(x, top, w / 2, w * 0.14, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); return; }
+  ctx.save(); ctx.beginPath();
+  ctx.moveTo(x - w / 2, top); ctx.lineTo(x + w / 2, top); ctx.lineTo(x + w * 0.38, top + h); ctx.lineTo(x - w * 0.38, top + h); ctx.closePath(); ctx.clip();
+  for (let k = -4; k < 4; k++) { ctx.fillStyle = k % 2 ? '#e8455a' : '#fff1dc'; ctx.fillRect(x + k * w / 7, top, w / 7 + 1, h); }
   const grd = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0);
-  grd.addColorStop(0, '#2a5fc0'); grd.addColorStop(0.45, '#5b9bff'); grd.addColorStop(1, '#244fa3');
-  ctx.fillStyle = grd; ctx.beginPath();
-  ctx.moveTo(x - w / 2, top); ctx.lineTo(x + w / 2, top); ctx.lineTo(x + w * 0.38, top + h); ctx.lineTo(x - w * 0.38, top + h); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.fillRect(x - w * 0.4, top + h * 0.86, w * 0.8, h * 0.06);
-  ctx.fillStyle = 'rgba(255,210,63,.9)'; for (let k = -1; k <= 1; k += 2) ctx.fillRect(x + k * w * 0.36 - 3, top + 4, 6, h * 0.8);
+  grd.addColorStop(0, 'rgba(0,0,0,.28)'); grd.addColorStop(0.45, 'rgba(255,255,255,.12)'); grd.addColorStop(1, 'rgba(0,0,0,.3)');
+  ctx.fillStyle = grd; ctx.fillRect(x - w / 2, top, w, h);
+  ctx.fillStyle = '#ffd23f'; ctx.fillRect(x - w / 2, top + h * 0.84, w, h * 0.1);
+  ctx.restore();
   ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(x, top, w / 2, w * 0.14, 0, 0, Math.PI); ctx.stroke();
   // face
   const ey = top + h * 0.4, ex = w * 0.17, er = w * 0.11, L = toss.look;
@@ -363,12 +393,16 @@ function drawBin(x, g, part, now) {
 function drawPaper(b) {
   const r = toss.ball.r * b.s;
   ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot);
-  ctx.fillStyle = '#f4f4f0'; ctx.beginPath();
-  for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, rr = r * (0.86 + 0.14 * ((i * 7) % 3) / 2); ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); }
-  ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = '#b9b9c4'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(-r * 0.5, -r * 0.2); ctx.lineTo(r * 0.1, r * 0.1); ctx.lineTo(r * 0.4, -r * 0.4); ctx.moveTo(-r * 0.2, r * 0.5); ctx.lineTo(r * 0.3, r * 0.3); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.save(); ctx.clip();
+  ctx.fillStyle = '#2f6fd6'; ctx.fillRect(-r, -r, 2 * r, 2 * r);
+  ctx.fillStyle = '#fff'; ctx.fillRect(-r, -r * 0.32, 2 * r, r * 0.64);
+  ctx.fillStyle = '#e8455a'; ctx.fillRect(-r, -r * 0.14, 2 * r, r * 0.28);
   ctx.restore();
+  ctx.fillStyle = '#ffd23f'; ctx.font = '700 ' + Math.round(r * 0.9) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('★', 0, -r * 0.55);
+  const sh = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r); sh.addColorStop(0, 'rgba(255,255,255,.45)'); sh.addColorStop(0.5, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(0,0,0,.3)');
+  ctx.fillStyle = sh; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+  ctx.textBaseline = 'alphabetic'; ctx.restore();
 }
 
 /* ---------------- 3. Paint Splat ---------------- */
