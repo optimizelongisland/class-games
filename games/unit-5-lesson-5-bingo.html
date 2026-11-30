@@ -1,0 +1,239 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<a href="../index.html" class="cg-back" style="position:fixed;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2147483000;background:rgba(20,20,28,.85);color:#f5f5f7;border:1px solid #3a3a48;border-radius:999px;padding:6px 14px;font:600 13px/1.2 system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(4px)">&larr; All games</a>
+<title>Evaluating Functions Bingo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: black game board of 20 colored number tiles; tapping one opens a full-screen question with a step-by-step reveal. Single dark look by design. */
+:root{
+  --bg:#000; --fg:#f5f7fb; --muted:#8d97a8; --panel:#111319; --line:#262a35;
+  --c0:#ff5a4d; --c1:#ff9f1c; --c2:#ffd60a; --c3:#2ecc71; --c4:#18c4d8; --c5:#3d8bff; --c6:#b15cff; --c7:#ff4fa3;
+  --ink:#0a0a0f;
+  --display:'Bricolage Grotesque',system-ui,sans-serif; --body:'IBM Plex Sans',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.45;padding-inline:16px;padding-block:20px 40px;min-height:100vh}
+.wrap{max-width:980px;margin:0 auto}
+button{font-family:var(--body);cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(1.7rem,5.5vw,3rem);line-height:1.05;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1 .b{background:linear-gradient(90deg,var(--c1),var(--c7),var(--c6),var(--c5));-webkit-background-clip:text;background-clip:text;color:transparent}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:22px}
+.sub{margin:6px 0 0;color:var(--muted)}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:8px 14px;font-weight:600;font-size:.9rem}
+.ghost:hover{color:var(--fg);border-color:var(--muted)}
+
+/* board */
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+@media (min-width:721px){.board{max-width:calc((100vh - 150px) * 1.3);margin:0 auto}}
+@media (max-width:720px){.board{grid-template-columns:repeat(4,1fr);gap:9px}}
+.tile{aspect-ratio:1/1;min-width:0;border:0;border-radius:18px;background:var(--tc);color:var(--ink);
+  font:800 clamp(1.8rem,7vw,3.6rem) var(--display);display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 0 rgba(255,255,255,.14) inset, 0 8px 22px -8px var(--tc);
+  transition:transform .15s, opacity .9s ease, filter .15s}
+.tile:hover{transform:translateY(-4px) scale(1.03);filter:brightness(1.08)}
+.tile:active{transform:scale(.97)}
+.tile.gone{opacity:0;pointer-events:none;transform:scale(.8);visibility:hidden;transition:opacity .9s ease,transform .9s ease,visibility 0s .9s}
+.left{color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* question */
+.q{display:flex;flex-direction:column;gap:20px;animation:rise .35s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.badge{align-self:flex-start;background:var(--tc);color:var(--ink);font:800 1.1rem var(--display);padding:6px 16px;border-radius:999px}
+.prompt{font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.eq{font-family:var(--mono);font-weight:600;font-size:64px;line-height:1.15;white-space:nowrap;padding:26px 24px;border-radius:20px;background:var(--panel);border:2px solid var(--tc);box-shadow:0 0 40px -14px var(--tc);text-align:center}
+.btn{border:0;border-radius:14px;padding:14px 26px;font-weight:700;font-size:1.1rem;background:var(--tc);color:var(--ink)}
+.btn.alt{background:transparent;color:var(--fg);border:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.work{display:grid;grid-template-columns:auto auto auto;justify-content:center;align-items:center;column-gap:.55em;row-gap:.2em;font-family:var(--mono);font-weight:600;font-size:40px;line-height:1.2;white-space:nowrap;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px 24px}
+.work>span{opacity:0}
+.work>span.show{animation:rise .45s ease forwards}
+.work .l{text-align:right}.work .r{text-align:left}.work .e{text-align:center;color:var(--muted)}
+.work .op{color:var(--tc);font-size:.85em;padding-bottom:.35em;position:relative}
+.work .op.l::after,.work .op.r::after{content:"";position:absolute;left:0;right:0;bottom:.1em;border-bottom:3px solid var(--tc);border-radius:2px}
+.work .t1,.work .t2{border-radius:.2em;padding:0 .14em}
+.work .t1{background:#ffd60a;color:#0a0a0f}
+.work .t2{background:#3d8bff;color:#fff}
+.work .ltx,.work .ltc{border-radius:.25em;padding:0 .14em}
+.work .ltx.on{box-shadow:0 0 0 3px #2ecc71}
+.work .ltc.on{box-shadow:0 0 0 3px #ff4fa3}
+.work .arr,.work .arrpad{padding-top:1.25em}
+.work .arr{position:relative}
+.work .fin.l{justify-self:end}.work .fin.r{justify-self:start}
+.work .arr svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.work .fin{background:var(--tc);color:var(--ink);padding:.1em .35em;border-radius:.3em}
+.work .fin.e{background:transparent}
+.frac{display:inline-flex;flex-direction:column;align-items:center;line-height:1.15;margin:.15em 0}
+.frac .n{padding:0 .3em .08em;border-bottom:3px solid var(--fg)}
+.frac .d{padding-top:.08em;color:var(--tc)}
+.eq{white-space:normal}
+.eq .fn{display:block}
+.eq .ask{display:block;font-size:.72em;margin-top:.35em;color:var(--tc)}
+.rt{display:inline-flex;align-items:flex-start}.rt>i{font-style:normal}.rt>span{border-top:3px solid currentColor;padding:0 .08em;margin-top:.12em}
+.frac .n{border-bottom-color:currentColor}
+.src{color:var(--muted);font-size:.95rem}
+@media (prefers-reduced-motion:reduce){.tile,.q,.step{transition:none;animation:none;opacity:1}.tile.gone{opacity:0}}
+</style>
+
+<div class="wrap">
+  <div id="home">
+    <div class="top">
+      <div>
+        <h1>Evaluating Functions <span class="b">Bingo</span></h1>
+        <p class="sub">Lesson 5. Pick a number, find the answer, mark your card.</p>
+      </div>
+      <div class="row" style="align-items:center">
+        <span class="left" id="left"></span>
+        <button class="ghost" id="resetBoard">Reset board</button>
+      </div>
+    </div>
+    <div class="board" id="board"></div>
+  </div>
+
+  <div id="question" class="q" hidden></div>
+</div>
+
+<script>
+const M = '−';
+const sq = '<sup>2</sup>', cu = '<sup>3</sup>';
+const fr = (n, d) => '<span class="frac"><span class="n">' + n + '</span><span class="d">' + d + '</span></span>';
+const rt = x => '<span class="rt"><i>√</i><span>' + x + '</span></span>';
+/* each problem: function, what to find, prompt, answer, steps: [left, right, final?] or ['op', left, right] */
+const Q = [
+ { src: 'Practice #2', f: 'h(x) = 3x ' + M + ' 7', ask: 'Find h(' + M + '4)', p: 'Evaluate the function', a: -19, steps: [
+   ['h(' + M + '4)', '3(' + M + '4) ' + M + ' 7'], ['', M + '12 ' + M + ' 7'], ['h(' + M + '4)', M + '19', 1]] },
+ { src: 'Practice #3', f: 'f(x) = x' + sq, ask: 'Find f(6)', p: 'Evaluate the function', a: 36, steps: [
+   ['f(6)', '(6)' + sq], ['', '6 · 6'], ['f(6)', '36', 1]] },
+ { src: 'Practice #4', f: 'g(x) = x' + sq + ' + 6', ask: 'Find g(' + M + '3)', p: 'Evaluate the function', a: 15, steps: [
+   ['g(' + M + '3)', '(' + M + '3)' + sq + ' + 6'], ['', '9 + 6'], ['g(' + M + '3)', '15', 1]] },
+ { src: 'Practice #5', f: 'f(x) = ' + rt('x') + ' + 3', ask: 'Find f(9)', p: 'Evaluate the function', a: 6, steps: [
+   ['f(9)', rt('9') + ' + 3'], ['', '3 + 3'], ['f(9)', '6', 1]] },
+ { src: 'Practice #6', f: 'f(x) = x' + cu, ask: 'Find y when x = 2', p: 'Evaluate the function', a: 8, steps: [
+   ['y', '(2)' + cu], ['', '2 · 2 · 2'], ['y', '8', 1]] },
+ { src: 'Practice #7', f: 'k(x) = |x + 2|', ask: 'Find k(' + M + '6)', p: 'Evaluate the function', a: 4, steps: [
+   ['k(' + M + '6)', '|' + M + '6 + 2|'], ['', '|' + M + '4|'], ['k(' + M + '6)', '4', 1]] },
+ { src: 'Practice #8', f: 'f(x) = 2x + 8', ask: 'Find f(20)', p: 'Evaluate the function', a: 48, steps: [
+   ['f(20)', '2(20) + 8'], ['', '40 + 8'], ['f(20)', '48', 1]] },
+ { src: 'Practice #9, new number', f: 'f(x) = 2x + 8', ask: 'Find x when f(x) = 26', p: 'Solve for x', a: 9, steps: [
+   ['2x + 8', '26'], ['op', M + ' 8', M + ' 8'], ['2x', '18'], ['op', '÷ 2', '÷ 2'], ['x', '9', 1]] },
+ { src: 'Practice #10, new number', f: 'f(x) = ' + fr('6x ' + M + ' 8', '4'), ask: 'Find x when f(x) = 16', p: 'Solve for x', a: 12, steps: [
+   [fr('6x ' + M + ' 8', '4'), '16'], ['op', '× 4', '× 4'], ['6x ' + M + ' 8', '64'], ['op', '+ 8', '+ 8'], ['6x', '72'], ['op', '÷ 6', '÷ 6'], ['x', '12', 1]] },
+ { src: 'Practice #11', f: 'f(x) = 3x ' + M + ' 5', ask: 'Find x when f(x) = 16', p: 'Solve for x', a: 7, steps: [
+   ['3x ' + M + ' 5', '16'], ['op', '+ 5', '+ 5'], ['3x', '21'], ['op', '÷ 3', '÷ 3'], ['x', '7', 1]] },
+ { src: 'Practice #12, new number', f: 'f(x) = ' + fr('5x + 3', '2'), ask: 'Find x when f(x) = 29', p: 'Solve for x', a: 11, steps: [
+   [fr('5x + 3', '2'), '29'], ['op', '× 2', '× 2'], ['5x + 3', '58'], ['op', M + ' 3', M + ' 3'], ['5x', '55'], ['op', '÷ 5', '÷ 5'], ['x', '11', 1]] },
+ { src: 'Homework #1', f: 'f(x) = 4x + 5', ask: 'Find f(' + M + '3)', p: 'Evaluate the function', a: -7, steps: [
+   ['f(' + M + '3)', '4(' + M + '3) + 5'], ['', M + '12 + 5'], ['f(' + M + '3)', M + '7', 1]] },
+ { src: 'Homework #2', f: 'f(x) = ' + M + '3x' + sq + ' + 10', ask: 'Find f(' + M + '2)', p: 'Evaluate the function', a: -2, steps: [
+   ['f(' + M + '2)', M + '3(' + M + '2)' + sq + ' + 10'], ['', M + '3(4) + 10'], ['', M + '12 + 10'], ['f(' + M + '2)', M + '2', 1]] },
+ { src: 'Homework #3', f: 'g(x) = ' + M + '4x' + sq + ' ' + M + ' 3x + 2', ask: 'Find g(' + M + '2)', p: 'Evaluate the function', a: -8, steps: [
+   ['g(' + M + '2)', M + '4(' + M + '2)' + sq + ' ' + M + ' 3(' + M + '2) + 2'], ['', M + '4(4) + 6 + 2'], ['', M + '16 + 6 + 2'], ['g(' + M + '2)', M + '8', 1]] },
+ { src: 'Homework #4', f: 'g(x) = x' + cu + ' + 2x' + sq + ' ' + M + ' x', ask: 'Find g(' + M + '3)', p: 'Evaluate the function', a: -6, steps: [
+   ['g(' + M + '3)', '(' + M + '3)' + cu + ' + 2(' + M + '3)' + sq + ' ' + M + ' (' + M + '3)'], ['', M + '27 + 2(9) + 3'], ['', M + '27 + 18 + 3'], ['g(' + M + '3)', M + '6', 1]] },
+ { src: 'Homework #5, new number', f: 'K(x) = 2x' + sq + ' ' + M + ' 5x + 3', ask: 'Find K(' + M + '2)', p: 'Evaluate the function', a: 21, steps: [
+   ['K(' + M + '2)', '2(' + M + '2)' + sq + ' ' + M + ' 5(' + M + '2) + 3'], ['', '2(4) + 10 + 3'], ['', '8 + 10 + 3'], ['K(' + M + '2)', '21', 1]] },
+ { src: 'Homework #6, new number', f: 'g(x) = ' + M + 'x' + sq + ' ' + M + ' x + 5', ask: 'Find g(' + M + '3)', p: 'Evaluate the function', a: -1, steps: [
+   ['g(' + M + '3)', M + '(' + M + '3)' + sq + ' ' + M + ' (' + M + '3) + 5'], ['', M + '9 + 3 + 5'], ['g(' + M + '3)', M + '1', 1]] },
+ { src: 'Homework #7', f: 'f(x) = 7x + 1', ask: 'Find x when f(x) = 36', p: 'Solve for x', a: 5, steps: [
+   ['7x + 1', '36'], ['op', M + ' 1', M + ' 1'], ['7x', '35'], ['op', '÷ 7', '÷ 7'], ['x', '5', 1]] },
+ { src: 'Homework #8, new number', f: 'f(x) = ' + fr('9x ' + M + ' 12', '3'), ask: 'Find x when f(x) = 35', p: 'Solve for x', a: 13, steps: [
+   [fr('9x ' + M + ' 12', '3'), '35'], ['op', '× 3', '× 3'], ['9x ' + M + ' 12', '105'], ['op', '+ 12', '+ 12'], ['9x', '117'], ['op', '÷ 9', '÷ 9'], ['x', '13', 1]] },
+ { src: 'Bonus', f: 'p(x) = |2x ' + M + ' 4|', ask: 'Find p(' + M + '3)', p: 'Evaluate the function', a: 10, steps: [
+   ['p(' + M + '3)', '|2(' + M + '3) ' + M + ' 4|'], ['', '|' + M + '6 ' + M + ' 4|'], ['', '|' + M + '10|'], ['p(' + M + '3)', '10', 1]] }
+];
+const N = Q.length;
+const num = n => (n < 0 ? M : '') + Math.abs(n);
+
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+};
+let done = new Set(store.get('efb-done', []));
+const color = i => 'var(--c' + ((i + Math.floor(i / 5)) % 8) + ')';
+let current = -1, justDone = -1;
+
+function fit(el, max, measure){
+  let size = max; el.style.fontSize = size + 'px';
+  while (measure() && size > 12){ size -= 2; el.style.fontSize = size + 'px'; }
+}
+function renderBoard(){
+  const b = $('board'); b.innerHTML = '';
+  Q.forEach((q, i) => {
+    const t = document.createElement('button');
+    t.className = 'tile' + (done.has(i) ? ' gone' : '');
+    t.style.setProperty('--tc', color(i));
+    t.textContent = i + 1;
+    t.setAttribute('aria-label', 'Question ' + (i + 1));
+    if (done.has(i)) t.tabIndex = -1;
+    t.onclick = () => openQ(i);
+    b.appendChild(t);
+  });
+  $('left').textContent = (N - done.size) + ' left';
+}
+
+function openQ(i){
+  current = i;
+  const q = Q[i], el = $('question');
+  el.style.setProperty('--tc', color(i));
+  el.innerHTML =
+    '<div class="row" style="align-items:center"><span class="badge">Question ' + (i + 1) + '</span><span class="src">' + q.src + '</span></div>' +
+    '<div><div class="prompt">' + q.p + '</div></div>' +
+    '<div class="eq" id="eqbox"><span class="fn">' + q.f + '</span><span class="ask">' + q.ask + '</span></div>' +
+    '<div class="row" id="actions"><button class="btn" id="reveal">Reveal Answer</button><button class="btn alt" id="back">Back</button></div>' +
+    '<div id="workwrap"></div>';
+  $('home').hidden = true; el.hidden = false; window.scrollTo(0, 0);
+  const box = $('eqbox');
+  fit(box, 64, () => [...box.querySelectorAll('.fn,.ask')].some(s => { s.style.display = 'inline-block'; const w = s.offsetWidth; s.style.display = ''; return w > box.clientWidth - 48; }));
+  $('reveal').onclick = reveal;
+  $('back').onclick = goHome;
+  $('reveal').focus();
+}
+
+function reveal(){
+  const q = Q[current];
+  const box = document.createElement('div'); box.className = 'work';
+  const cell = (cls, html) => { const s = document.createElement('span'); s.className = cls; s.innerHTML = html; return s; };
+  const groups = []; let joinNext = false;
+  q.steps.forEach(r => {
+    let cells;
+    if (r[0] === 'op') cells = [cell('l op', r[1]), cell('e', ''), cell('r op', r[2])];
+    else { const fin = r[2] ? ' fin' : ''; cells = [cell('l' + fin, r[0]), cell('e', '='), cell('r' + fin, r[1])]; }
+    cells.forEach(c => box.appendChild(c));
+    if (joinNext){ groups[groups.length - 1].push(...cells); joinNext = false; } else groups.push(cells);
+    if (r[0] === 'op') joinNext = true;
+  });
+  $('workwrap').appendChild(box);
+  fit(box, 40, () => { box.style.width = 'max-content'; const w2 = box.offsetWidth; box.style.width = ''; return w2 > $('workwrap').clientWidth; });
+  let shown = 0;
+  const showNext = () => {
+    groups[shown].forEach((c, i) => { c.style.animationDelay = (i >= 3 ? 0.4 : 0) + 's'; c.classList.add('show'); });
+    shown++;
+    const btn = $('step');
+    if (shown >= groups.length){ btn.textContent = 'Return Home'; btn.onclick = finish; }
+    btn.focus();
+  };
+  $('actions').innerHTML = '<button class="btn" id="step">Next Step</button>';
+  $('step').onclick = showNext;
+  showNext();
+}
+function finish(){
+  done.add(current); store.set('efb-done', [...done]); justDone = current; goHome();
+}
+function goHome(){
+  $('question').hidden = true; $('home').hidden = false;
+  if (justDone >= 0){
+    const k = justDone; justDone = -1;
+    done.delete(k); renderBoard(); done.add(k);
+    const t = $('board').children[k];
+    setTimeout(() => { t.classList.add('gone'); t.tabIndex = -1; $('left').textContent = (N - done.size) + ' left'; }, 350);
+  } else renderBoard();
+  window.scrollTo(0, 0);
+}
+$('resetBoard').onclick = () => { done = new Set(); store.set('efb-done', []); renderBoard(); };
+renderBoard();
+</script>
+
+</body></html>
