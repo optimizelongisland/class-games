@@ -219,7 +219,10 @@ const SUBJECTS = [
         practice: 'unit-5-lesson-2-practice.html' },
       { title: 'Review #2 Stations', lesson: 'Review #2', kind: 'Stations', mode: 'Partners, 1 device', color: 'violet', file: 'unit-5-review-2-stations.html',
         about: 'Partners work as a team at 16 printed stations on functions and sequences, play carnival games for points, and cash in at the Prize Counter.',
-        practice: 'unit-5-review-2-practice.html' }
+        practice: 'unit-5-review-2-practice.html' },
+      { title: 'Evaluating Functions Bingo', lesson: 'Lesson 5: Evaluating functions', kind: 'Bingo', mode: 'Whole class', color: 'pink', file: 'unit-5-lesson-5-bingo.html',
+        about: '20 problems like the Lesson 5 practice: plug in to find f(a), or solve for x when f(x) equals a number. Every student gets a different 4 by 4 card.',
+        cards: 'unit-5-lesson-5-bingo-cards.html' }
     ]}
   ]},
   { name: '8th Grade', id: '8th-grade', note: 'Grade 8 Math', units: [
@@ -259,8 +262,10 @@ function render(){
           '<span class="play">' + (g.soon ? 'Coming soon' : 'Play') + '</span>';
         const st = ' style="--c:var(--c-' + (g.color || 'cyan') + ')"';
         // a game with its own extra practice: two buttons in the card (the whole card still opens the game)
-        if (g.practice && g.file && !g.soon) return '<div class="card two"' + st + '>' + inner.replace('<span class="play">Play</span>',
-          '<div class="acts"><a class="play" href="games/' + esc(g.file) + '">Play</a><a class="xprac" href="games/' + esc(g.practice) + '">📝 Additional Practice</a></div>') + '</div>';
+        // (or its own printable cards)
+        const extra = g.practice ? ['📝 Additional Practice', g.practice] : g.cards ? ['🖨️ Print Cards', g.cards] : null;
+        if (extra && g.file && !g.soon) return '<div class="card two"' + st + '>' + inner.replace('<span class="play">Play</span>',
+          '<div class="acts"><a class="play" href="games/' + esc(g.file) + '">Play</a><a class="xprac" href="games/' + esc(extra[1]) + '">' + extra[0] + '</a></div>') + '</div>';
         return g.soon || !g.file ? '<div class="card soon"' + st + '>' + inner + '</div>'
                                  : '<a class="card" href="games/' + esc(g.file) + '"' + st + '>' + inner + '</a>';
       }).join('') + '</div>' : '<p class="empty">No games for this unit yet.</p>') +
