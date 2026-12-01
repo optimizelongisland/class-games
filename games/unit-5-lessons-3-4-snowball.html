@@ -186,7 +186,7 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
           <li>Answer a domain and range question. Read the graph carefully!</li>
           <li>Get it right and you earn <b>100 points</b> plus <b>5 snowballs</b> to throw.</li>
           <li>Get 3 right in a row and you get <b>10 snowballs</b> plus a giant <b>⭐ super snowball</b> that splats everything near it for double points.</li>
-          <li>To throw, point at the snowy scene to aim and click. Point farther away for a harder throw. On a touchscreen, slide your finger to aim and lift to throw.</li>
+          <li>To throw, just click where you want the snowball to go. Moving targets take a moment to reach, so aim a little ahead of them. On a touchscreen, tap.</li>
           <li>Every 5 questions there's a <b>dodge round</b>: move left and right to dodge snowballs for 15 seconds.</li>
           <li id="stealRule" hidden>Miss one and the other player gets a chance to <b>steal</b> it for 3 snowballs.</li>
         </ol>
@@ -212,11 +212,11 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
   <!-- THROW -->
   <section id="throw" hidden>
     <div class="bar" id="bar2"></div>
-    <div class="throwhead"><h2 id="thTitle"></h2><span id="thSub">Point to aim, click to throw</span></div>
+    <div class="throwhead"><h2 id="thTitle"></h2><span id="thSub">Click where you want it to go</span></div>
     <div class="stage" id="stage">
       <canvas id="cv"></canvas>
       <div class="hud"><div class="balls" id="balls"></div><div class="tpts" id="tpts">+0</div></div>
-      <div class="tip" id="tip">🎯 Point to aim, click to throw</div>
+      <div class="tip" id="tip">❄️ Click where you want the snowball to go</div>
     </div>
     <div class="after" id="after"></div>
   </section>
@@ -687,6 +687,15 @@ function makeTargets(){
   t.push({ kind:'sleigh', x:WW + 80, y:rnd(130, 190), vx:-rnd(110, 150), pts:400, hit:false, delay:rnd(0.3, 1.5) });
   t.push({ kind:'elf', x:rnd(870, 925), y:GROUND, up:0, open:false, timer:rnd(0.8, 2), pts:300, hit:false });
   t.push({ kind:'orn', x:rnd(565, 640), by:rnd(215, 255), y:200, pts:500, hit:false });
+  // a stack of presents near the thrower
+  const gx = rnd(225, 265), cols = [['#e3122f', '#ffd23f'], ['#1f8f4a', '#fff'], ['#2f6bff', '#ff8ad8']].sort(() => Math.random() - .5);
+  t.push({ kind:'gift', x:gx, y:GROUND - 2, w:46, h:38, c:cols[0], pts:150, hit:false });
+  t.push({ kind:'gift', x:gx + 50, y:GROUND, w:40, h:34, c:cols[1], pts:150, hit:false });
+  t.push({ kind:'gift', x:gx + 24, y:GROUND - 40, w:34, h:30, c:cols[2], pts:150, hit:false });
+  // a cardinal flapping across the sky
+  t.push({ kind:'bird', x:-60, y:rnd(70, 110), by:rnd(70, 110), vx:rnd(150, 200), pts:350, hit:false, delay:rnd(1, 3) });
+  // a reindeer that dashes across the snow
+  t.push({ kind:'deer', x:WW + 80, y:GROUND, vx:-rnd(190, 240), pts:300, hit:false, delay:rnd(2.5, 5) });
   return t;
 }
 function startThrow(who, balls, sup){
@@ -698,9 +707,9 @@ function startThrow(who, balls, sup){
   show('throw');
   $('bar2').innerHTML = barHTML();
   $('thTitle').textContent = p.name + ', throw!';
-  $('thSub').textContent = (sup ? '10 snowballs + ⭐ 1 super snowball' : balls + ' snowballs') + ' · point to aim, click to throw';
+  $('thSub').textContent = (sup ? '10 snowballs + ⭐ 1 super snowball' : balls + ' snowballs') + ' · click where you want it to go';
   $('after').innerHTML = '<button class="btn gold" id="throwBtn">❄️ Throw!</button>';
-  $('throwBtn').onclick = () => { if (T && !T.ball && T.used < T.balls && !T.done) launch(Math.cos(T.aim.a) * T.aim.pw * MAXV, Math.sin(T.aim.a) * T.aim.pw * MAXV); };
+  $('throwBtn').onclick = () => throwNow();
   $('tip').style.opacity = 1;
   sizeStage(); hud();
   cancelAnimationFrame(raf); let last = performance.now();
@@ -718,18 +727,22 @@ const MAXPULL = 190, MAXV = 1080, GRAV = 900;
 // Touch: put a finger down, slide to aim, lift to throw. Never depends on holding a button down.
 function aimAt(e){
   if (T.mode === 'dodge') { T.kidX = Math.max(50, Math.min(WW - 50, wpt(e).x)); return; }
-  const p = wpt(e); T.ptr = p;
-  (T.hist = T.hist || []).push([performance.now(), T.aim.a, T.aim.pw]); if (T.hist.length > 40) T.hist.shift();
-  const dx = Math.max(20, p.x - HAND.x), dy = p.y - HAND.y;
-  T.aim.a = Math.min(0.1, Math.max(-1.45, Math.atan2(dy, dx)));
-  T.aim.pw = Math.min(1, Math.max(0.3, Math.hypot(dx, dy) / 600));
+  const p = wpt(e); T.kbd = false;
+  (T.hist = T.hist || []).push([performance.now(), T.tgt]); if (T.hist.length > 40) T.hist.shift();
+  T.tgt = { x:Math.max(HAND.x + 40, Math.min(WW - 10, p.x)), y:Math.max(10, Math.min(groundAt(p.x) - 6, p.y)) };
+  const v = velTo(T.tgt); T.aim.a = Math.atan2(v.vy, v.vx);
+}
+// the launch speed that makes the snowball pass right through point p
+function velTo(p){
+  const dx = p.x - HAND.x, dy = p.y - HAND.y, t = 0.38 + dx / 1600 + Math.max(0, -dy) / 1400;
+  return { vx:dx / t, vy:(dy - 0.5 * GRAV * t * t) / t };
 }
 const canThrow = () => T && !T.ball && T.used < T.balls && !T.done && S.phase === 'throw';
-const throwNow = () => { if (canThrow()) launch(Math.cos(T.aim.a) * T.aim.pw * MAXV, Math.sin(T.aim.a) * T.aim.pw * MAXV); };
+const throwNow = () => { if (canThrow()) { const v = velTo(T.tgt || { x:600, y:300 }); launch(v.vx, v.vy); } };
 cv.addEventListener('pointermove', e => { if (T && !T.done) aimAt(e); });
 cv.addEventListener('mousemove', e => { if (T && !T.done) aimAt(e); });
 // moving off the scene (say, toward the Throw button) keeps the aim from a moment before
-cv.addEventListener('pointerleave', () => { if (!T) return; T.ptr = null; const h = (T.hist || []).find(x => performance.now() - x[0] < 400); if (h) { T.aim.a = h[1]; T.aim.pw = h[2]; } });
+cv.addEventListener('pointerleave', () => { if (!T) return; const h = (T.hist || []).find(x => performance.now() - x[0] < 400); if (h && h[1]) T.tgt = h[1]; });
 // a click on the scene throws. Listen to every kind of click event, since some pages only pass some of them along.
 // Only the first one counts: once a snowball is in the air, the rest are ignored.
 const tap = e => {
@@ -747,11 +760,9 @@ function dragVel(){ return null; }
 document.addEventListener('keydown', e => {
   if (S.phase === 'dodge' && T) { if (e.key === 'ArrowLeft') { T.kdir = -1; e.preventDefault(); } if (e.key === 'ArrowRight') { T.kdir = 1; e.preventDefault(); } return; }
   if (S.phase !== 'throw' || !T || T.done) return;
-  if (e.key === 'ArrowUp') { T.aim.a = Math.max(-1.5, T.aim.a - 0.04); e.preventDefault(); }
-  else if (e.key === 'ArrowDown') { T.aim.a = Math.min(0.2, T.aim.a + 0.04); e.preventDefault(); }
-  else if (e.key === 'ArrowRight') { T.aim.pw = Math.min(1, T.aim.pw + 0.03); e.preventDefault(); }
-  else if (e.key === 'ArrowLeft') { T.aim.pw = Math.max(0.2, T.aim.pw - 0.03); e.preventDefault(); }
-  else if ((e.key === ' ' || e.key === 'Enter') && !T.ball && T.used < T.balls && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); launch(Math.cos(T.aim.a) * T.aim.pw * MAXV, Math.sin(T.aim.a) * T.aim.pw * MAXV); }
+  const mv = { ArrowUp:[0, -20], ArrowDown:[0, 20], ArrowLeft:[-20, 0], ArrowRight:[20, 0] }[e.key];
+  if (mv) { const t = T.tgt || { x:600, y:300 }; T.tgt = { x:Math.max(HAND.x + 40, Math.min(WW - 10, t.x + mv[0])), y:Math.max(10, Math.min(GROUND - 6, t.y + mv[1])) }; T.kbd = true; e.preventDefault(); }
+  else if ((e.key === ' ' || e.key === 'Enter') && !T.ball && T.used < T.balls && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); throwNow(); }
 });
 function launch(vx, vy){
   const isSup = T.sup && T.used === T.balls - 1;
@@ -768,6 +779,8 @@ function step(dt){
     if (g.kind === 'sleigh') { if (g.delay > 0) g.delay -= dt; else { g.x += g.vx * dt * (g.hit ? 1.8 : 1); if (g.hit) g.y -= 90 * dt; if (g.x < -200 && !g.hit) { g.x = WW + 120; g.delay = rnd(0.3, 1.5); g.y = rnd(130, 190); } } }
     if (g.kind === 'elf' && !g.hit) { g.timer -= dt; if (g.timer < 0) { g.open = !g.open; g.timer = g.open ? rnd(1.6, 2.2) : rnd(1.2, 2.6); } g.up = Math.max(0, Math.min(1, g.up + (g.open ? 4 : -4) * dt)); }
     if (g.kind === 'orn') g.y = g.by + Math.sin(T.t * 2 + g.x) * 14;
+    if (g.kind === 'bird') { if (g.delay > 0) g.delay -= dt; else if (!g.hit) { g.x += g.vx * dt; g.y = g.by + Math.sin(T.t * 3) * 18; if (g.x > WW + 60) { g.x = -60; g.by = rnd(70, 110); g.delay = rnd(.5, 2); } } else { g.x += 60 * dt; g.y += 260 * dt; } }
+    if (g.kind === 'deer') { if (g.delay > 0) g.delay -= dt; else { g.x += g.vx * dt * (g.hit ? 1.7 : 1); if (g.x < -120 && !g.hit) { g.x = WW + 80; g.delay = rnd(1.5, 3.5); } } }
     if (g.hit) g.ht = (g.ht || 0) + dt;
   }
   const b = T.ball;
@@ -795,7 +808,7 @@ function step(dt){
 function groundAt(x){ return GROUND + Math.sin(x / 140) * 6 + Math.sin(x / 57) * 3; }
 // returns points scored by this hit, or 0
 function hitTest(g, b){
-  if (g.hit || (g.kind === 'sleigh' && g.delay > 0)) return 0;
+  if (g.hit || ((g.kind === 'sleigh' || g.kind === 'bird' || g.kind === 'deer') && g.delay > 0)) return 0;
   const r = b.r || 9, d = (cx, cy, R) => Math.hypot(b.x - cx, b.y - cy) <= R + r;
   if (g.kind === 'snowman') return (d(g.x, g.y - 34, 34) || d(g.x, g.y - 88, 25) || d(g.x, g.y - 128, 18) || (Math.abs(b.x - g.x) < 20 && b.y > g.y - 172 && b.y < g.y - 140)) ? 100 : 0;
   if (g.kind === 'wreath') { const D = Math.hypot(b.x - g.x, b.y - g.y); return D <= 15 + r ? 250 : D <= 44 + r ? 100 : 0; }
@@ -803,6 +816,9 @@ function hitTest(g, b){
   if (g.kind === 'sleigh') return (b.x > g.x - 125 - r && b.x < g.x + 52 + r && Math.abs(b.y - g.y) < 30 + r) ? 400 : 0;
   if (g.kind === 'elf') return g.up > 0.5 && (d(g.x, g.y - 60 - (1 - g.up) * 60, 16) || d(g.x, g.y - 88 - (1 - g.up) * 60, 14)) ? 300 : 0;
   if (g.kind === 'orn') return d(g.x, g.y, 17) ? 500 : 0;
+  if (g.kind === 'gift') return (Math.abs(b.x - g.x) < g.w / 2 + r && b.y > g.y - g.h - r && b.y < g.y + r) ? g.pts : 0;
+  if (g.kind === 'bird') return d(g.x, g.y, 20) ? 350 : 0;
+  if (g.kind === 'deer') return (d(g.x, g.y - 46, 26) || d(g.x - 30, g.y - 70, 14)) ? 300 : 0;
   return 0;
 }
 function scoreHit(g, pts, b){
@@ -811,6 +827,8 @@ function scoreHit(g, pts, b){
   g.hit = true; g.ht = 0; g.got = pts; T.pts += pts; S.players[T.who].score += pts;
   splat(b.x, b.y, '#fff'); T.fx.push({ kind:'pop', x:g.kind === 'sleigh' ? g.x : b.x, y:b.y - 20, txt:'+' + pts, t:0, life:1.4, big:pts >= 250 });
   if (g.kind === 'orn') for (let i = 0; i < 2; i++) splat(g.x, g.y, '#ffcc33');
+  if (g.kind === 'gift') { g.vx = rnd(80, 220); g.vy = -rnd(380, 480); splat(g.x, g.y - g.h / 2, g.c[1]); splat(g.x, g.y - g.h / 2, g.c[0]); }
+  if (g.kind === 'bird') splat(g.x, g.y, '#e3122f');
   if (g.kind === 'snowman') for (let i = 0; i < 2; i++) splat(g.x + rnd(-30, 30), g.y - rnd(40, 120), '#fff');
   if (g.kind === 'snowman') T.fx.push({ kind:'hat', x:g.x, y:g.y - 150, vx:rnd(-60, 160), vy:-380, t:0, life:1.6 });
   sfx(pts >= 250 ? 'big' : 'hit'); hud(); $('bar2').innerHTML = barHTML();
@@ -820,9 +838,9 @@ function superSplat(b){
   for (let i = 0; i < 3; i++) splat(b.x + rnd(-30, 30), b.y + rnd(-20, 10), i ? '#ffe58a' : '#fff');
   T.fx.push({ kind:'ring', x:b.x, y:b.y, t:0, life:.6 });
   for (const g of T.targets) {
-    if (g.hit || (g.kind === 'sleigh' && g.delay > 0)) continue;
+    if (g.hit || ((g.kind === 'sleigh' || g.kind === 'bird' || g.kind === 'deer') && g.delay > 0)) continue;
     if (g.kind === 'elf' && g.up < 0.5) continue;
-    const cy = g.kind === 'snowman' ? g.y - 80 : g.kind === 'penguin' ? g.y - 40 : g.kind === 'elf' ? g.y - 70 : g.y;
+    const cy = g.kind === 'snowman' ? g.y - 80 : g.kind === 'penguin' || g.kind === 'deer' ? g.y - 40 : g.kind === 'elf' ? g.y - 70 : g.kind === 'gift' ? g.y - g.h / 2 : g.y;
     if (Math.hypot(g.x - b.x, cy - b.y) < 170) scoreHit(g, g.kind === 'wreath' ? 100 : g.pts, { x:g.x, y:cy, sup:true });
   }
   sfx('big');
@@ -927,7 +945,7 @@ function dodgeDone(survived){
   $('thSub').textContent = 'Dodged ' + T.dodged + ' snowballs · ' + p.name + ' now has ' + p.score + ' points';
   $('tpts').textContent = '+' + T.pts;
   $('after').innerHTML = '<button class="btn" id="nx3">' + (S.qi + 1 >= S.deck.length ? 'See results' : 'Next question') + '</button>';
-  $('nx3').onclick = () => { cancelAnimationFrame(raf); S.phase = 'q'; $('tip').textContent = '🎯 Point to aim, click to throw'; S.qi++; askTurn(); };
+  $('nx3').onclick = () => { cancelAnimationFrame(raf); S.phase = 'q'; $('tip').textContent = '❄️ Click where you want the snowball to go'; S.qi++; askTurn(); };
   $('nx3').focus({ preventScroll:true });
 }
 function drawDodge(){
@@ -993,16 +1011,7 @@ function draw(){
   if (T.mode !== 'dodge') pile(52, GROUND); kid();
   if (T.mode === 'dodge') drawDodge();
   // aim guide
-  const v = T.drag ? dragVel() : (!T.ball && T.used < T.balls && !T.done ? { vx:Math.cos(T.aim.a) * T.aim.pw * MAXV, vy:Math.sin(T.aim.a) * T.aim.pw * MAXV } : null);
-  if (v && !T.ball && T.used < T.balls) {
-    ctx.fillStyle = '#ffffff';
-    for (let i = 1; i <= 12; i++) { const tt = i * 0.05; const x = HAND.x + v.vx * tt, y = HAND.y + v.vy * tt + GRAV * tt * tt / 2; ctx.globalAlpha = 1 - i / 14; ctx.beginPath(); ctx.arc(x, y, 7 - i * .35, 0, 7); ctx.fill(); }
-    ctx.globalAlpha = 1;
-    // power meter
-    const pw = Math.hypot(v.vx, v.vy) / MAXV;
-    ctx.fillStyle = '#0008'; rr(20, 20 + 30, 16, 120, 8); ctx.fill();
-    ctx.fillStyle = pw > .85 ? '#ff4d5e' : pw > .55 ? '#ffd23f' : '#2fd27d'; rr(22, 52 + 116 * (1 - pw), 12, 116 * pw, 6); ctx.fill();
-  }
+  if (T.kbd && T.tgt && !T.ball && T.used < T.balls && !T.done) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(T.tgt.x, T.tgt.y, 10, 0, 7); ctx.stroke(); }
   // where the pointer is
   if (T.ptr && !T.done && T.used < T.balls) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(T.ptr.x, T.ptr.y, 14, 0, 7); ctx.moveTo(T.ptr.x - 22, T.ptr.y); ctx.lineTo(T.ptr.x - 8, T.ptr.y); ctx.moveTo(T.ptr.x + 8, T.ptr.y); ctx.lineTo(T.ptr.x + 22, T.ptr.y); ctx.moveTo(T.ptr.x, T.ptr.y - 22); ctx.lineTo(T.ptr.x, T.ptr.y - 8); ctx.moveTo(T.ptr.x, T.ptr.y + 8); ctx.lineTo(T.ptr.x, T.ptr.y + 22); ctx.stroke(); }
   // ball
@@ -1122,6 +1131,9 @@ function drawTarget(t){
     tag(x, y - 104, t.hit ? '' : '200');
   } else if (t.kind === 'elf') { elf(t);
   } else if (t.kind === 'orn') { ornament(t);
+  } else if (t.kind === 'gift') { gift(t);
+  } else if (t.kind === 'bird') { if (t.delay <= 0) bird(t);
+  } else if (t.kind === 'deer') { if (t.delay <= 0) deer(t);
   } else if (t.kind === 'sleigh') {
     if (t.delay > 0) return;
     const x = t.x, y = t.y + Math.sin(T.t * 3) * 6 + (t.hit ? Math.sin(t.ht * 30) * 3 : 0);
@@ -1156,6 +1168,52 @@ function elf(t){
   // snow fort in front
   for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) { const bx = x - 52 + c * 26 + (r ? 13 : 0), by = y - 24 - r * 24; if (r && c === 3) continue; ctx.fillStyle = '#f3f8ff'; rr(bx, by, 25, 23, 6); ctx.fill(); ctx.fillStyle = '#d5e4f5'; ctx.fillRect(bx + 2, by + 17, 21, 5); }
   if (t.up > 0.5 && !t.hit) tag(x, ey - 104, '300');
+}
+function gift(t){
+  let x = t.x, y = t.y, a = 0;
+  if (t.hit) { const s = t.ht; x += t.vx * s; y += t.vy * s + 450 * s * s; a = s * 6; if (y > WH + 80) return; }
+  ctx.save(); ctx.translate(x, y - t.h / 2); ctx.rotate(a);
+  const w = t.w, h = t.h;
+  ctx.fillStyle = t.c[0]; ctx.fillRect(-w / 2, -h / 2, w, h);
+  ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.fillRect(-w / 2, h / 2 - 6, w, 6);
+  ctx.fillStyle = t.c[1]; ctx.fillRect(-4, -h / 2, 8, h); ctx.fillRect(-w / 2, -3, w, 6);
+  ctx.beginPath(); ctx.ellipse(-8, -h / 2 - 5, 9, 5, -.5, 0, 7); ctx.ellipse(8, -h / 2 - 5, 9, 5, .5, 0, 7); ctx.fill();
+  ctx.restore();
+  // one price tag over the stack, on the highest present still standing
+  const up = T.targets.filter(g => g.kind === 'gift' && !g.hit).sort((a, b) => (a.y - a.h) - (b.y - b.h))[0];
+  if (up === t) tag(t.x, t.y - t.h - 18, '150 each');
+}
+function bird(t){
+  const x = t.x, y = t.y, f = Math.sin(T.t * 18) * (t.hit ? 0 : 1);
+  ctx.save(); ctx.translate(x, y); if (t.hit) ctx.rotate(Math.min(1.4, t.ht * 3));
+  ctx.fillStyle = '#d11a2a'; ctx.beginPath(); ctx.ellipse(0, 0, 16, 11, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-12, -2); ctx.lineTo(-28, -8); ctx.lineTo(-26, 4); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(10, -8); ctx.lineTo(14, -18); ctx.lineTo(18, -7); ctx.fill();
+  ctx.fillStyle = '#a3121f'; ctx.beginPath(); ctx.moveTo(-6, -2); ctx.lineTo(4, -2); ctx.lineTo(-2, -2 - 16 * f); ctx.fill();
+  ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(12, -2, 6, -1.2, 1.2); ctx.fill();
+  ctx.fillStyle = '#ffb000'; ctx.beginPath(); ctx.moveTo(15, -4); ctx.lineTo(24, 0); ctx.lineTo(15, 3); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(10, -4, 2, 0, 7); ctx.fill();
+  ctx.restore();
+  if (!t.hit) tag(x, y - 30, '350');
+  else if (t.ht < 1) { ctx.font = '700 20px system-ui'; ctx.textAlign = 'center'; ctx.fillText('💫', x, y - 22); }
+}
+function deer(t){
+  const x = t.x, y = t.y - (t.hit ? Math.abs(Math.sin(t.ht * 8)) * 30 : Math.abs(Math.sin(T.t * 12)) * 8), run = Math.sin(T.t * 14) * 9;
+  ctx.fillStyle = 'rgba(40,70,120,.18)'; ctx.beginPath(); ctx.ellipse(t.x, t.y + 2, 34, 6, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#7a4a22'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x - 16, y - 36); ctx.lineTo(x - 16 - run, y - 4); ctx.moveTo(x + 18, y - 36); ctx.lineTo(x + 18 + run, y - 4);
+  ctx.moveTo(x - 8, y - 36); ctx.lineTo(x - 8 + run, y - 4); ctx.moveTo(x + 10, y - 36); ctx.lineTo(x + 10 - run, y - 4); ctx.stroke(); ctx.lineCap = 'butt';
+  ctx.fillStyle = '#8b5a2b'; ctx.beginPath(); ctx.ellipse(x, y - 46, 30, 15, 0, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x - 22, y - 52); ctx.lineTo(x - 30, y - 74); ctx.lineTo(x - 18, y - 76); ctx.lineTo(x - 12, y - 54); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x - 32, y - 76, 13, 9, -.3, 0, 7); ctx.fill();
+  ctx.fillStyle = '#f3e2c7'; ctx.beginPath(); ctx.ellipse(x + 4, y - 40, 18, 7, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(x + 30, y - 50, 6, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#d9b38c'; ctx.lineWidth = 3; ctx.beginPath();
+  ctx.moveTo(x - 28, y - 84); ctx.lineTo(x - 24, y - 102); ctx.lineTo(x - 16, y - 108); ctx.moveTo(x - 25, y - 96); ctx.lineTo(x - 32, y - 104);
+  ctx.moveTo(x - 34, y - 84); ctx.lineTo(x - 40, y - 100); ctx.lineTo(x - 48, y - 104); ctx.stroke();
+  ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x - 34, y - 79, 2.2, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ff2a2a'; ctx.shadowColor = '#ff2a2a'; ctx.shadowBlur = 10; ctx.beginPath(); ctx.arc(x - 45, y - 73, 4, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+  if (!t.hit) tag(x - 10, y - 122, '300');
+  else { ctx.font = '700 22px system-ui'; ctx.textAlign = 'center'; ctx.fillText('💫', x - 30, y - 108); }
 }
 function ornament(t){
   if (t.hit && t.ht > 0.3) return;
