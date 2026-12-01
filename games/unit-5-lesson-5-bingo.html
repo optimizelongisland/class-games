@@ -107,14 +107,61 @@ h1 .b{background:linear-gradient(90deg,#ff4d5a,#ffc93c,#3fd17f);-webkit-backgrou
 .snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
 .snow b{position:absolute;top:-20px;color:#fff;opacity:.8;animation:fall linear infinite;font-weight:400}
 @keyframes fall{to{transform:translate(var(--dx),110vh) rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.snow,.lights i{animation:none}.snow{display:none}}
+.cane{display:block;width:100%;height:100%;overflow:visible}
+.canes{position:fixed;bottom:-10px;width:120px;height:220px;z-index:0;pointer-events:none;opacity:.95}
+.canes.l{left:18px}.canes.r{right:18px;transform:scaleX(-1)}
+.canes .cane{position:absolute;width:70px;height:130px;bottom:0}
+.canes .cane:nth-child(1){left:0;transform:rotate(-14deg)}
+.canes .cane:nth-child(2){left:40px;transform:rotate(12deg) scaleX(-1)}
+@media (max-width:1300px){.canes{width:80px;height:150px}.canes .cane{width:46px;height:86px}.canes .cane:nth-child(2){left:26px}}
+@media (max-width:720px){.canes{display:none}}
+h1 .tc{display:inline-block;width:.55em;height:1em;vertical-align:-.12em;margin-left:.15em}
+.lights .end{position:absolute;top:-8px;width:26px;height:48px}
+.lights .end.l{left:-30px;transform:rotate(-10deg)}.lights .end.r{right:-30px;transform:scaleX(-1) rotate(-10deg)}
+@media (max-width:720px){.lights .end{display:none}}
+.snow b.cc{width:14px;height:26px;opacity:.9}
+
+.holly{display:block;width:100%;height:100%}
+.top{position:relative}
+.hol{position:absolute;width:86px;height:52px;pointer-events:none}
+.hol.a{left:-84px;top:-12px;transform:rotate(-18deg)}
+@media (max-width:1100px){.hol{display:none}}
+.orn{position:fixed;top:0;z-index:0;pointer-events:none;display:flex;gap:26px}
+.orn.l{left:24px}.orn.r{right:24px}
+.orn span{display:flex;flex-direction:column;align-items:center;transform-origin:top center;animation:swing 3.4s ease-in-out infinite;animation-delay:var(--d)}
+.orn span::before{content:"";width:2px;height:var(--h);background:linear-gradient(#c9a227,#f4d77a)}
+.orn span i{position:relative;width:var(--s);height:var(--s);border-radius:50%;background:radial-gradient(circle at 32% 30%,#fff8 0 12%,transparent 13%),radial-gradient(circle at 50% 50%,var(--oc),color-mix(in srgb,var(--oc) 55%,#000));box-shadow:0 0 18px -2px var(--oc)}
+.orn span i::before{content:"";position:absolute;left:50%;top:-6px;width:12px;height:8px;transform:translateX(-50%);background:linear-gradient(#f4d77a,#b8891d);border-radius:2px}
+.orn span i::after{content:"";position:absolute;left:8%;right:8%;top:44%;height:14%;background:repeating-linear-gradient(90deg,#fff9 0 4px,transparent 4px 8px);border-radius:4px}
+@keyframes swing{0%,100%{transform:rotate(4deg)}50%{transform:rotate(-4deg)}}
+@media (max-width:1240px){.orn{display:none}}
+.drift{position:fixed;left:0;right:0;bottom:-2px;height:46px;z-index:0;pointer-events:none;
+  background:radial-gradient(60px 34px at 6% 100%,#eaf4ff 98%,transparent),radial-gradient(90px 40px at 22% 100%,#f4f9ff 98%,transparent),radial-gradient(70px 30px at 40% 100%,#eaf4ff 98%,transparent),radial-gradient(110px 44px at 60% 100%,#f4f9ff 98%,transparent),radial-gradient(70px 32px at 80% 100%,#eaf4ff 98%,transparent),radial-gradient(80px 38px at 96% 100%,#f4f9ff 98%,transparent);opacity:.55}
+body{padding-bottom:70px}
+.canes{bottom:22px}
+.cg-back{z-index:2147483000}
+.tile.st{background:linear-gradient(90deg,transparent calc(50% - 9%),rgba(255,255,255,.92) calc(50% - 9%),rgba(255,255,255,.92) calc(50% + 9%),transparent calc(50% + 9%)),
+             linear-gradient(0deg,transparent calc(50% - 9%),rgba(255,255,255,.92) calc(50% - 9%),rgba(255,255,255,.92) calc(50% + 9%),transparent calc(50% + 9%)),
+             repeating-linear-gradient(135deg,var(--tc) 0 12px,color-mix(in srgb,var(--tc) 70%,#fff) 12px 24px)}
+.tile.dt{background:linear-gradient(90deg,transparent calc(50% - 9%),rgba(255,255,255,.92) calc(50% - 9%),rgba(255,255,255,.92) calc(50% + 9%),transparent calc(50% + 9%)),
+             linear-gradient(0deg,transparent calc(50% - 9%),rgba(255,255,255,.92) calc(50% - 9%),rgba(255,255,255,.92) calc(50% + 9%),transparent calc(50% + 9%)),
+             radial-gradient(circle,rgba(255,255,255,.55) 0 3px,transparent 3.5px) 0 0/18px 18px,var(--tc)}
+.tile.ccw{--tc:#e3122f;background:linear-gradient(90deg,transparent calc(50% - 9%),#1f8f4a calc(50% - 9%),#1f8f4a calc(50% + 9%),transparent calc(50% + 9%)),
+             linear-gradient(0deg,transparent calc(50% - 9%),#1f8f4a calc(50% - 9%),#1f8f4a calc(50% + 9%),transparent calc(50% + 9%)),
+             repeating-linear-gradient(135deg,#e3122f 0 11px,#fff 11px 22px)}
+.tile.ccw::before,.tile.ccw::after{border-color:#1f8f4a}
+.q .badge{box-shadow:0 0 0 3px rgba(255,255,255,.15)}
+.eq{background-image:radial-gradient(circle at 100% 0,rgba(255,201,60,.08),transparent 40%)}
+@media (prefers-reduced-motion:reduce){.orn span{animation:none}.snow,.lights i{animation:none}.snow{display:none}}
 </style>
 <div class="snow" id="snow" aria-hidden="true"></div>
+<div class="orn l" aria-hidden="true"><span style="--h:60px;--s:34px;--oc:#e3122f;--d:0s"><i></i></span><span style="--h:110px;--s:26px;--oc:#ffc93c;--d:0.6s"><i></i></span><span style="--h:30px;--s:30px;--oc:#3fd17f;--d:1.2s"><i></i></span></div><div class="orn r" aria-hidden="true"><span style="--h:40px;--s:30px;--oc:#5ec8ff;--d:0.3s"><i></i></span><span style="--h:100px;--s:34px;--oc:#e3122f;--d:0.9s"><i></i></span><span style="--h:70px;--s:26px;--oc:#ffc93c;--d:1.5s"><i></i></span></div><div class="drift" aria-hidden="true"></div>
+<div class="canes l" aria-hidden="true"><svg class="cane" viewBox="0 0 60 110" aria-hidden="true"><path d="M18 104 V34 a16 16 0 0 1 32 0 v8" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/><path d="M18 104 V34 a16 16 0 0 1 32 0 v8" fill="none" stroke="#e3122f" stroke-width="11" stroke-dasharray="7 7" stroke-linecap="butt"/><path d="M18 104 V34 a16 16 0 0 1 32 0 v8" fill="none" stroke="rgba(0,0,0,.12)" stroke-width="11" stroke-linecap="round" transform="translate(1.5 0)" style="mix-blend-mode:multiply"/></svg><svg class="cane" viewBox="0 0 60 110" aria-hidden="true"><path d="M18 104 V34 a16 16 0 0 1 32 0 v8" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/><path d="M18 104 V34 a16 16 0 0 1 32 0 v8" fill="none" stroke="#e3122f" stroke-width="11" stroke-dasharray="7 7" stroke-linecap="butt"/><path d="M18 104 V34 a16 16 0 0 1 32 0 v8" fill="none" stroke="rgba(0,0,0,.12)" stroke-width="11" stroke-linecap="round" transform="translate(1.5 0)" style="mix-blend-mode:multiply"/></svg></div><div class="canes r" aria-hidden="true"><svg class="cane" viewBox="0 0 60 110" aria-hidden="true"><path d="M18 104 V34 a16 16 0 0 1 32 0 v8" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/><path d="M18 104 V34 a16 16 0 0 1 32 0 v8" fill="none" stroke="#e3122f" stroke-width="11" stroke-dasharray="7 7" stroke-linecap="butt"/><path d="M18 104 V34 a16 16 0 0 1 32 0 v8" fill="none" stroke="rgba(0,0,0,.12)" stroke-width="11" stroke-linecap="round" transform="translate(1.5 0)" style="mix-blend-mode:multiply"/></svg><svg class="cane" viewBox="0 0 60 110" aria-hidden="true"><path d="M18 104 V34 a16 16 0 0 1 32 0 v8" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/><path d="M18 104 V34 a16 16 0 0 1 32 0 v8" fill="none" stroke="#e3122f" stroke-width="11" stroke-dasharray="7 7" stroke-linecap="butt"/><path d="M18 104 V34 a16 16 0 0 1 32 0 v8" fill="none" stroke="rgba(0,0,0,.12)" stroke-width="11" stroke-linecap="round" transform="translate(1.5 0)" style="mix-blend-mode:multiply"/></svg></div>
 <div class="wrap">
   <div id="home">
     <div class="top">
-      <div>
-        <h1>Evaluating Functions <span class="b">Holiday Bingo</span></h1>
+      <div style="position:relative"><span class="hol a"><svg class="holly" viewBox="0 0 100 60" aria-hidden="true"><path d="M50 32 C38 10 18 8 4 16 C12 18 12 26 8 30 C16 28 20 34 18 40 C26 34 34 38 50 32Z" fill="#1f8f4a"/><path d="M50 32 C62 10 82 8 96 16 C88 18 88 26 92 30 C84 28 80 34 82 40 C74 34 66 38 50 32Z" fill="#26a556"/><path d="M50 32 C30 22 14 26 12 30" stroke="#145c30" stroke-width="1.5" fill="none"/><path d="M50 32 C70 22 86 26 88 30" stroke="#145c30" stroke-width="1.5" fill="none"/><circle cx="44" cy="36" r="7" fill="#e3122f"/><circle cx="56" cy="36" r="7" fill="#c90e28"/><circle cx="50" cy="27" r="7" fill="#ff2a44"/><circle cx="48" cy="25" r="2" fill="#fff" opacity=".7"/></svg></span>
+        <h1>Evaluating Functions <span class="b">Holiday Bingo</span><span class="tc"><svg class="cane" viewBox="0 0 60 110" aria-hidden="true"><path d="M18 104 V34 a16 16 0 0 1 32 0 v8" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/><path d="M18 104 V34 a16 16 0 0 1 32 0 v8" fill="none" stroke="#e3122f" stroke-width="11" stroke-dasharray="7 7" stroke-linecap="butt"/><path d="M18 104 V34 a16 16 0 0 1 32 0 v8" fill="none" stroke="rgba(0,0,0,.12)" stroke-width="11" stroke-linecap="round" transform="translate(1.5 0)" style="mix-blend-mode:multiply"/></svg></span></h1>
         <p class="sub">Lesson 5. Pick a number, find the answer, mark your card.</p>
       </div>
       <div class="row" style="align-items:center">
@@ -197,7 +244,7 @@ function renderBoard(){
   const b = $('board'); b.innerHTML = '';
   Q.forEach((q, i) => {
     const t = document.createElement('button');
-    t.className = 'tile' + (done.has(i) ? ' gone' : '');
+    t.className = 'tile' + [' st', '', ' dt', ' ccw', '', ' dt', ' st', ''][i % 8] + (done.has(i) ? ' gone' : '');
     t.style.setProperty('--tc', color(i));
     t.innerHTML = '<span class="num">' + (i + 1) + '</span>';
     t.setAttribute('aria-label', 'Question ' + (i + 1));
@@ -271,14 +318,15 @@ renderBoard();
 
 /* holiday decorations */
 (function(){
+  const CANE = document.querySelector('.cane').outerHTML;
   const cols = ['#ff4d5a', '#ffc93c', '#3fd17f', '#5ec8ff', '#ff8fb8'];
   const L = $('lights'); let h = '';
   for (let i = 0; i < 18; i++) h += '<i style="--lc:' + cols[i % 5] + ';--ld:' + (i % 3) * 0.6 + 's"></i>';
-  L.innerHTML = h;
+  L.innerHTML = h + '<span class="end l">' + CANE + '</span><span class="end r">' + CANE + '</span>';
   const S = $('snow'); let f = '';
   for (let i = 0; i < 40; i++){
     const size = 10 + Math.random() * 16, dur = 9 + Math.random() * 12;
-    f += '<b style="left:' + (Math.random() * 100) + '%;font-size:' + size + 'px;--dx:' + (Math.random() * 80 - 40) + 'px;animation-duration:' + dur + 's;animation-delay:' + (-Math.random() * dur) + 's">\u2744</b>';
+    f += '<b class="' + (i % 4 === 0 ? 'cc' : '') + '" style="left:' + (Math.random() * 100) + '%;font-size:' + size + 'px;--dx:' + (Math.random() * 80 - 40) + 'px;animation-duration:' + dur + 's;animation-delay:' + (-Math.random() * dur) + 's">' + (i % 4 === 0 ? CANE : '\u2744') + '</b>';
   }
   S.innerHTML = f;
 })();

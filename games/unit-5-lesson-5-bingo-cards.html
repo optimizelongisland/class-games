@@ -36,6 +36,8 @@ body{margin:0;background:#f1f0ec;color:var(--ink);font-family:'IBM Plex Sans',sy
 .grid{border-color:#1a7f3c}
 .grid div{border-color:#1a7f3c}
 .grid div:nth-child(8n+1),.grid div:nth-child(8n+3),.grid div:nth-child(8n+6),.grid div:nth-child(8n+8){background:#f3faf5}
+.card .cane{position:absolute;top:2px;width:24px;height:44px;z-index:2}.card .cane.cl{left:4px;transform:rotate(-10deg)}.card .cane.cr{right:4px;transform:scaleX(-1) rotate(-10deg)}
+.lt{padding:0 30px!important}
 .snowf{color:#5ea8d8;font-size:1.1rem;margin-right:4px}
 @media screen and (max-width:860px){.sheet{width:100%;height:auto;padding:16px}.card{height:auto;margin-bottom:24px}.grid{aspect-ratio:1}.grid div{font-size:1.5rem}.cut{margin:0 0 24px}}
 @media print{@page{size:letter;margin:0}body{background:#fff}.bar{display:none}.sheet{margin:0;height:10.9in;box-shadow:none;page-break-after:always;break-after:page}.sheet:last-child{page-break-after:auto;break-after:auto}}
@@ -65,7 +67,8 @@ function makeCards(n){
   }
   return cards;
 }
-const card = (c, k) => '<div class="card">' + '<div class="lt">' + Array.from({length: 22}, (_, i) => '<i style="--c:' + ['#c8102e','#e8a317','#1a7f3c','#2b7bbf'][i % 4] + '"></i>').join('') + '</div>' + '<div class="head"><b><span class="snowf">\u2744</span>Evaluating Functions <em>Holiday Bingo</em></b><span>Unit 5 Lesson 5 · Card ' + k + '</span></div>' +
+const CANE = '<svg class="cane" viewBox="0 0 60 110" aria-hidden="true"><path d="M18 104 V34 a16 16 0 0 1 32 0 v8" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/><path d="M18 104 V34 a16 16 0 0 1 32 0 v8" fill="none" stroke="#e3122f" stroke-width="11" stroke-dasharray="7 7" stroke-linecap="butt"/><path d="M18 104 V34 a16 16 0 0 1 32 0 v8" fill="none" stroke="rgba(0,0,0,.12)" stroke-width="11" stroke-linecap="round" transform="translate(1.5 0)" style="mix-blend-mode:multiply"/></svg>';
+const card = (c, k) => '<div class="card">' + CANE.replace('class="cane"', 'class="cane cl"') + CANE.replace('class="cane"', 'class="cane cr"') + '<div class="lt">' + Array.from({length: 22}, (_, i) => '<i style="--c:' + ['#c8102e','#e8a317','#1a7f3c','#2b7bbf'][i % 4] + '"></i>').join('') + '</div>' + '<div class="head"><b><svg viewBox=\"0 0 100 60\" style=\"width:44px;height:27px;vertical-align:-4px;margin-right:6px\"><path d=\"M50 32 C38 10 18 8 4 16 C12 18 12 26 8 30 C16 28 20 34 18 40 C26 34 34 38 50 32Z\" fill=\"#1a7f3c\"/><path d=\"M50 32 C62 10 82 8 96 16 C88 18 88 26 92 30 C84 28 80 34 82 40 C74 34 66 38 50 32Z\" fill=\"#22a04d\"/><circle cx=\"44\" cy=\"36\" r=\"7\" fill=\"#c8102e\"/><circle cx=\"56\" cy=\"36\" r=\"7\" fill=\"#a50d26\"/><circle cx=\"50\" cy=\"27\" r=\"7\" fill=\"#e3122f\"/></svg>Evaluating Functions <em>Holiday Bingo</em></b><span>Unit 5 Lesson 5 · Card ' + k + '</span></div>' +
   '<div class="name">Name ______________________________</div><div class="grid">' + c.map(v => '<div>' + fmt(v) + '</div>').join('') + '</div></div>';
 function render(){
   let n = Math.max(2, Math.min(60, +document.getElementById('n').value || 24)); if (n % 2) n++;
