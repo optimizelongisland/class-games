@@ -185,7 +185,7 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
           <li>Answer a domain and range question. Read the graph carefully!</li>
           <li>Get it right and you earn <b>100 points</b> plus <b>2 snowballs</b> to throw.</li>
           <li>Get 3 right in a row and you get a <b>3rd snowball</b>.</li>
-          <li>To throw, drag on the snowy scene to aim and let go. Longer drag = harder throw. Or just tap to throw along the dotted line.</li>
+          <li>To throw, point at the snowy scene to aim and click. Point farther away for a harder throw. On a touchscreen, slide your finger to aim and lift to throw.</li>
           <li id="stealRule" hidden>Miss one and the other player gets a chance to <b>steal</b> it for 1 snowball.</li>
         </ol>
         <div class="targets">
@@ -207,11 +207,11 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
   <!-- THROW -->
   <section id="throw" hidden>
     <div class="bar" id="bar2"></div>
-    <div class="throwhead"><h2 id="thTitle"></h2><span id="thSub">Drag to aim, let go to throw</span></div>
+    <div class="throwhead"><h2 id="thTitle"></h2><span id="thSub">Point to aim, click to throw</span></div>
     <div class="stage" id="stage">
       <canvas id="cv"></canvas>
       <div class="hud"><div class="balls" id="balls"></div><div class="tpts" id="tpts">+0</div></div>
-      <div class="tip" id="tip">👆 Drag to aim, let go to throw (or just tap)</div>
+      <div class="tip" id="tip">🎯 Point to aim, click to throw</div>
     </div>
     <div class="after" id="after"></div>
   </section>
@@ -695,7 +695,7 @@ function startThrow(who, balls){
   show('throw');
   $('bar2').innerHTML = barHTML();
   $('thTitle').textContent = p.name + ', throw!';
-  $('thSub').textContent = balls === 1 ? '1 snowball' : balls + ' snowballs';
+  $('thSub').textContent = (balls === 1 ? '1 snowball' : balls + ' snowballs') + ' · point to aim, click to throw';
   $('after').innerHTML = '<button class="btn gold" id="throwBtn">❄️ Throw!</button>';
   $('throwBtn').onclick = () => { if (T && !T.ball && T.used < T.balls && !T.done) launch(Math.cos(T.aim.a) * T.aim.pw * MAXV, Math.sin(T.aim.a) * T.aim.pw * MAXV); };
   $('tip').style.opacity = 1;
@@ -711,29 +711,27 @@ function hud(){
 // world coords from pointer
 function wpt(e){ const r = cv.getBoundingClientRect(); return { x:(e.clientX - r.left) / r.width * WW, y:(e.clientY - r.top) / r.height * WH }; }
 const MAXPULL = 190, MAXV = 1080, GRAV = 900;
-cv.addEventListener('pointerdown', e => {
-  if (T && T.drag) { endDrag(); return; } // a release we never heard about: throw now
-  if (!T || T.ball || T.used >= T.balls || T.done) return;
-  T.drag = { s:wpt(e), c:wpt(e) }; try { cv.setPointerCapture(e.pointerId); } catch (err) {} audio();
-});
-cv.addEventListener('pointermove', e => { if (T && T.drag && e.pointerType === 'mouse' && e.buttons === 0) { endDrag(); return; } if (T && T.drag) { T.drag.c = wpt(e); const v = dragVel(); if (v) { T.aim.a = Math.atan2(v.vy, v.vx); T.aim.pw = Math.hypot(v.vx, v.vy) / MAXV; } } });
-// let go to throw. A quick tap with no drag throws along the dotted aim line.
-const endDrag = () => { if (!T || !T.drag) return; const v = dragVel(); T.drag = null;
-  if (v && Math.hypot(v.vx, v.vy) > 160) launch(v.vx, v.vy);
-  else launch(Math.cos(T.aim.a) * T.aim.pw * MAXV, Math.sin(T.aim.a) * T.aim.pw * MAXV); };
-// listen for the release every way browsers send it (some embedded pages swallow pointerup)
-for (const [el, ev] of [[cv, 'pointerup'], [window, 'pointerup'], [cv, 'mouseup'], [window, 'mouseup'], [document, 'mouseup'], [cv, 'touchend'], [window, 'touchend'], [cv, 'lostpointercapture'], [cv, 'click']]) el.addEventListener(ev, endDrag);
-window.addEventListener('blur', endDrag);
-window.addEventListener('pointermove', e => { if (T && T.drag && e.target !== cv) { T.drag.c = wpt(e); } }); cv.addEventListener('pointercancel', () => { if (T) T.drag = null; });
-function dragVel(){
-  if (!T.drag) return null;
-  // any drag direction works: the snowball always flies toward the targets.
-  // a flatter drag = a flatter throw, a steeper drag = a higher lob, a longer drag = more power
-  const dx = Math.abs(T.drag.s.x - T.drag.c.x), dy = Math.abs(T.drag.s.y - T.drag.c.y), L = Math.hypot(dx, dy);
-  if (L < 12) return null;
-  const a = Math.min(1.35, Math.max(0.12, Math.atan2(dy, dx))), sp = Math.min(L, MAXPULL) / MAXPULL * MAXV;
-  return { vx:Math.cos(a) * sp, vy:-Math.sin(a) * sp };
+// Controls. Mouse / trackpad: point to aim (no button held), click to throw.
+// Touch: put a finger down, slide to aim, lift to throw. Never depends on holding a button down.
+function aimAt(e){
+  const p = wpt(e); T.ptr = p;
+  const dx = Math.max(20, p.x - HAND.x), dy = p.y - HAND.y;
+  T.aim.a = Math.min(0.1, Math.max(-1.45, Math.atan2(dy, dx)));
+  T.aim.pw = Math.min(1, Math.max(0.3, Math.hypot(dx, dy) / 760));
 }
+const canThrow = () => T && !T.ball && T.used < T.balls && !T.done && S.phase === 'throw';
+const throwNow = () => { if (canThrow()) launch(Math.cos(T.aim.a) * T.aim.pw * MAXV, Math.sin(T.aim.a) * T.aim.pw * MAXV); };
+cv.addEventListener('pointermove', e => { if (T && !T.done) aimAt(e); });
+cv.addEventListener('mousemove', e => { if (T && !T.done) aimAt(e); });
+cv.addEventListener('pointerleave', () => { if (T) T.ptr = null; });
+cv.addEventListener('pointerdown', e => {
+  if (!T) return; audio(); aimAt(e);
+  if (e.pointerType === 'mouse') throwNow(); else T.touching = true;
+});
+const touchEnd = () => { if (T && T.touching) { T.touching = false; throwNow(); } };
+for (const [el, ev] of [[cv, 'pointerup'], [window, 'pointerup'], [cv, 'touchend'], [window, 'touchend']]) el.addEventListener(ev, touchEnd);
+cv.addEventListener('pointercancel', () => { if (T) T.touching = false; });
+function dragVel(){ return null; }
 // keyboard: arrows aim, space throws
 document.addEventListener('keydown', e => {
   if (S.phase !== 'throw' || !T || T.done) return;
@@ -835,7 +833,7 @@ function draw(){
   // aim guide
   const v = T.drag ? dragVel() : (!T.ball && T.used < T.balls && !T.done ? { vx:Math.cos(T.aim.a) * T.aim.pw * MAXV, vy:Math.sin(T.aim.a) * T.aim.pw * MAXV } : null);
   if (v && !T.ball && T.used < T.balls) {
-    ctx.fillStyle = T.drag ? '#ffffff' : '#ffffff66';
+    ctx.fillStyle = '#ffffff';
     for (let i = 1; i <= 12; i++) { const tt = i * 0.05; const x = HAND.x + v.vx * tt, y = HAND.y + v.vy * tt + GRAV * tt * tt / 2; ctx.globalAlpha = 1 - i / 14; ctx.beginPath(); ctx.arc(x, y, 7 - i * .35, 0, 7); ctx.fill(); }
     ctx.globalAlpha = 1;
     // power meter
@@ -843,6 +841,8 @@ function draw(){
     ctx.fillStyle = '#0008'; rr(20, 20 + 30, 16, 120, 8); ctx.fill();
     ctx.fillStyle = pw > .85 ? '#ff4d5e' : pw > .55 ? '#ffd23f' : '#2fd27d'; rr(22, 52 + 116 * (1 - pw), 12, 116 * pw, 6); ctx.fill();
   }
+  // where the pointer is
+  if (T.ptr && !T.done && T.used < T.balls) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(T.ptr.x, T.ptr.y, 14, 0, 7); ctx.moveTo(T.ptr.x - 22, T.ptr.y); ctx.lineTo(T.ptr.x - 8, T.ptr.y); ctx.moveTo(T.ptr.x + 8, T.ptr.y); ctx.lineTo(T.ptr.x + 22, T.ptr.y); ctx.moveTo(T.ptr.x, T.ptr.y - 22); ctx.lineTo(T.ptr.x, T.ptr.y - 8); ctx.moveTo(T.ptr.x, T.ptr.y + 8); ctx.lineTo(T.ptr.x, T.ptr.y + 22); ctx.stroke(); }
   // ball
   const b = T.ball;
   if (b) {
@@ -872,7 +872,7 @@ function tree(x, y, s){
 function pile(x, y){ for (const [dx, dy] of [[-16, -8], [0, -8], [16, -8], [-8, -22], [8, -22], [0, -35]]) snowball(x + dx, y + dy, 9); }
 function hat(x, y){ ctx.fillStyle = '#16161c'; ctx.fillRect(x - 22, y + 14, 44, 6); ctx.fillRect(x - 14, y - 16, 28, 32); ctx.fillStyle = '#e3122f'; ctx.fillRect(x - 14, y + 6, 28, 6); }
 function kid(){
-  const x = 92, y = GROUND - 2, c = T.kid, a = T.drag || T.throwT > 0 ? (T.throwT > 0 ? -1.2 + (1 - T.throwT / .25) * 2.2 : Math.atan2(-(dragVel()?.vy || 0), -(dragVel()?.vx || 1)) + Math.PI) : -0.6;
+  const x = 92, y = GROUND - 2, c = T.kid, a = T.throwT > 0 ? -1.2 + (1 - T.throwT / .25) * 2.2 : T.aim.a;
   // legs
   ctx.strokeStyle = '#1f2a44'; ctx.lineWidth = 10; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(x - 6, y - 40); ctx.lineTo(x - 12, y - 4); ctx.moveTo(x + 6, y - 40); ctx.lineTo(x + 12, y - 4); ctx.stroke();
