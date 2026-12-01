@@ -1,11 +1,11 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <a href="../index.html" class="cg-back" style="position:fixed;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2147483000;background:rgba(20,20,28,.85);color:#f5f5f7;border:1px solid #3a3a48;border-radius:999px;padding:6px 14px;font:600 13px/1.2 system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(4px)">&larr; All games</a>
-<title>Evaluating Functions Bingo</title>
+<title>Evaluating Functions Holiday Bingo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Mountains+of+Christmas:wght@700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Layout: black game board of 20 colored number tiles; tapping one opens a full-screen question with a step-by-step reveal. Single dark look by design. */
+/* Layout: snowy night board of 20 wrapped-gift number tiles; tapping one opens a full-screen question with a step-by-step reveal. Single dark look by design. */
 :root{
   --bg:#000; --fg:#f5f7fb; --muted:#8d97a8; --panel:#111319; --line:#262a35;
   --c0:#ff5a4d; --c1:#ff9f1c; --c2:#ffd60a; --c3:#2ecc71; --c4:#18c4d8; --c5:#3d8bff; --c6:#b15cff; --c7:#ff4fa3;
@@ -27,7 +27,7 @@ h1 .b{background:linear-gradient(90deg,var(--c1),var(--c7),var(--c6),var(--c5));
 
 /* board */
 .board{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
-@media (min-width:721px){.board{max-width:calc((100vh - 150px) * 1.3);margin:0 auto}}
+@media (min-width:721px){.board{max-width:calc((100vh - 220px) * 1.3);margin:0 auto}}
 @media (max-width:720px){.board{grid-template-columns:repeat(4,1fr);gap:9px}}
 .tile{aspect-ratio:1/1;min-width:0;border:0;border-radius:18px;background:var(--tc);color:var(--ink);
   font:800 clamp(1.8rem,7vw,3.6rem) var(--display);display:flex;align-items:center;justify-content:center;
@@ -67,9 +67,9 @@ h1 .b{background:linear-gradient(90deg,var(--c1),var(--c7),var(--c6),var(--c5));
 .work .fin.e{background:transparent}
 .frac{display:inline-flex;flex-direction:column;align-items:center;line-height:1.15;margin:.15em 0}
 .frac .n{padding:0 .3em .08em;border-bottom:3px solid var(--fg)}
-.frac .d{padding-top:.08em;color:var(--tc)}
+.frac .d{padding-top:.08em}
 .eq{white-space:normal}
-.eq .fn,.eq .ask{white-space:nowrap}
+.eq .fx{white-space:nowrap;display:inline-block}.eq .ask{text-wrap:balance}
 .eq .fn{display:block}
 .eq .ask{display:block;font-size:.72em;margin-top:.35em;color:var(--tc)}
 .rt{display:inline-flex;align-items:flex-start}.rt>i{font-style:normal}.rt>span{border-top:3px solid currentColor;padding:0 .08em;margin-top:.12em}
@@ -78,11 +78,43 @@ h1 .b{background:linear-gradient(90deg,var(--c1),var(--c7),var(--c6),var(--c5));
 @media (prefers-reduced-motion:reduce){.tile,.q,.step{transition:none;animation:none;opacity:1}.tile.gone{opacity:0}}
 </style>
 
+<style>
+/* Holiday theme: snowy night, string lights, gift-box tiles */
+:root{
+  --bg:#06101f; --panel:#0d1a2e; --line:#22385a; --muted:#9fb3cc;
+  --c0:#ff4d5a; --c1:#3fd17f; --c2:#ffc93c; --c3:#5ec8ff; --c4:#ff8fb8; --c5:#3fd17f; --c6:#ff4d5a; --c7:#ffc93c;
+  --fest:'Mountains of Christmas','Bricolage Grotesque',cursive;
+}
+body{background:var(--bg);background-image:radial-gradient(1100px 520px at 80% -10%,#173a66 0%,transparent 60%),radial-gradient(900px 500px at 0% 110%,#0f2b4a 0%,transparent 60%);background-attachment:fixed;overflow-x:hidden}
+.wrap{position:relative;z-index:1}
+h1{font-family:var(--fest);font-weight:700;letter-spacing:0;font-size:clamp(2rem,6vw,3.4rem)}
+h1 .b{background:linear-gradient(90deg,#ff4d5a,#ffc93c,#3fd17f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lights{position:relative;height:34px;margin:-6px 0 14px;display:flex;justify-content:space-between;align-items:flex-start;padding:0 6px}
+.lights::before{content:"";position:absolute;left:0;right:0;top:0;height:16px;border-bottom:2px solid #2f4a2f;border-radius:0 0 50% 50%/0 0 100% 100%}
+.lights i{position:relative;top:12px;width:11px;height:17px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:var(--lc);box-shadow:0 0 12px 3px var(--lc);animation:twinkle 1.8s ease-in-out infinite;animation-delay:var(--ld)}
+.lights i::before{content:"";position:absolute;left:2px;top:-5px;width:7px;height:6px;background:#3b4a3b;border-radius:2px}
+@keyframes twinkle{50%{opacity:.35;box-shadow:0 0 4px 1px var(--lc)}}
+.tile{border-radius:14px;color:var(--ink);position:relative;overflow:visible;
+  background:linear-gradient(90deg,transparent calc(50% - 9%),rgba(255,255,255,.88) calc(50% - 9%),rgba(255,255,255,.88) calc(50% + 9%),transparent calc(50% + 9%)),
+             linear-gradient(0deg,transparent calc(50% - 9%),rgba(255,255,255,.88) calc(50% - 9%),rgba(255,255,255,.88) calc(50% + 9%),transparent calc(50% + 9%)),var(--tc);
+  box-shadow:0 -6px 0 rgba(0,0,0,.12) inset,0 10px 24px -10px var(--tc)}
+.tile .num{background:#fff;color:#0a0a0f;border-radius:999px;min-width:1.7em;height:1.7em;padding:0 .2em;display:flex;align-items:center;justify-content:center;font-size:.62em;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.tile::before,.tile::after{content:"";position:absolute;top:-13px;left:50%;width:24%;height:20px;border:5px solid #fff;border-radius:50%;box-shadow:0 2px 2px rgba(0,0,0,.2)}
+.tile::before{transform:translateX(-96%) rotate(-18deg)}.tile::after{transform:translateX(-4%) rotate(18deg)}
+  background:radial-gradient(circle at 28% 55%,transparent 28%,#fff 30%,#fff 52%,transparent 54%),radial-gradient(circle at 72% 55%,transparent 28%,#fff 30%,#fff 52%,transparent 54%);background-size:50% 100%,50% 100%;background-position:left,right;background-repeat:no-repeat;filter:drop-shadow(0 2px 1px rgba(0,0,0,.25))}
+.board{padding-top:10px;row-gap:22px}
+.badge{font-family:var(--body)}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.snow b{position:absolute;top:-20px;color:#fff;opacity:.8;animation:fall linear infinite;font-weight:400}
+@keyframes fall{to{transform:translate(var(--dx),110vh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.snow,.lights i{animation:none}.snow{display:none}}
+</style>
+<div class="snow" id="snow" aria-hidden="true"></div>
 <div class="wrap">
   <div id="home">
     <div class="top">
       <div>
-        <h1>Evaluating Functions <span class="b">Bingo</span></h1>
+        <h1>Evaluating Functions <span class="b">Holiday Bingo</span></h1>
         <p class="sub">Lesson 5. Pick a number, find the answer, mark your card.</p>
       </div>
       <div class="row" style="align-items:center">
@@ -90,6 +122,7 @@ h1 .b{background:linear-gradient(90deg,var(--c1),var(--c7),var(--c6),var(--c5));
         <button class="ghost" id="resetBoard">Reset board</button>
       </div>
     </div>
+    <div class="lights" id="lights" aria-hidden="true"></div>
     <div class="board" id="board"></div>
   </div>
 
@@ -103,45 +136,45 @@ const fr = (n, d) => '<span class="frac"><span class="n">' + n + '</span><span c
 const rt = x => '<span class="rt"><i>√</i><span>' + x + '</span></span>';
 /* each problem: function, what to find, prompt, answer, steps: [left, right, final?] or ['op', left, right] */
 const Q = [
- { src: 'Practice #2', f: 'h(x) = 3x ' + M + ' 7', ask: 'Find h(' + M + '4)', p: 'Evaluate the function', a: -19, steps: [
+ { src: 'Practice #2', f: 'h(x) = 3x ' + M + ' 7', ask: 'find h(' + M + '4)', p: 'Evaluate the function', a: -19, steps: [
    ['h(' + M + '4)', '3(' + M + '4) ' + M + ' 7'], ['', M + '12 ' + M + ' 7'], ['h(' + M + '4)', M + '19', 1]] },
- { src: 'Practice #3', f: 'f(x) = x' + sq, ask: 'Find f(6)', p: 'Evaluate the function', a: 36, steps: [
+ { src: 'Practice #3', lead: 'Given the function ', f: 'f(x) = x' + sq, ask: 'find f(6)', p: 'Evaluate the function', a: 36, steps: [
    ['f(6)', '(6)' + sq], ['', '6 · 6'], ['f(6)', '36', 1]] },
- { src: 'Practice #4', f: 'g(x) = x' + sq + ' + 6', ask: 'Find g(' + M + '3)', p: 'Evaluate the function', a: 15, steps: [
+ { src: 'Practice #4', f: 'g(x) = x' + sq + ' + 6', ask: 'find g(' + M + '3)', p: 'Evaluate the function', a: 15, steps: [
    ['g(' + M + '3)', '(' + M + '3)' + sq + ' + 6'], ['', '9 + 6'], ['g(' + M + '3)', '15', 1]] },
- { src: 'Practice #5', f: 'f(x) = ' + rt('x') + ' + 3', ask: 'Find f(9)', p: 'Evaluate the function', a: 6, steps: [
+ { src: 'Practice #5', f: 'f(x) = ' + rt('x') + ' + 3', ask: 'find f(9)', p: 'Evaluate the function', a: 6, steps: [
    ['f(9)', rt('9') + ' + 3'], ['', '3 + 3'], ['f(9)', '6', 1]] },
- { src: 'Practice #6', f: 'f(x) = x' + cu, ask: 'Find y when x = 2', p: 'Evaluate the function', a: 8, steps: [
+ { src: 'Practice #6', f: 'f(x) = x' + cu, ask: 'find y when x = 2', p: 'Evaluate the function', a: 8, steps: [
    ['y', '(2)' + cu], ['', '2 · 2 · 2'], ['y', '8', 1]] },
- { src: 'Practice #7', f: 'k(x) = |x + 2|', ask: 'Find k(' + M + '6)', p: 'Evaluate the function', a: 4, steps: [
+ { src: 'Practice #7', f: 'k(x) = |x + 2|', ask: 'find k(' + M + '6)', p: 'Evaluate the function', a: 4, steps: [
    ['k(' + M + '6)', '|' + M + '6 + 2|'], ['', '|' + M + '4|'], ['k(' + M + '6)', '4', 1]] },
- { src: 'Practice #8', f: 'f(x) = 2x + 8', ask: 'Find f(20)', p: 'Evaluate the function', a: 48, steps: [
+ { src: 'Practice #8', f: 'f(x) = 2x + 8', ask: 'algebraically determine the value of x when f(20)', p: 'Evaluate the function', lead: 'If ', a: 48, steps: [
    ['f(20)', '2(20) + 8'], ['', '40 + 8'], ['f(20)', '48', 1]] },
- { src: 'Practice #9, new number', f: 'f(x) = 2x + 8', ask: 'Find x when f(x) = 26', p: 'Solve for x', a: 9, steps: [
+ { src: 'Practice #9, new number', f: 'f(x) = 2x + 8', ask: 'algebraically determine the value of x when f(x) = 26', p: 'Solve for x', a: 9, steps: [
    ['2x + 8', '26'], ['op', M + ' 8', M + ' 8'], ['2x', '18'], ['op', '÷ 2', '÷ 2'], ['x', '9', 1]] },
- { src: 'Practice #10, new number', f: 'f(x) = ' + fr('6x ' + M + ' 8', '4'), ask: 'Find x when f(x) = 16', p: 'Solve for x', a: 12, steps: [
+ { src: 'Practice #10, new number', f: 'f(x) = ' + fr('6x ' + M + ' 8', '4'), ask: 'algebraically determine the value of x when f(x) = 16', p: 'Solve for x', a: 12, steps: [
    [fr('6x ' + M + ' 8', '4'), '16'], ['op', '× 4', '× 4'], ['6x ' + M + ' 8', '64'], ['op', '+ 8', '+ 8'], ['6x', '72'], ['op', '÷ 6', '÷ 6'], ['x', '12', 1]] },
- { src: 'Practice #11', f: 'f(x) = 3x ' + M + ' 5', ask: 'Find x when f(x) = 16', p: 'Solve for x', a: 7, steps: [
+ { src: 'Practice #11', f: 'f(x) = 3x ' + M + ' 5', ask: 'algebraically determine the value of x when f(x) = 16', p: 'Solve for x', a: 7, steps: [
    ['3x ' + M + ' 5', '16'], ['op', '+ 5', '+ 5'], ['3x', '21'], ['op', '÷ 3', '÷ 3'], ['x', '7', 1]] },
- { src: 'Practice #12, new number', f: 'f(x) = ' + fr('5x + 3', '2'), ask: 'Find x when f(x) = 29', p: 'Solve for x', a: 11, steps: [
+ { src: 'Practice #12, new number', f: 'f(x) = ' + fr('5x + 3', '2'), ask: 'algebraically determine the value of x when f(x) = 29', p: 'Solve for x', a: 11, steps: [
    [fr('5x + 3', '2'), '29'], ['op', '× 2', '× 2'], ['5x + 3', '58'], ['op', M + ' 3', M + ' 3'], ['5x', '55'], ['op', '÷ 5', '÷ 5'], ['x', '11', 1]] },
- { src: 'New problem', f: 'f(x) = 3x + 4', ask: 'Find f(' + M + '5)', p: 'Evaluate the function', a: -11, steps: [
+ { src: 'New problem', f: 'f(x) = 3x + 4', ask: 'find f(' + M + '5)', p: 'Evaluate the function', a: -11, steps: [
    ['f(' + M + '5)', '3(' + M + '5) + 4'], ['', M + '15 + 4'], ['f(' + M + '5)', M + '11', 1]] },
- { src: 'New problem', f: 'f(x) = ' + M + '2x' + sq + ' + 5', ask: 'Find f(3)', p: 'Evaluate the function', a: -13, steps: [
+ { src: 'New problem', f: 'f(x) = ' + M + '2x' + sq + ' + 5', ask: 'find f(3)', p: 'Evaluate the function', a: -13, steps: [
    ['f(3)', M + '2(3)' + sq + ' + 5'], ['', M + '2(9) + 5'], ['', M + '18 + 5'], ['f(3)', M + '13', 1]] },
- { src: 'New problem', f: 'g(x) = ' + M + '3x' + sq + ' + 2x + 1', ask: 'Find g(' + M + '1)', p: 'Evaluate the function', a: -4, steps: [
+ { src: 'New problem', f: 'g(x) = ' + M + '3x' + sq + ' + 2x + 1', ask: 'find g(' + M + '1)', p: 'Evaluate the function', a: -4, steps: [
    ['g(' + M + '1)', M + '3(' + M + '1)' + sq + ' + 2(' + M + '1) + 1'], ['', M + '3(1) ' + M + ' 2 + 1'], ['', M + '3 ' + M + ' 2 + 1'], ['g(' + M + '1)', M + '4', 1]] },
- { src: 'New problem', f: 'g(x) = x' + cu + ' ' + M + ' 2x' + sq + ' + x', ask: 'Find g(2)', p: 'Evaluate the function', a: 2, steps: [
+ { src: 'New problem', f: 'g(x) = x' + cu + ' ' + M + ' 2x' + sq + ' + x', ask: 'find g(2)', p: 'Evaluate the function', a: 2, steps: [
    ['g(2)', '(2)' + cu + ' ' + M + ' 2(2)' + sq + ' + 2'], ['', '8 ' + M + ' 2(4) + 2'], ['', '8 ' + M + ' 8 + 2'], ['g(2)', '2', 1]] },
- { src: 'New problem', f: 'K(x) = 2x' + sq + ' + 3x ' + M + ' 4', ask: 'Find K(' + M + '4)', p: 'Evaluate the function', a: 16, steps: [
+ { src: 'New problem', f: 'K(x) = 2x' + sq + ' + 3x ' + M + ' 4', ask: 'find K(' + M + '4)', p: 'Evaluate the function', a: 16, steps: [
    ['K(' + M + '4)', '2(' + M + '4)' + sq + ' + 3(' + M + '4) ' + M + ' 4'], ['', '2(16) ' + M + ' 12 ' + M + ' 4'], ['', '32 ' + M + ' 12 ' + M + ' 4'], ['K(' + M + '4)', '16', 1]] },
- { src: 'New problem', f: 'h(x) = ' + M + 'x' + sq + ' + 2x + 5', ask: 'Find h(' + M + '2)', p: 'Evaluate the function', a: -3, steps: [
+ { src: 'New problem', f: 'h(x) = ' + M + 'x' + sq + ' + 2x + 5', ask: 'find h(' + M + '2)', p: 'Evaluate the function', a: -3, steps: [
    ['h(' + M + '2)', M + '(' + M + '2)' + sq + ' + 2(' + M + '2) + 5'], ['', M + '4 ' + M + ' 4 + 5'], ['h(' + M + '2)', M + '3', 1]] },
- { src: 'New problem', f: 'f(x) = 4x + 3', ask: 'Find x when f(x) = 59', p: 'Solve for x', a: 14, steps: [
+ { src: 'New problem', f: 'f(x) = 4x + 3', ask: 'algebraically determine the value of x when f(x) = 59', p: 'Solve for x', a: 14, steps: [
    ['4x + 3', '59'], ['op', M + ' 3', M + ' 3'], ['4x', '56'], ['op', '÷ 4', '÷ 4'], ['x', '14', 1]] },
- { src: 'New problem', f: 'f(x) = ' + fr('8x ' + M + ' 4', '4'), ask: 'Find x when f(x) = 9', p: 'Solve for x', a: 5, steps: [
+ { src: 'New problem', f: 'f(x) = ' + fr('8x ' + M + ' 4', '4'), ask: 'algebraically determine the value of x when f(x) = 9', p: 'Solve for x', a: 5, steps: [
    [fr('8x ' + M + ' 4', '4'), '9'], ['op', '× 4', '× 4'], ['8x ' + M + ' 4', '36'], ['op', '+ 4', '+ 4'], ['8x', '40'], ['op', '÷ 8', '÷ 8'], ['x', '5', 1]] },
- { src: 'New problem', f: 'p(x) = |2x ' + M + ' 4|', ask: 'Find p(' + M + '3)', p: 'Evaluate the function', a: 10, steps: [
+ { src: 'New problem', f: 'p(x) = |2x ' + M + ' 4|', ask: 'find p(' + M + '3)', p: 'Evaluate the function', a: 10, steps: [
    ['p(' + M + '3)', '|2(' + M + '3) ' + M + ' 4|'], ['', '|' + M + '6 ' + M + ' 4|'], ['', '|' + M + '10|'], ['p(' + M + '3)', '10', 1]] }
 ];
 const N = Q.length;
@@ -166,7 +199,7 @@ function renderBoard(){
     const t = document.createElement('button');
     t.className = 'tile' + (done.has(i) ? ' gone' : '');
     t.style.setProperty('--tc', color(i));
-    t.textContent = i + 1;
+    t.innerHTML = '<span class="num">' + (i + 1) + '</span>';
     t.setAttribute('aria-label', 'Question ' + (i + 1));
     if (done.has(i)) t.tabIndex = -1;
     t.onclick = () => openQ(i);
@@ -182,12 +215,12 @@ function openQ(i){
   el.innerHTML =
     '<div class="row" style="align-items:center"><span class="badge">Question ' + (i + 1) + '</span><span class="src">' + q.src + '</span></div>' +
     '<div><div class="prompt">' + q.p + '</div></div>' +
-    '<div class="eq" id="eqbox"><span class="fn">' + q.f + '</span><span class="ask">' + q.ask + '</span></div>' +
+    '<div class="eq" id="eqbox"><span class="fn">' + (q.lead || (q.p === 'Solve for x' ? 'If ' : 'Given ')) + '<span class="fx">' + q.f + (q.p === 'Solve for x' || q.lead === 'If ' ? ',' : '') + '</span></span><span class="ask">' + q.ask + (q.p === 'Solve for x' || q.lead === 'If ' ? '.' : '') + '</span></div>' +
     '<div class="row" id="actions"><button class="btn" id="reveal">Reveal Answer</button><button class="btn alt" id="back">Back</button></div>' +
     '<div id="workwrap"></div>';
   $('home').hidden = true; el.hidden = false; window.scrollTo(0, 0);
   const box = $('eqbox');
-  fit(box, 64, () => [...box.querySelectorAll('.fn,.ask')].some(s => { s.style.display = 'inline-block'; const w = s.offsetWidth; s.style.display = ''; return w > box.clientWidth - 48; }));
+  fit(box, 64, () => box.querySelector('.fx').offsetWidth > box.clientWidth - 48);
   $('reveal').onclick = reveal;
   $('back').onclick = goHome;
   $('reveal').focus();
@@ -235,6 +268,20 @@ function goHome(){
 }
 $('resetBoard').onclick = () => { done = new Set(); store.set('efb-done', []); renderBoard(); };
 renderBoard();
+
+/* holiday decorations */
+(function(){
+  const cols = ['#ff4d5a', '#ffc93c', '#3fd17f', '#5ec8ff', '#ff8fb8'];
+  const L = $('lights'); let h = '';
+  for (let i = 0; i < 18; i++) h += '<i style="--lc:' + cols[i % 5] + ';--ld:' + (i % 3) * 0.6 + 's"></i>';
+  L.innerHTML = h;
+  const S = $('snow'); let f = '';
+  for (let i = 0; i < 40; i++){
+    const size = 10 + Math.random() * 16, dur = 9 + Math.random() * 12;
+    f += '<b style="left:' + (Math.random() * 100) + '%;font-size:' + size + 'px;--dx:' + (Math.random() * 80 - 40) + 'px;animation-duration:' + dur + 's;animation-delay:' + (-Math.random() * dur) + 's">\u2744</b>';
+  }
+  S.innerHTML = f;
+})();
 </script>
 
 </body></html>
