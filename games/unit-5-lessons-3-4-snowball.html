@@ -184,11 +184,11 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
         <p class="lbl">How to play</p>
         <ol>
           <li>Answer a domain and range question. Read the graph carefully!</li>
-          <li>Get it right and you earn <b>100 points</b> plus <b>5 snowballs</b> to throw.</li>
-          <li>Get 3 right in a row and you get <b>10 snowballs</b> plus a giant <b>⭐ super snowball</b> that splats everything near it for double points.</li>
+          <li>Get it right and you earn <b>100 points</b> plus <b>5 snowballs</b> to throw. You always get 5.</li>
+          <li>Get 3 right in a row and your 5th snowball is a giant <b>⭐ super snowball</b> that splats everything near it for double points.</li>
           <li>To throw, just click where you want the snowball to go. Moving targets take a moment to reach, so aim a little ahead of them. On a touchscreen, tap.</li>
           <li>Every 5 questions there's a <b>dodge round</b>: move left and right to dodge snowballs for 15 seconds.</li>
-          <li id="stealRule" hidden>Miss one and the other player gets a chance to <b>steal</b> it for 3 snowballs.</li>
+          <li id="stealRule" hidden>Miss one and the other player gets a chance to <b>steal</b> it for 5 snowballs.</li>
         </ol>
         <div class="targets">
           <span class="tg">⛄ Snowman <b>100</b></span>
@@ -614,11 +614,11 @@ function pick(k, btn){
     p.score += 100; if (S.cur.stealing) p.steals++; else p.right++;
     let balls;
     let sup = false;
-    if (S.cur.stealing) { balls = 3; }
-    else { p.streak++; if (p.streak % 3 === 0) { balls = 11; sup = true; } else balls = 5; }
+    balls = 5;
+    if (!S.cur.stealing) { p.streak++; if (p.streak % 3 === 0) sup = true; }
     sfx('right');
     $('bar').innerHTML = barHTML();
-    explain(true, (S.cur.stealing ? 'Stolen! ' : 'Nice! ') + '+100', sup ? '🔥 3 in a row! You get 10 snowballs plus a ⭐ super snowball!' : '', () => startThrow(who, balls, sup));
+    explain(true, (S.cur.stealing ? 'Stolen! ' : 'Nice! ') + '+100', sup ? '🔥 3 in a row! Your 5th snowball is a ⭐ super snowball!' : '', () => startThrow(who, balls, sup));
   } else {
     btn.classList.add('wrong'); btn.disabled = true;
     sfx('wrong');
@@ -629,7 +629,7 @@ function pick(k, btn){
       S.cur.stealing = true; btn.classList.add('out');
       const o = S.players[1 - S.turn];
       $('whose').style.setProperty('--pc', o.color); $('whose').textContent = '🧤 ' + o.name + ' can steal!';
-      $('fb').innerHTML = '<div class="fb steal"><h3>Not quite, ' + esc(p.name) + '.</h3><p><b style="background:none;padding:0;color:' + o.color + '">' + esc(o.name) + '</b>, pick the right answer to steal it for 3 snowballs.</p><div class="acts"><button class="btn alt" id="noSteal">Skip the steal</button></div></div>';
+      $('fb').innerHTML = '<div class="fb steal"><h3>Not quite, ' + esc(p.name) + '.</h3><p><b style="background:none;padding:0;color:' + o.color + '">' + esc(o.name) + '</b>, pick the right answer to steal it for 5 snowballs.</p><div class="acts"><button class="btn alt" id="noSteal">Skip the steal</button></div></div>';
       $('noSteal').onclick = () => { for (const b of all) b.disabled = true; markRight(); explain(false, 'Nobody got this one', '', nextQ); };
       return;
     }
@@ -700,7 +700,7 @@ function startThrow(who, balls, sup){
   show('throw');
   $('bar2').innerHTML = barHTML();
   $('thTitle').textContent = p.name + ', throw!';
-  $('thSub').textContent = (sup ? '10 snowballs + ⭐ 1 super snowball' : balls + ' snowballs') + ' · click where you want it to go';
+  $('thSub').textContent = (sup ? '4 snowballs + ⭐ 1 super snowball' : balls + ' snowballs') + ' · click where you want it to go';
   $('after').innerHTML = '<button class="btn gold" id="throwBtn">❄️ Throw!</button>';
   $('throwBtn').onclick = () => throwNow();
   $('tip').style.opacity = 1;
