@@ -712,15 +712,18 @@ function hud(){
 function wpt(e){ const r = cv.getBoundingClientRect(); return { x:(e.clientX - r.left) / r.width * WW, y:(e.clientY - r.top) / r.height * WH }; }
 const MAXPULL = 190, MAXV = 1080, GRAV = 900;
 cv.addEventListener('pointerdown', e => {
+  if (T && T.drag) { endDrag(); return; } // a release we never heard about: throw now
   if (!T || T.ball || T.used >= T.balls || T.done) return;
-  e.preventDefault(); T.drag = { s:wpt(e), c:wpt(e) }; try { cv.setPointerCapture(e.pointerId); } catch (err) {} audio();
+  T.drag = { s:wpt(e), c:wpt(e) }; try { cv.setPointerCapture(e.pointerId); } catch (err) {} audio();
 });
-cv.addEventListener('pointermove', e => { if (T && T.drag) { T.drag.c = wpt(e); const v = dragVel(); if (v) { T.aim.a = Math.atan2(v.vy, v.vx); T.aim.pw = Math.hypot(v.vx, v.vy) / MAXV; } } });
+cv.addEventListener('pointermove', e => { if (T && T.drag && e.pointerType === 'mouse' && e.buttons === 0) { endDrag(); return; } if (T && T.drag) { T.drag.c = wpt(e); const v = dragVel(); if (v) { T.aim.a = Math.atan2(v.vy, v.vx); T.aim.pw = Math.hypot(v.vx, v.vy) / MAXV; } } });
 // let go to throw. A quick tap with no drag throws along the dotted aim line.
 const endDrag = () => { if (!T || !T.drag) return; const v = dragVel(); T.drag = null;
   if (v && Math.hypot(v.vx, v.vy) > 160) launch(v.vx, v.vy);
   else launch(Math.cos(T.aim.a) * T.aim.pw * MAXV, Math.sin(T.aim.a) * T.aim.pw * MAXV); };
-cv.addEventListener('pointerup', endDrag); window.addEventListener('pointerup', endDrag);
+// listen for the release every way browsers send it (some embedded pages swallow pointerup)
+for (const [el, ev] of [[cv, 'pointerup'], [window, 'pointerup'], [cv, 'mouseup'], [window, 'mouseup'], [document, 'mouseup'], [cv, 'touchend'], [window, 'touchend'], [cv, 'lostpointercapture'], [cv, 'click']]) el.addEventListener(ev, endDrag);
+window.addEventListener('blur', endDrag);
 window.addEventListener('pointermove', e => { if (T && T.drag && e.target !== cv) { T.drag.c = wpt(e); } }); cv.addEventListener('pointercancel', () => { if (T) T.drag = null; });
 function dragVel(){
   if (!T.drag) return null;
