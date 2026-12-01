@@ -173,9 +173,9 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
         </div>
         <p class="lbl" style="margin-top:18px">Questions each</p>
         <div class="lens" id="lens">
-          <button class="len" data-n="6" aria-pressed="false">6</button>
-          <button class="len" data-n="8" aria-pressed="true">8</button>
-          <button class="len" data-n="12" aria-pressed="false">12</button>
+          <button class="len" data-n="10" aria-pressed="false">10</button>
+          <button class="len" data-n="20" aria-pressed="false">20</button>
+          <button class="len" data-n="30" aria-pressed="true">30</button>
         </div>
         <button class="go" id="start">Let's throw! ❄️</button>
         <p class="best" id="best"></p>
@@ -551,7 +551,7 @@ const QB = [
 ];
 
 /* ---------------- state ---------------- */
-const S = { mode:'solo', per:8, players:[], turn:0, deck:[], qi:0, cur:null, phase:'q', sound:true };
+const S = { mode:'solo', per:30, players:[], turn:0, deck:[], qi:0, cur:null, phase:'q', sound:true };
 const COLORS = ['#ff4d5e', '#2fd27d'];
 function bestKey(){ return 'snowball-dr-best-' + S.per; }
 function loadBest(){ try { return +localStorage.getItem(bestKey()) || 0; } catch (e) { return 0; } }
@@ -572,9 +572,8 @@ $('start').onclick = () => {
   const n1 = $('n1').value.trim() || 'Player 1', n2 = $('n2').value.trim() || 'Player 2';
   S.players = (S.mode === 'solo' ? [n1] : [n1, n2]).map((n, i) => ({ name:n, score:0, right:0, asked:0, streak:0, missed:[], steals:0, color:COLORS[i] }));
   // each player gets their own questions; nobody sees a repeat until the bank runs out
-  const need = S.per * S.players.length;
-  let deck = []; while (deck.length < need) deck = deck.concat(spread(shuffle(QB)));
-  S.deck = deck.slice(0, need); S.qi = 0; S.turn = 0;
+  const hands = S.players.map(() => { let h = []; while (h.length < S.per) h = h.concat(spread(shuffle(QB))); return h.slice(0, S.per); });
+  S.deck = []; for (let i = 0; i < S.per; i++) for (const h of hands) S.deck.push(h[i]); S.qi = 0; S.turn = 0;
   show('game'); askTurn();
 };
 // avoid back-to-back questions on the same graph
@@ -767,11 +766,10 @@ function step(dt){
   for (const f of T.flakes) { f[1] += f[3] * dt; f[0] += Math.sin(T.t + f[1] * .02) * 10 * dt; if (f[1] > WH) { f[1] = -5; f[0] = rnd(0, WW); } }
   for (const g of T.targets) {
     if (g.kind === 'penguin' && !g.hit) { g.x += g.vx * dt; if (g.x < g.min || g.x > g.max) { g.vx *= -1; g.x = Math.max(g.min, Math.min(g.max, g.x)); } }
-    if (g.kind === 'sleigh') { if (g.delay > 0) g.delay -= dt; else { g.x += g.vx * dt * (g.hit ? 1.6 : 1); if (g.x < -200) { g.x = WW + 120; g.delay = rnd(0.3, 1.5); g.y = rnd(130, 190); } } }
+    if (g.kind === 'sleigh') { if (g.delay > 0) g.delay -= dt; else { g.x += g.vx * dt * (g.hit ? 1.8 : 1); if (g.hit) g.y -= 90 * dt; if (g.x < -200 && !g.hit) { g.x = WW + 120; g.delay = rnd(0.3, 1.5); g.y = rnd(130, 190); } } }
     if (g.kind === 'elf' && !g.hit) { g.timer -= dt; if (g.timer < 0) { g.open = !g.open; g.timer = g.open ? rnd(1.6, 2.2) : rnd(1.2, 2.6); } g.up = Math.max(0, Math.min(1, g.up + (g.open ? 4 : -4) * dt)); }
     if (g.kind === 'orn') g.y = g.by + Math.sin(T.t * 2 + g.x) * 14;
     if (g.hit) g.ht = (g.ht || 0) + dt;
-    if (g.hit && g.ht > 1.4 && T.used < T.balls && !T.done) respawn(g);
   }
   const b = T.ball;
   if (b) {
@@ -789,6 +787,10 @@ function step(dt){
   }
   for (const f of T.fx) f.t += dt;
   T.fx = T.fx.filter(f => f.t < f.life);
+  if (!T.ball && !T.done && !T.cleared && T.used < T.balls && T.targets.every(g => g.hit) && T.targets.every(g => g.ht > .8)) {
+    T.cleared = true; const bonus = 300; T.pts += bonus; S.players[T.who].score += bonus; hud(); $('bar2').innerHTML = barHTML();
+    T.fx.push({ kind:'combo', txt:'ALL KNOCKED DOWN! +' + bonus, t:0, life:1.6 }); sfx('big'); T.used = T.balls; hud();
+  }
   if (!T.ball && T.used >= T.balls && !T.done && T.fx.every(f => f.kind !== 'pop' || f.t > 0.6)) { T.done = true; setTimeout(throwDone, 450); }
 }
 function groundAt(x){ return GROUND + Math.sin(x / 140) * 6 + Math.sin(x / 57) * 3; }
@@ -809,6 +811,8 @@ function scoreHit(g, pts, b){
   pts *= (b.mult || (T.ball && T.ball.mult) || 1); if (T.ball) T.ball.hitAny = true; b.hitAny = true; T.shake = Math.max(T.shake || 0, pts >= 400 ? 10 : 6);
   g.hit = true; g.ht = 0; g.got = pts; T.pts += pts; S.players[T.who].score += pts;
   splat(b.x, b.y, '#fff'); T.fx.push({ kind:'pop', x:g.kind === 'sleigh' ? g.x : b.x, y:b.y - 20, txt:'+' + pts, t:0, life:1.4, big:pts >= 250 });
+  if (g.kind === 'orn') for (let i = 0; i < 2; i++) splat(g.x, g.y, '#ffcc33');
+  if (g.kind === 'snowman') for (let i = 0; i < 2; i++) splat(g.x + rnd(-30, 30), g.y - rnd(40, 120), '#fff');
   if (g.kind === 'snowman') T.fx.push({ kind:'hat', x:g.x, y:g.y - 150, vx:rnd(-60, 160), vy:-380, t:0, life:1.6 });
   sfx(pts >= 250 ? 'big' : 'hit'); hud(); $('bar2').innerHTML = barHTML();
 }
@@ -973,7 +977,18 @@ function kid(){
 function drawTarget(t){
   const k = t.hit ? Math.min(1, t.ht / .4) : 0;
   if (t.kind === 'snowman') {
-    const x = t.x + (t.hit ? Math.sin(t.ht * 40) * 4 * (1 - k) : 0), y = t.y;
+    const x = t.x, y = t.y;
+    if (t.hit) {
+      // crumble: the head and middle tumble down and everything slumps into a pile
+      const c = Math.min(1, t.ht / .7), e = c * c;
+      ctx.fillStyle = '#eef5ff'; ctx.beginPath(); ctx.ellipse(x, y - 2, 30 + 26 * c, 6 + 16 * c, 0, Math.PI, 0); ctx.fill();
+      snowball(x - 4 * c, y - 34 + 18 * c, 34 - 12 * c);
+      snowball(x - 34 * e, y - 88 + 74 * e, 25 - 8 * c);
+      snowball(x + 40 * e, y - 128 + 116 * e, 18 - 4 * c);
+      ctx.fillStyle = '#ff8a1c'; ctx.save(); ctx.translate(x + 40 * e, y - 125 + 113 * e); ctx.rotate(c * 2.5); ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(-20, 1); ctx.lineTo(0, 3); ctx.fill(); ctx.restore();
+      ctx.strokeStyle = '#5b3a1e'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - 40, y - 6 - 80 * (1 - c)); ctx.lineTo(x - 64, y - 10 - 90 * (1 - c)); ctx.moveTo(x + 22, y - 4); ctx.lineTo(x + 52, y - 8); ctx.stroke();
+      return;
+    }
     for (const [dy, r] of [[-34, 34], [-88, 25], [-128, 18]]) snowball(x, y + dy, r);
     ctx.fillStyle = '#1b1b22'; for (const dy of [-80, -94]) { ctx.beginPath(); ctx.arc(x, y + dy, 3, 0, 7); ctx.fill(); }
     ctx.beginPath(); ctx.arc(x - 6, y - 132, 2.6, 0, 7); ctx.arc(x + 6, y - 132, 2.6, 0, 7); ctx.fill();
@@ -985,7 +1000,7 @@ function drawTarget(t){
   } else if (t.kind === 'wreath') {
     const x = t.x, y = t.y;
     ctx.fillStyle = '#6b4423'; ctx.fillRect(x - 4, y, 8, GROUND - y);
-    ctx.save(); ctx.translate(x, y); if (t.hit) ctx.rotate(Math.sin(t.ht * 18) * .25 * (1 - k));
+    ctx.save(); if (t.hit) { const c = Math.min(1, t.ht / .6); ctx.translate(x + 30 * c, y + (GROUND - 14 - y) * c * c); ctx.rotate(c * 1.4); ctx.scale(1, 1 - .55 * c); } else ctx.translate(x, y);
     ctx.lineWidth = 20; ctx.strokeStyle = '#1f8f4a'; ctx.beginPath(); ctx.arc(0, 0, 34, 0, 7); ctx.stroke();
     ctx.lineWidth = 4; ctx.strokeStyle = '#2fd27d'; ctx.setLineDash([6, 7]); ctx.beginPath(); ctx.arc(0, 0, 34, 0, 7); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = '#e3122f'; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + .3; ctx.beginPath(); ctx.arc(Math.cos(a) * 34, Math.sin(a) * 34, 4, 0, 7); ctx.fill(); }
