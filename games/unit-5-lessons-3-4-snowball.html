@@ -114,7 +114,8 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
 .hud{position:absolute;left:12px;top:10px;right:12px;display:flex;justify-content:space-between;gap:10px;pointer-events:none;font-weight:700;text-shadow:0 2px 6px #000}
 .balls{display:flex;gap:6px;align-items:center}
 .balls i{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#cfe6ff 60%,#8fb3d9);box-shadow:0 0 8px #fff8}
-.balls i.used{opacity:.18}
+.balls{flex-wrap:wrap;max-width:70%}.balls i.used{opacity:.18}
+.balls i.sup{width:26px;height:26px;background:radial-gradient(circle at 35% 35%,#fff,#ffe58a 55%,#ffb000);box-shadow:0 0 14px #ffd23f}
 .tpts{font:800 1.3rem var(--display);color:var(--gold)}
 .tip{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#000a;border:1px solid #fff3;border-radius:999px;padding:6px 16px;font-weight:600;font-size:.95rem;pointer-events:none;white-space:nowrap;transition:opacity .3s}
 @media (max-width:560px){.tip{font-size:.8rem;padding:4px 10px}}
@@ -183,10 +184,10 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
         <p class="lbl">How to play</p>
         <ol>
           <li>Answer a domain and range question. Read the graph carefully!</li>
-          <li>Get it right and you earn <b>100 points</b> plus <b>2 snowballs</b> to throw.</li>
-          <li>Get 3 right in a row and you get a <b>3rd snowball</b>.</li>
+          <li>Get it right and you earn <b>100 points</b> plus <b>5 snowballs</b> to throw.</li>
+          <li>Get 3 right in a row and you get <b>10 snowballs</b> plus a giant <b>⭐ super snowball</b> that splats everything near it for double points.</li>
           <li>To throw, point at the snowy scene to aim and click. Point farther away for a harder throw. On a touchscreen, slide your finger to aim and lift to throw.</li>
-          <li id="stealRule" hidden>Miss one and the other player gets a chance to <b>steal</b> it for 1 snowball.</li>
+          <li id="stealRule" hidden>Miss one and the other player gets a chance to <b>steal</b> it for 3 snowballs.</li>
         </ol>
         <div class="targets">
           <span class="tg">⛄ Snowman <b>100</b></span>
@@ -625,11 +626,12 @@ function pick(k, btn){
     btn.classList.add('right');
     p.score += 100; if (S.cur.stealing) p.steals++; else p.right++;
     let balls;
-    if (S.cur.stealing) { balls = 1; }
-    else { p.streak++; balls = p.streak >= 3 ? 3 : 2; }
+    let sup = false;
+    if (S.cur.stealing) { balls = 3; }
+    else { p.streak++; if (p.streak % 3 === 0) { balls = 11; sup = true; } else balls = 5; }
     sfx('right');
     $('bar').innerHTML = barHTML();
-    explain(true, (S.cur.stealing ? 'Stolen! ' : 'Nice! ') + '+100', balls === 3 ? '🔥 3 in a row! You get 3 snowballs.' : '', () => startThrow(who, balls));
+    explain(true, (S.cur.stealing ? 'Stolen! ' : 'Nice! ') + '+100', sup ? '🔥 3 in a row! You get 10 snowballs plus a ⭐ super snowball!' : '', () => startThrow(who, balls, sup));
   } else {
     btn.classList.add('wrong'); btn.disabled = true;
     sfx('wrong');
@@ -640,7 +642,7 @@ function pick(k, btn){
       S.cur.stealing = true; btn.classList.add('out');
       const o = S.players[1 - S.turn];
       $('whose').style.setProperty('--pc', o.color); $('whose').textContent = '🧤 ' + o.name + ' can steal!';
-      $('fb').innerHTML = '<div class="fb steal"><h3>Not quite, ' + esc(p.name) + '.</h3><p><b style="background:none;padding:0;color:' + o.color + '">' + esc(o.name) + '</b>, pick the right answer to steal it for 1 snowball.</p><div class="acts"><button class="btn alt" id="noSteal">Skip the steal</button></div></div>';
+      $('fb').innerHTML = '<div class="fb steal"><h3>Not quite, ' + esc(p.name) + '.</h3><p><b style="background:none;padding:0;color:' + o.color + '">' + esc(o.name) + '</b>, pick the right answer to steal it for 3 snowballs.</p><div class="acts"><button class="btn alt" id="noSteal">Skip the steal</button></div></div>';
       $('noSteal').onclick = () => { for (const b of all) b.disabled = true; markRight(); explain(false, 'Nobody got this one', '', nextQ); };
       return;
     }
@@ -686,16 +688,16 @@ function makeTargets(){
   if (Math.random() < .6) t.push({ kind:'sleigh', x:WW + 80, y:rnd(70, 140), vx:-rnd(150, 210), pts:400, hit:false, delay:rnd(0.5, 3) });
   return t;
 }
-function startThrow(who, balls){
+function startThrow(who, balls, sup){
   const p = S.players[who];
-  T = { who, balls, used:0, pts:0, targets:makeTargets(), ball:null, drag:null, aim:{ a:-0.75, pw:0.62 }, fx:[], flakes:[], t:0, done:false, kid:p.color,
+  T = { who, balls, sup:!!sup, used:0, pts:0, targets:makeTargets(), ball:null, drag:null, aim:{ a:-0.75, pw:0.62 }, fx:[], flakes:[], t:0, done:false, kid:p.color,
         trees:[...Array(7)].map((_, i) => ({ x:i * 160 + rnd(-30, 30), s:rnd(.7, 1.15) })), stars:[...Array(60)].map(() => [rnd(0, WW), rnd(0, 260), rnd(.6, 1.8)]) };
   for (let i = 0; i < 70; i++) T.flakes.push([rnd(0, WW), rnd(0, WH), rnd(1, 2.8), rnd(20, 50)]);
   S.phase = 'throw';
   show('throw');
   $('bar2').innerHTML = barHTML();
   $('thTitle').textContent = p.name + ', throw!';
-  $('thSub').textContent = (balls === 1 ? '1 snowball' : balls + ' snowballs') + ' · point to aim, click to throw';
+  $('thSub').textContent = (sup ? '10 snowballs + ⭐ 1 super snowball' : balls + ' snowballs') + ' · point to aim, click to throw';
   $('after').innerHTML = '<button class="btn gold" id="throwBtn">❄️ Throw!</button>';
   $('throwBtn').onclick = () => { if (T && !T.ball && T.used < T.balls && !T.done) launch(Math.cos(T.aim.a) * T.aim.pw * MAXV, Math.sin(T.aim.a) * T.aim.pw * MAXV); };
   $('tip').style.opacity = 1;
@@ -705,7 +707,7 @@ function startThrow(who, balls){
   raf = requestAnimationFrame(loop);
 }
 function hud(){
-  $('balls').innerHTML = [...Array(T.balls)].map((_, i) => '<i class="' + (i < T.used ? 'used' : '') + '"></i>').join('');
+  $('balls').innerHTML = [...Array(T.balls)].map((_, i) => '<i class="' + (i < T.used ? 'used' : '') + (T.sup && i === T.balls - 1 ? ' sup' : '') + '"></i>').join('');
   $('tpts').textContent = '+' + T.pts;
 }
 // world coords from pointer
@@ -749,7 +751,9 @@ document.addEventListener('keydown', e => {
   else if ((e.key === ' ' || e.key === 'Enter') && !T.ball && T.used < T.balls && document.activeElement?.tagName !== 'BUTTON') { e.preventDefault(); launch(Math.cos(T.aim.a) * T.aim.pw * MAXV, Math.sin(T.aim.a) * T.aim.pw * MAXV); }
 });
 function launch(vx, vy){
-  T.ball = { x:HAND.x, y:HAND.y, vx, vy, trail:[] }; T.used++; T.throwT = 0.25; hud();
+  const isSup = T.sup && T.used === T.balls - 1;
+  T.ball = { x:HAND.x, y:HAND.y, vx, vy, trail:[], r:isSup ? 20 : 9, sup:isSup }; T.used++;
+  if (T.sup && T.used === T.balls - 1) $('thTitle').textContent = '⭐ Next up: your SUPER snowball!'; T.throwT = 0.25; hud();
   $('tip').style.opacity = 0; sfx('throw');
 }
 function step(dt){
@@ -760,15 +764,16 @@ function step(dt){
     if (g.kind === 'penguin' && !g.hit) { g.x += g.vx * dt; if (g.x < g.min || g.x > g.max) { g.vx *= -1; g.x = Math.max(g.min, Math.min(g.max, g.x)); } }
     if (g.kind === 'sleigh') { if (g.delay > 0) g.delay -= dt; else { g.x += g.vx * dt * (g.hit ? 1.6 : 1); if (g.x < -200) { g.x = WW + 120; g.delay = rnd(1, 3); g.y = rnd(70, 140); } } }
     if (g.hit) g.ht = (g.ht || 0) + dt;
+    if (g.hit && g.ht > 1.4 && T.used < T.balls && !T.done) respawn(g);
   }
   const b = T.ball;
   if (b) {
     const sub = 3;
     for (let i = 0; i < sub && T.ball; i++) {
       const h = dt / sub; b.vy += GRAV * h; b.x += b.vx * h; b.y += b.vy * h;
-      for (const g of T.targets) { const r = hitTest(g, b); if (r) { scoreHit(g, r, b); T.ball = null; break; } }
+      for (const g of T.targets) { const r = hitTest(g, b); if (r) { scoreHit(g, r, b); if (b.sup) superSplat(b); T.ball = null; break; } }
       if (!T.ball) break;
-      if (b.y >= groundAt(b.x) - 4) { splat(b.x, groundAt(b.x) - 4, '#fff'); T.ball = null; sfx('poof'); }
+      if (b.y >= groundAt(b.x) - b.r / 2) { splat(b.x, groundAt(b.x) - 4, '#fff'); if (b.sup) superSplat(b); T.ball = null; sfx('poof'); }
       else if (b.x > WW + 40 || b.x < -40 || b.y > WH + 40) T.ball = null;
     }
     if (T.ball) { b.trail.push([b.x, b.y]); if (b.trail.length > 10) b.trail.shift(); }
@@ -781,7 +786,7 @@ function groundAt(x){ return GROUND + Math.sin(x / 140) * 6 + Math.sin(x / 57) *
 // returns points scored by this hit, or 0
 function hitTest(g, b){
   if (g.hit || (g.kind === 'sleigh' && g.delay > 0)) return 0;
-  const r = 9, d = (cx, cy, R) => Math.hypot(b.x - cx, b.y - cy) <= R + r;
+  const r = b.r || 9, d = (cx, cy, R) => Math.hypot(b.x - cx, b.y - cy) <= R + r;
   if (g.kind === 'snowman') return (d(g.x, g.y - 34, 34) || d(g.x, g.y - 88, 25) || d(g.x, g.y - 128, 18) || (Math.abs(b.x - g.x) < 20 && b.y > g.y - 172 && b.y < g.y - 140)) ? 100 : 0;
   if (g.kind === 'wreath') { const D = Math.hypot(b.x - g.x, b.y - g.y); return D <= 15 + r ? 250 : D <= 44 + r ? 100 : 0; }
   if (g.kind === 'penguin') return (d(g.x, g.y - 30, 24) || d(g.x, g.y - 62, 16)) ? 200 : 0;
@@ -789,10 +794,30 @@ function hitTest(g, b){
   return 0;
 }
 function scoreHit(g, pts, b){
+  if (b.sup) pts *= 2;
   g.hit = true; g.ht = 0; g.got = pts; T.pts += pts; S.players[T.who].score += pts;
   splat(b.x, b.y, '#fff'); T.fx.push({ kind:'pop', x:g.kind === 'sleigh' ? g.x : b.x, y:b.y - 20, txt:'+' + pts, t:0, life:1.4, big:pts >= 250 });
   if (g.kind === 'snowman') T.fx.push({ kind:'hat', x:g.x, y:g.y - 150, vx:rnd(-60, 160), vy:-380, t:0, life:1.6 });
   sfx(pts >= 250 ? 'big' : 'hit'); hud(); $('bar2').innerHTML = barHTML();
+}
+// super snowball: a big burst that also knocks over every target close to where it lands, double points
+function superSplat(b){
+  for (let i = 0; i < 3; i++) splat(b.x + rnd(-30, 30), b.y + rnd(-20, 10), i ? '#ffe58a' : '#fff');
+  T.fx.push({ kind:'ring', x:b.x, y:b.y, t:0, life:.6 });
+  for (const g of T.targets) {
+    if (g.hit || (g.kind === 'sleigh' && g.delay > 0)) continue;
+    const cy = g.kind === 'snowman' ? g.y - 80 : g.kind === 'penguin' ? g.y - 40 : g.y;
+    if (Math.hypot(g.x - b.x, cy - b.y) < 170) scoreHit(g, g.kind === 'wreath' ? 100 : g.pts, { x:g.x, y:cy, sup:true });
+  }
+  sfx('big');
+}
+// a knocked-down target pops back up somewhere new
+function respawn(g){
+  const n = makeTargets().find(t => t.kind === g.kind) || { kind:g.kind, x:WW + 80, y:rnd(70, 140), vx:-rnd(150, 210), pts:400, hit:false, delay:rnd(0.5, 2) };
+  if (g.kind === 'wreath') { const sm = T.targets.find(t => t.kind === 'snowman'); n.x = rnd(Math.max((sm ? sm.x : 400) + 130, 620), 800); }
+  if (g.kind === 'snowman') { const wr = T.targets.find(t => t.kind === 'wreath'); n.x = rnd(340, Math.min(520, (wr ? wr.x : 700) - 130)); }
+  Object.keys(g).forEach(k => delete g[k]); Object.assign(g, n);
+  if (g.kind !== 'sleigh') splat(g.x, g.kind === 'wreath' ? g.y : g.y - 40, '#fff');
 }
 function splat(x, y, c){ for (let i = 0; i < 14; i++) { const a = rnd(0, Math.PI * 2), s = rnd(60, 220); T.fx.push({ kind:'chunk', x, y, vx:Math.cos(a) * s, vy:Math.sin(a) * s - 80, t:0, life:rnd(.4, .8), c }); } }
 function throwDone(){
@@ -854,13 +879,14 @@ function draw(){
   const b = T.ball;
   if (b) {
     for (let i = 0; i < b.trail.length; i++) { ctx.globalAlpha = i / b.trail.length * .4; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(b.trail[i][0], b.trail[i][1], 6, 0, 7); ctx.fill(); }
-    ctx.globalAlpha = 1; snowball(b.x, b.y, 9);
-  } else if (T.used < T.balls && !T.done) snowball(HAND.x, HAND.y, 9);
+    ctx.globalAlpha = 1; if (b.sup) { ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 25; superBall(b.x, b.y, b.r); ctx.shadowBlur = 0; } else snowball(b.x, b.y, 9);
+  } else if (T.used < T.balls && !T.done) { if (T.sup && T.used === T.balls - 1) { ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 25; superBall(HAND.x, HAND.y - 8, 20); ctx.shadowBlur = 0; } else snowball(HAND.x, HAND.y, 9); }
   // fx
   for (const f of T.fx) {
     const k = f.t / f.life;
     if (f.kind === 'chunk') { ctx.globalAlpha = 1 - k; ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(f.x + f.vx * f.t, f.y + f.vy * f.t + 400 * f.t * f.t, 4 * (1 - k) + 1, 0, 7); ctx.fill(); }
     if (f.kind === 'pop') { ctx.globalAlpha = 1 - k * k; ctx.font = '800 ' + (f.big ? 44 : 34) + 'px Bricolage Grotesque, system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = '#000'; ctx.fillStyle = f.big ? '#ffd23f' : '#fff'; ctx.strokeText(f.txt, f.x, f.y - 60 * k); ctx.fillText(f.txt, f.x, f.y - 60 * k); }
+    if (f.kind === 'ring') { ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 8 * (1 - k) + 2; ctx.beginPath(); ctx.arc(f.x, f.y, 20 + 160 * k, 0, 7); ctx.stroke(); }
     if (f.kind === 'hat') { ctx.globalAlpha = 1 - k * .5; ctx.save(); ctx.translate(f.x + f.vx * f.t, f.y + f.vy * f.t + 500 * f.t * f.t); ctx.rotate(f.t * 6); hat(0, 0); ctx.restore(); }
   }
   ctx.globalAlpha = 1;
@@ -870,6 +896,7 @@ function draw(){
   ctx.globalAlpha = 1;
 }
 function rr(x, y, w, h, r){ ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+function superBall(x, y, r){ const g = ctx.createRadialGradient(x - r * .35, y - r * .35, 2, x, y, r); g.addColorStop(0, '#fff'); g.addColorStop(.6, '#ffe58a'); g.addColorStop(1, '#ffb000'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '700 ' + Math.round(r) + 'px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('★', x, y + 1); ctx.textBaseline = 'alphabetic'; }
 function snowball(x, y, r){ const g = ctx.createRadialGradient(x - r * .35, y - r * .35, 1, x, y, r); g.addColorStop(0, '#fff'); g.addColorStop(1, '#a9c6e8'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
 function tree(x, y, s){
   ctx.fillStyle = '#123c35';
