@@ -409,7 +409,6 @@ const GR = {
   bowl:  { x:[-6,6], y:[-6,6], pc:[{ t:'fn', f:x => 0.5*(x+2)*(x+2) - 3, a:-5.6, b:1.6, s:'a', e:'a' }], alt:'Parabola opening up with bottom at (-2,-3)' },
   root:  { x:[-5,7], y:[-5,5], pc:[{ t:'fn', f:x => -2 + 1.5*Math.sqrt(Math.max(0, x+3)), a:-3, b:6.5, s:'c', e:'a' }], alt:'Half curve starting at (-3,-2) going right' },
   steps: { x:[-5,5], y:[-4,4], pc:[{ t:'line', p:[[-4,-1],[-2,-1]], s:'c', e:'o' }, { t:'line', p:[[-2,1],[1,1]], s:'c', e:'o' }, { t:'line', p:[[1,3],[4,3]], s:'c', e:'o' }], alt:'Three steps' },
-  dots:  { x:[-5,5], y:[-4,5], pts:[[-3,2],[-1,0],[0,4],[2,-1],[4,2]], alt:'Five points' },
   vee:   { x:[-4,8], y:[-5,5], pc:[{ t:'line', p:[[-3,2],[2,-3],[7,2]], s:'a', e:'a' }], alt:'V shape with bottom at (2,-3)' },
   seg:   { x:[0,10], y:[0,10], lx:2, ly:2, pc:[{ t:'line', p:[[2,1],[8,7]], s:'c', e:'o' }], alt:'Segment from closed (2,1) to open (8,7)' },
   ray:   { x:[-7,7], y:[-5,5], pc:[{ t:'line', p:[[-6,-2],[4,3]], s:'a', e:'c' }], alt:'Line with an arrow on the left ending at (4,3)' },
@@ -427,8 +426,6 @@ const GR = {
            pc:[{ t:'line', p:[[0,70],[2,110],[4,130],[5,90],[8,100]], s:'c', e:'c' }], alt:'Heart rate graph' },
   fargo: { rw:true, title:'Temperature in Fargo, ND', x:[0,12], y:[-8,8], gx:1, gy:1, lx:2, ly:2, xt:'Hours after 6 AM', yt:'Temperature (°F)',
            pc:[{ t:'line', p:[[0,-6],[4,-2],[8,5],[12,1]], s:'c', e:'c' }], alt:'Temperature graph' },
-  cookie:{ rw:true, title:'Cookies Baked', x:[0,5], y:[0,60], gx:1, gy:6, lx:1, ly:12, xt:'Batches baked', yt:'Number of cookies',
-           pts:[[0,0],[1,12],[2,24],[3,36],[4,48]], alt:'Five points: 0 batches 0 cookies up to 4 batches 48 cookies' },
   trail: { rw:true, title:'Sled Trail Elevation', x:[0,8], y:[0,1000], gx:1, gy:100, lx:1, ly:200, xt:'Distance down the trail (yards × 100)', yt:'Elevation (feet)',
            pc:[{ t:'smooth', p:[[0,900],[2,700],[4,500],[5,520],[7,300]], s:'c', e:'c' }], alt:'Elevation drops from 900 to 300 feet' }
 };
@@ -479,10 +476,6 @@ const QB = [
   { g:'steps', q:'What is the domain of this function?', c:['-4 ≤ x < 4','-4 ≤ x ≤ 4','{-4, -2, 1, 4}','-1 ≤ x ≤ 3'], hl:[{xs:[-4,4,false,true]}],
     why:'Each step starts right where the last one stopped, so there are no gaps. It starts closed at `x = -4` and ends open at `x = 4`. **`-4 ≤ x < 4`**' },
 
-  { g:'dots', q:'What is the range of this function?', c:['{-1, 0, 2, 4}','{-3, -1, 0, 2, 4}','-1 ≤ y ≤ 4','{2, 0, 4, -1, 3}'], hl:[{pts:[[-3,2],[-1,0],[0,4],[2,-1],[4,2]]}],
-    why:'This graph is just 5 dots. Their y-values are 2, 0, 4, -1, 2. List 2 only once. **`{-1, 0, 2, 4}`**' },
-  { g:'dots', q:'What is the domain of this function?', c:['{-3, -1, 0, 2, 4}','-3 ≤ x ≤ 4','{-1, 0, 2, 4}','{x | x ≥ -3}'], hl:[{pts:[[-3,2],[-1,0],[0,4],[2,-1],[4,2]]}],
-    why:'Only the dots count, not everything in between. Their x-values are -3, -1, 0, 2, 4. **`{-3, -1, 0, 2, 4}`**' },
 
   { g:'vee', q:'What is the smallest number in the range?', c:['-3','2','0','There isn\'t one'], txt:true, hl:[{pts:[[2,-3]]}],
     why:'The bottom of the V is (2, -3). That\'s the lowest the graph goes. **-3**' },
@@ -536,8 +529,6 @@ const QB = [
     why:'The lowest heart rate is 70 at the start and the highest is 130 at 4 minutes. **`70 ≤ y ≤ 130`**' },
   { g:'fargo', q:'What is the range of the temperature?', ctx:'The graph shows the temperature on a cold day in Fargo.', c:['-6 ≤ y ≤ 5','-6 ≤ y ≤ 1','0 ≤ y ≤ 12','1 ≤ y ≤ 5'], hl:[{ys:[-6,5]}],
     why:'The coldest it got was -6°F (at 6 AM) and the warmest was 5°F. **`-6 ≤ y ≤ 5`**' },
-  { g:'cookie', q:'What is the domain of this function?', ctx:'Each batch makes 12 cookies. The graph shows 0 to 4 batches.', c:['{0, 1, 2, 3, 4}','0 ≤ x ≤ 4','{0, 12, 24, 36, 48}','x ≥ 0'], hl:[{pts:[[0,0],[1,12],[2,24],[3,36],[4,48]]}],
-    why:'You can\'t bake 2.5 batches here, so the graph is just dots, not a line. The x-values are **`{0, 1, 2, 3, 4}`**.' },
   { g:'trail', q:'What is the range of this function?', ctx:'The graph shows the elevation as you ride down a sled trail.', c:['300 ≤ y ≤ 900','0 ≤ y ≤ 900','0 ≤ x ≤ 7','500 ≤ y ≤ 900'], hl:[{ys:[300,900]}],
     why:'The trail starts at 900 feet and the lowest point is 300 feet at the bottom. **`300 ≤ y ≤ 900`**' },
 
