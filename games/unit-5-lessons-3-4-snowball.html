@@ -187,6 +187,7 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
           <li>Get it right and you earn <b>100 points</b> plus <b>5 snowballs</b> to throw.</li>
           <li>Get 3 right in a row and you get <b>10 snowballs</b> plus a giant <b>⭐ super snowball</b> that splats everything near it for double points.</li>
           <li>To throw, point at the snowy scene to aim and click. Point farther away for a harder throw. On a touchscreen, slide your finger to aim and lift to throw.</li>
+          <li>Every 5 questions there's a <b>dodge round</b>: move left and right to dodge snowballs for 15 seconds.</li>
           <li id="stealRule" hidden>Miss one and the other player gets a chance to <b>steal</b> it for 3 snowballs.</li>
         </ol>
         <div class="targets">
@@ -663,7 +664,12 @@ function explain(good, head, extra, next){
   $('nx').onclick = next; $('nx').focus({ preventScroll:true });
   $('fb').scrollIntoView({ behavior:'smooth', block:'nearest' });
 }
-function nextQ(){ S.qi++; askTurn(); }
+function nextQ(){
+  // every 5th question for a player ends with a dodge round
+  const n = Math.floor(S.qi / S.players.length) + 1;
+  if (n % 5 === 0 && S.dodgedAt !== S.qi) { S.dodgedAt = S.qi; return startDodge(S.qi % S.players.length); }
+  S.qi++; askTurn();
+}
 
 /* ---------------- throwing range ---------------- */
 const cv = $('cv'), ctx = cv.getContext('2d');
@@ -720,6 +726,7 @@ const MAXPULL = 190, MAXV = 1080, GRAV = 900;
 // Controls. Mouse / trackpad: point to aim (no button held), click to throw.
 // Touch: put a finger down, slide to aim, lift to throw. Never depends on holding a button down.
 function aimAt(e){
+  if (T.mode === 'dodge') { T.kidX = Math.max(50, Math.min(WW - 50, wpt(e).x)); return; }
   const p = wpt(e); T.ptr = p;
   (T.hist = T.hist || []).push([performance.now(), T.aim.a, T.aim.pw]); if (T.hist.length > 40) T.hist.shift();
   const dx = Math.max(20, p.x - HAND.x), dy = p.y - HAND.y;
@@ -747,6 +754,7 @@ cv.addEventListener('pointercancel', () => { if (T) T.touching = false; });
 function dragVel(){ return null; }
 // keyboard: arrows aim, space throws
 document.addEventListener('keydown', e => {
+  if (S.phase === 'dodge' && T) { if (e.key === 'ArrowLeft') { T.kdir = -1; e.preventDefault(); } if (e.key === 'ArrowRight') { T.kdir = 1; e.preventDefault(); } return; }
   if (S.phase !== 'throw' || !T || T.done) return;
   if (e.key === 'ArrowUp') { T.aim.a = Math.max(-1.5, T.aim.a - 0.04); e.preventDefault(); }
   else if (e.key === 'ArrowDown') { T.aim.a = Math.min(0.2, T.aim.a + 0.04); e.preventDefault(); }
@@ -851,6 +859,103 @@ function throwDone(){
 }
 function step2(dt){ const save = T.done; T.done = true; step(dt); T.done = save; }
 
+/* ---------------- dodge round ---------------- */
+const DODGE_TIME = 15;
+document.addEventListener('keyup', e => { if (T && T.mode === 'dodge' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) T.kdir = 0; });
+function startDodge(who){
+  const p = S.players[who];
+  T = { mode:'dodge', who, kid:p.color, kidX:WW / 2, kdir:0, aim:{ a:-0.6, pw:.5 }, throwT:0, balls:0, used:0, targets:[], ball:null, fx:[], flakes:[], t:0,
+        lives:3, pts:0, dodged:0, wait:2.4, left:DODGE_TIME, spawn:0, sb:[], hurt:0, done:false,
+        trees:[...Array(7)].map((_, i) => ({ x:i * 160 + rnd(-30, 30), s:rnd(.7, 1.15) })), stars:[...Array(60)].map(() => [rnd(0, WW), rnd(0, 260), rnd(.6, 1.8)]) };
+  for (let i = 0; i < 70; i++) T.flakes.push([rnd(0, WW), rnd(0, WH), rnd(1, 2.8), rnd(20, 50)]);
+  S.phase = 'dodge';
+  show('throw');
+  $('bar2').innerHTML = barHTML();
+  $('thTitle').textContent = '🏃 Dodge round, ' + p.name + '!';
+  $('thSub').textContent = 'Move the mouse left and right (or use the arrow keys) to dodge';
+  $('after').innerHTML = '';
+  $('balls').innerHTML = ''; $('tpts').textContent = '+0';
+  $('tip').textContent = '↔ Move the mouse to dodge the snowballs'; $('tip').style.opacity = 1;
+  T.fx.push({ kind:'combo', txt:'Get ready…', t:0, life:2.2 });
+  sizeStage();
+  cancelAnimationFrame(raf); let last = performance.now();
+  const loop = now => { const dt = Math.min(0.04, (now - last) / 1000); last = now; stepDodge(dt); draw(); if (S.phase === 'dodge' || S.phase === 'dodgeEnd') raf = requestAnimationFrame(loop); };
+  raf = requestAnimationFrame(loop);
+}
+function stepDodge(dt){
+  T.t += dt;
+  for (const f of T.flakes) { f[1] += f[3] * dt; f[0] += Math.sin(T.t + f[1] * .02) * 10 * dt; if (f[1] > WH) { f[1] = -5; f[0] = rnd(0, WW); } }
+  for (const f of T.fx) f.t += dt;
+  T.fx = T.fx.filter(f => f.t < f.life);
+  if (T.kdir) T.kidX = Math.max(50, Math.min(WW - 50, T.kidX + T.kdir * 520 * dt));
+  if (T.hurt > 0) T.hurt -= dt;
+  if (T.done) return;
+  if (T.wait > 0) { T.wait -= dt; if (T.wait <= 0) { T.fx.push({ kind:'combo', txt:'GO!', t:0, life:.8 }); $('tip').style.opacity = 0; } return; }
+  T.left -= dt;
+  // snowballs come faster as time runs out
+  const prog = 1 - T.left / DODGE_TIME;
+  T.spawn -= dt;
+  if (T.spawn <= 0) {
+    T.spawn = 1.05 - 0.55 * prog;
+    const kind = Math.random();
+    if (kind < .45) { // lobbed in from the right
+      const sx = WW + 20, sy = rnd(220, 380), tx = T.kidX + rnd(-70, 70), ty = GROUND - 60, ft = rnd(1.0, 1.5) - .3 * prog;
+      T.sb.push({ x:sx, y:sy, vx:(tx - sx) / ft, vy:(ty - sy - .5 * GRAV * ft * ft) / ft, r:11 });
+    } else if (kind < .7) { // lobbed in from the left
+      const sx = -20, sy = rnd(220, 380), tx = T.kidX + rnd(-70, 70), ty = GROUND - 60, ft = rnd(1.0, 1.5) - .3 * prog;
+      T.sb.push({ x:sx, y:sy, vx:(tx - sx) / ft, vy:(ty - sy - .5 * GRAV * ft * ft) / ft, r:11 });
+    } else { // dropping from the sky
+      T.sb.push({ x:Math.max(30, Math.min(WW - 30, T.kidX + rnd(-160, 160))), y:-20, vx:0, vy:rnd(60, 140), r:12, warn:true });
+    }
+  }
+  for (const b of T.sb) {
+    b.vy += GRAV * (b.warn ? .55 : 1) * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+    const hx = T.kidX, hit = Math.hypot(b.x - hx, b.y - (GROUND - 62)) < 24 + b.r || Math.hypot(b.x - (hx + 2), b.y - (GROUND - 112)) < 18 + b.r;
+    if (hit && T.hurt <= 0) {
+      b.gone = true; T.lives--; T.hurt = 1; T.shake = 9; splat(b.x, b.y, '#fff'); sfx('wrong');
+      T.fx.push({ kind:'pop', x:hx, y:GROUND - 150, txt:'BONK!', t:0, life:1, big:false });
+    } else if (b.y >= groundAt(b.x) - 4 || b.x < -60 || b.x > WW + 60) {
+      b.gone = true; if (b.y >= groundAt(b.x) - 4) splat(b.x, groundAt(b.x) - 4, '#fff');
+      dodged(b);
+    }
+  }
+  T.sb = T.sb.filter(b => !b.gone && b.x > -80 && b.x < WW + 80);
+  $('tpts').textContent = '+' + T.pts;
+  if (T.lives <= 0 || T.left <= 0) dodgeDone(T.lives > 0);
+}
+// every snowball that misses is worth 25
+function dodged(b){ T.dodged++; T.pts += 25; T.fx.push({ kind:'pop', x:Math.max(40, Math.min(WW - 40, b.x)), y:Math.min(b.y, groundAt(b.x)) - 20, txt:'+25', t:0, life:.9, big:false }); }
+function dodgeDone(survived){
+  T.done = true; S.phase = 'dodgeEnd';
+  if (survived) { T.pts += 200; T.fx.push({ kind:'combo', txt:'YOU SURVIVED! +200', t:0, life:2 }); sfx('big'); }
+  else T.fx.push({ kind:'combo', txt:'Out of hearts!', t:0, life:2 });
+  T.sb = [];
+  const p = S.players[T.who]; p.score += T.pts;
+  $('bar2').innerHTML = barHTML();
+  $('thTitle').textContent = (survived ? 'You made it! ' : 'Nice try! ') + '+' + T.pts;
+  $('thSub').textContent = 'Dodged ' + T.dodged + ' snowballs · ' + p.name + ' now has ' + p.score + ' points';
+  $('tpts').textContent = '+' + T.pts;
+  $('after').innerHTML = '<button class="btn" id="nx3">' + (S.qi + 1 >= S.deck.length ? 'See results' : 'Next question') + '</button>';
+  $('nx3').onclick = () => { cancelAnimationFrame(raf); S.phase = 'q'; $('tip').textContent = '🎯 Point to aim, click to throw'; S.qi++; askTurn(); };
+  $('nx3').focus({ preventScroll:true });
+}
+function drawDodge(){
+  for (const b of T.sb) {
+    if (b.warn && b.y < 0) continue;
+    ctx.fillStyle = 'rgba(40,70,120,.25)'; ctx.beginPath(); ctx.ellipse(b.x, groundAt(b.x) + 2, 12, 4, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(30,40,80,.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(b.x, b.y, b.r + 1, 0, 7); ctx.stroke();
+    snowball(b.x, b.y, b.r);
+  }
+  // a warning marker over balls about to drop in
+  for (const b of T.sb) if (b.warn && b.y < 30) { ctx.fillStyle = '#ff4d5e'; ctx.font = '800 26px Bricolage Grotesque, system-ui'; ctx.textAlign = 'center'; ctx.fillText('!', b.x, 30); }
+  // hearts and timer
+  ctx.font = '26px system-ui'; ctx.textAlign = 'left';
+  for (let i = 0; i < 3; i++) { ctx.globalAlpha = i < T.lives ? 1 : .25; ctx.fillText('❤️', 18 + i * 34, 40); }
+  ctx.globalAlpha = 1;
+  if (!T.done && T.wait <= 0) { ctx.font = '800 30px Bricolage Grotesque, system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = '#000'; ctx.fillStyle = '#fff'; const tx = Math.ceil(T.left) + 's'; ctx.strokeText(tx, WW / 2, 44); ctx.fillText(tx, WW / 2, 44); }
+  if (T.hurt > 0 && Math.floor(T.hurt * 10) % 2) { ctx.fillStyle = 'rgba(255,77,94,.18)'; ctx.fillRect(0, 0, WW, WH); }
+}
+
 /* drawing */
 function draw(){
   const s = T.scale * T.dpr;
@@ -894,7 +999,8 @@ function draw(){
   ctx.fillStyle = 'rgba(40,70,120,.18)'; for (const t of T.targets) if (t.kind === 'snowman' || t.kind === 'penguin') { ctx.beginPath(); ctx.ellipse(t.x, t.y + 2, t.kind === 'snowman' ? 40 : 24, 7, 0, 0, 7); ctx.fill(); }
   for (const t of T.targets) drawTarget(t);
   // snowball pile + kid
-  pile(52, GROUND); kid();
+  if (T.mode !== 'dodge') pile(52, GROUND); kid();
+  if (T.mode === 'dodge') drawDodge();
   // aim guide
   const v = T.drag ? dragVel() : (!T.ball && T.used < T.balls && !T.done ? { vx:Math.cos(T.aim.a) * T.aim.pw * MAXV, vy:Math.sin(T.aim.a) * T.aim.pw * MAXV } : null);
   if (v && !T.ball && T.used < T.balls) {
@@ -949,7 +1055,7 @@ function tree(x, y, s){
 function pile(x, y){ for (const [dx, dy] of [[-16, -8], [0, -8], [16, -8], [-8, -22], [8, -22], [0, -35]]) snowball(x + dx, y + dy, 9); }
 function hat(x, y){ ctx.fillStyle = '#16161c'; ctx.fillRect(x - 22, y + 14, 44, 6); ctx.fillRect(x - 14, y - 16, 28, 32); ctx.fillStyle = '#e3122f'; ctx.fillRect(x - 14, y + 6, 28, 6); }
 function kid(){
-  const x = 92, y = GROUND - 2, c = T.kid, a = T.throwT > 0 ? -1.2 + (1 - T.throwT / .25) * 2.2 : T.aim.a;
+  const x = T.kidX || 92, y = GROUND - 2, c = T.kid, a = T.throwT > 0 ? -1.2 + (1 - T.throwT / .25) * 2.2 : T.aim.a;
   // legs
   ctx.strokeStyle = '#1f2a44'; ctx.lineWidth = 10; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(x - 6, y - 40); ctx.lineTo(x - 12, y - 4); ctx.moveTo(x + 6, y - 40); ctx.lineTo(x + 12, y - 4); ctx.stroke();
