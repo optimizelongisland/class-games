@@ -228,6 +228,8 @@ const Q = [
 ];
 /* plug-in problems show only the substitution line and the answer */
 Q.forEach(q => { if (q.p === 'Evaluate the function') q.steps = [q.steps[0], q.steps[q.steps.length - 1]]; });
+/* solve-for-x work puts the output (the number) on the left side of every line */
+Q.forEach(q => { if (q.p === 'Solve for x') q.steps = q.steps.map(r => r[0] === 'op' ? ['op', r[2], r[1]] : [r[1].replace(/^(\d+)\((\d+)\)$/, '($2)$1'), r[0], r[2]]); });
 const N = Q.length;
 const num = n => (n < 0 ? M : '') + Math.abs(n);
 
