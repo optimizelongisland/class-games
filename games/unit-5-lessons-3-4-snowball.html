@@ -503,9 +503,8 @@ const QB = [
     why:'It starts with an open circle at `x = -5` (left out) and ends with a closed dot at `x = 4` (counts). **`-5 < x ≤ 4`**' },
   { g:'hump', q:'What is the range of this function?', c:['-2 ≤ y ≤ 4','1 < y ≤ 2','-2 < y ≤ 4','-5 < y ≤ 4'], hl:[{ys:[-2,4]}],
     why:'Lowest point is (1, -2) and highest is (-2, 4). Both are on the curve itself, so both count. The open circle at (-5, 1) doesn\'t change anything. **`-2 ≤ y ≤ 4`**' },
-  { g:'hump', q:'Is `y = 1` in the range of this function?', txt:true,
-    c:['Yes, the curve passes through `y = 1` in other places','No, the circle at `y = 1` is open','No, 1 is in the domain instead','Yes, because `f(1) = 1`'], hl:[{h:1}],
-    why:'The open circle leaves out just that one point. But the curve crosses `y = 1` two more times, so **yes, `y = 1` is in the range**.' },
+  { g:'hump', q:'For how many values of `x` does `f(x) = 1`?', c:['2','3','1','0'], hl:[{h:1}],
+    why:'Draw a flat line across at `y = 1`. It touches the open circle at `x = -5`, but an open circle doesn\'t count. The curve crosses the line 2 other times, so there are **2** values of `x`.' },
 
   // real-world
   { g:'snow', q:'What is the range of the snow depth?', ctx:'The graph shows the depth of snow during a 10-hour storm.', c:['2 ≤ y ≤ 12','0 ≤ y ≤ 12','0 ≤ y ≤ 10','2 ≤ x ≤ 12'], hl:[{ys:[2,12]}],
