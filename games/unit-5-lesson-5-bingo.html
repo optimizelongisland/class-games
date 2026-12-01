@@ -74,6 +74,7 @@ h1 .b{background:linear-gradient(90deg,var(--c1),var(--c7),var(--c6),var(--c5));
 .eq .ask{display:block;font-size:.72em;margin-top:.35em;color:var(--tc)}
 .rt{display:inline-flex;align-items:flex-start}.rt>i{font-style:normal}.rt>span{border-top:3px solid currentColor;padding:0 .08em;margin-top:.12em}
 .frac .n{border-bottom-color:currentColor}
+.xo{position:relative;text-decoration:none}.xo::after{content:"";position:absolute;left:50%;top:50%;width:1.1em;height:0;border-top:.1em solid #ff4d5a;transform:translate(-50%,-50%) rotate(-60deg);pointer-events:none}
 .src{color:var(--muted);font-size:.95rem}
 @media (prefers-reduced-motion:reduce){.tile,.q,.step{transition:none;animation:none;opacity:1}.tile.gone{opacity:0}}
 </style>
@@ -134,7 +135,7 @@ h1 .tc{display:inline-block;width:.55em;height:1em;vertical-align:-.12em;margin-
 .orn span i::before{content:"";position:absolute;left:50%;top:-6px;width:12px;height:8px;transform:translateX(-50%);background:linear-gradient(#f4d77a,#b8891d);border-radius:2px}
 .orn span i::after{content:"";position:absolute;left:8%;right:8%;top:44%;height:14%;background:repeating-linear-gradient(90deg,#fff9 0 4px,transparent 4px 8px);border-radius:4px}
 @keyframes swing{0%,100%{transform:rotate(4deg)}50%{transform:rotate(-4deg)}}
-@media (max-width:1240px){.orn{display:none}}
+@media (max-width:1400px){.orn{display:none}}
 .drift{position:fixed;left:0;right:0;bottom:-2px;height:46px;z-index:0;pointer-events:none;
   background:radial-gradient(60px 34px at 6% 100%,#eaf4ff 98%,transparent),radial-gradient(90px 40px at 22% 100%,#f4f9ff 98%,transparent),radial-gradient(70px 30px at 40% 100%,#eaf4ff 98%,transparent),radial-gradient(110px 44px at 60% 100%,#f4f9ff 98%,transparent),radial-gradient(70px 32px at 80% 100%,#eaf4ff 98%,transparent),radial-gradient(80px 38px at 96% 100%,#f4f9ff 98%,transparent);opacity:.55}
 body{padding-bottom:70px}
@@ -180,6 +181,7 @@ body{padding-bottom:70px}
 const M = '−';
 const sq = '<sup>2</sup>', cu = '<sup>3</sup>';
 const fr = (n, d) => '<span class="frac"><span class="n">' + n + '</span><span class="d">' + d + '</span></span>';
+const xo = t => '<s class="xo">' + t + '</s>';
 const rt = x => '<span class="rt"><i>√</i><span>' + x + '</span></span>';
 /* each problem: function, what to find, prompt, answer, steps: [left, right, final?] or ['op', left, right] */
 const Q = [
@@ -191,20 +193,20 @@ const Q = [
    ['g(' + M + '3)', '(' + M + '3)' + sq + ' + 6'], ['', '9 + 6'], ['g(' + M + '3)', '15', 1]] },
  { src: 'Practice #5', f: 'f(x) = ' + rt('x') + ' + 3', ask: 'find f(9)', p: 'Evaluate the function', a: 6, steps: [
    ['f(9)', rt('9') + ' + 3'], ['', '3 + 3'], ['f(9)', '6', 1]] },
- { src: 'Practice #6', f: 'f(x) = x' + cu, ask: 'find y when x = 2', p: 'Evaluate the function', a: 8, steps: [
-   ['y', '(2)' + cu], ['', '2 · 2 · 2'], ['y', '8', 1]] },
+ { src: 'Practice #6', f: 'f(x) = x' + cu, ask: 'find f(2)', p: 'Evaluate the function', a: 8, steps: [
+   ['f(2)', '(2)' + cu], ['', '2 · 2 · 2'], ['f(2)', '8', 1]] },
  { src: 'Practice #7', f: 'k(x) = |x + 2|', ask: 'find k(' + M + '6)', p: 'Evaluate the function', a: 4, steps: [
    ['k(' + M + '6)', '|' + M + '6 + 2|'], ['', '|' + M + '4|'], ['k(' + M + '6)', '4', 1]] },
  { src: 'Practice #8', f: 'f(x) = 2x + 8', ask: 'algebraically determine the value of x when f(20)', p: 'Evaluate the function', lead: 'If ', a: 48, steps: [
    ['f(20)', '2(20) + 8'], ['', '40 + 8'], ['f(20)', '48', 1]] },
  { src: 'Practice #9, new number', f: 'f(x) = 2x + 8', ask: 'algebraically determine the value of x when f(x) = 26', p: 'Solve for x', a: 9, steps: [
-   ['2x + 8', '26'], ['op', M + ' 8', M + ' 8'], ['2x', '18'], ['op', '÷ 2', '÷ 2'], ['x', '9', 1]] },
+   ['2x + 8', '26'], ['op', M + ' 8', M + ' 8'], ['2x', '18'], [fr(xo('2') + 'x', xo('2')), fr('18', '2')], ['x', '9', 1]] },
  { src: 'Practice #10, new number', f: 'f(x) = ' + fr('6x ' + M + ' 8', '4'), ask: 'algebraically determine the value of x when f(x) = 16', p: 'Solve for x', a: 12, steps: [
-   [fr('6x ' + M + ' 8', '4'), '16'], ['op', '× 4', '× 4'], ['6x ' + M + ' 8', '64'], ['op', '+ 8', '+ 8'], ['6x', '72'], ['op', '÷ 6', '÷ 6'], ['x', '12', 1]] },
+   [fr('6x ' + M + ' 8', '4'), '16'], ['(4)' + fr('6x ' + M + ' 8', '4'), '16(4)'], ['(' + xo('4') + ')' + fr('6x ' + M + ' 8', xo('4')), '64'], ['6x ' + M + ' 8', '64'], ['op', '+ 8', '+ 8'], ['6x', '72'], [fr(xo('6') + 'x', xo('6')), fr('72', '6')], ['x', '12', 1]] },
  { src: 'Practice #11', f: 'f(x) = 3x ' + M + ' 5', ask: 'algebraically determine the value of x when f(x) = 16', p: 'Solve for x', a: 7, steps: [
-   ['3x ' + M + ' 5', '16'], ['op', '+ 5', '+ 5'], ['3x', '21'], ['op', '÷ 3', '÷ 3'], ['x', '7', 1]] },
+   ['3x ' + M + ' 5', '16'], ['op', '+ 5', '+ 5'], ['3x', '21'], [fr(xo('3') + 'x', xo('3')), fr('21', '3')], ['x', '7', 1]] },
  { src: 'Practice #12, new number', f: 'f(x) = ' + fr('5x + 3', '2'), ask: 'algebraically determine the value of x when f(x) = 29', p: 'Solve for x', a: 11, steps: [
-   [fr('5x + 3', '2'), '29'], ['op', '× 2', '× 2'], ['5x + 3', '58'], ['op', M + ' 3', M + ' 3'], ['5x', '55'], ['op', '÷ 5', '÷ 5'], ['x', '11', 1]] },
+   [fr('5x + 3', '2'), '29'], ['(2)' + fr('5x + 3', '2'), '29(2)'], ['(' + xo('2') + ')' + fr('5x + 3', xo('2')), '58'], ['5x + 3', '58'], ['op', M + ' 3', M + ' 3'], ['5x', '55'], [fr(xo('5') + 'x', xo('5')), fr('55', '5')], ['x', '11', 1]] },
  { src: 'New problem', f: 'f(x) = 3x + 4', ask: 'find f(' + M + '5)', p: 'Evaluate the function', a: -11, steps: [
    ['f(' + M + '5)', '3(' + M + '5) + 4'], ['', M + '15 + 4'], ['f(' + M + '5)', M + '11', 1]] },
  { src: 'New problem', f: 'f(x) = ' + M + '2x' + sq + ' + 5', ask: 'find f(3)', p: 'Evaluate the function', a: -13, steps: [
@@ -218,9 +220,9 @@ const Q = [
  { src: 'New problem', f: 'h(x) = ' + M + 'x' + sq + ' + 2x + 5', ask: 'find h(' + M + '2)', p: 'Evaluate the function', a: -3, steps: [
    ['h(' + M + '2)', M + '(' + M + '2)' + sq + ' + 2(' + M + '2) + 5'], ['', M + '4 ' + M + ' 4 + 5'], ['h(' + M + '2)', M + '3', 1]] },
  { src: 'New problem', f: 'f(x) = 4x + 3', ask: 'algebraically determine the value of x when f(x) = 59', p: 'Solve for x', a: 14, steps: [
-   ['4x + 3', '59'], ['op', M + ' 3', M + ' 3'], ['4x', '56'], ['op', '÷ 4', '÷ 4'], ['x', '14', 1]] },
+   ['4x + 3', '59'], ['op', M + ' 3', M + ' 3'], ['4x', '56'], [fr(xo('4') + 'x', xo('4')), fr('56', '4')], ['x', '14', 1]] },
  { src: 'New problem', f: 'f(x) = ' + fr('8x ' + M + ' 4', '4'), ask: 'algebraically determine the value of x when f(x) = 9', p: 'Solve for x', a: 5, steps: [
-   [fr('8x ' + M + ' 4', '4'), '9'], ['op', '× 4', '× 4'], ['8x ' + M + ' 4', '36'], ['op', '+ 4', '+ 4'], ['8x', '40'], ['op', '÷ 8', '÷ 8'], ['x', '5', 1]] },
+   [fr('8x ' + M + ' 4', '4'), '9'], ['(4)' + fr('8x ' + M + ' 4', '4'), '9(4)'], ['(' + xo('4') + ')' + fr('8x ' + M + ' 4', xo('4')), '36'], ['8x ' + M + ' 4', '36'], ['op', '+ 4', '+ 4'], ['8x', '40'], [fr(xo('8') + 'x', xo('8')), fr('40', '8')], ['x', '5', 1]] },
  { src: 'New problem', f: 'p(x) = |2x ' + M + ' 4|', ask: 'find p(' + M + '3)', p: 'Evaluate the function', a: 10, steps: [
    ['p(' + M + '3)', '|2(' + M + '3) ' + M + ' 4|'], ['', '|' + M + '6 ' + M + ' 4|'], ['', '|' + M + '10|'], ['p(' + M + '3)', '10', 1]] }
 ];
