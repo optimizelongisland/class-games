@@ -193,7 +193,10 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
           <span class="tg">⛄ Snowman <b>100</b></span>
           <span class="tg">🎯 Wreath <b>100 / 250</b></span>
           <span class="tg">🐧 Penguin <b>200</b></span>
+          <span class="tg">🧝 Elf <b>300</b></span>
           <span class="tg">🛷 Sleigh <b>400</b></span>
+          <span class="tg">🌟 Gold ornament <b>500</b></span>
+          <span class="tg">🔥 Hit with back-to-back throws for a combo (x2, x3)</span>
         </div>
       </div>
     </div>
@@ -683,9 +686,11 @@ function makeTargets(){
   const t = [];
   const sx = rnd(360, 520);
   t.push({ kind:'snowman', x:sx, y:GROUND, pts:100, hit:false });
-  t.push({ kind:'wreath', x:rnd(Math.max(sx + 130, 620), 780), y:rnd(250, 330), pts:250, hit:false });
-  t.push({ kind:'penguin', x:rnd(560, 900), y:GROUND, vx:(Math.random() < .5 ? -1 : 1) * rnd(90, 150), min:540, max:940, pts:200, hit:false });
-  if (Math.random() < .6) t.push({ kind:'sleigh', x:WW + 80, y:rnd(70, 140), vx:-rnd(150, 210), pts:400, hit:false, delay:rnd(0.5, 3) });
+  t.push({ kind:'wreath', x:rnd(690, 800), y:rnd(250, 330), pts:250, hit:false });
+  t.push({ kind:'penguin', x:rnd(540, 780), y:GROUND, vx:(Math.random() < .5 ? -1 : 1) * rnd(90, 150), min:520, max:790, pts:200, hit:false });
+  t.push({ kind:'sleigh', x:WW + 80, y:rnd(130, 190), vx:-rnd(110, 150), pts:400, hit:false, delay:rnd(0.3, 1.5) });
+  t.push({ kind:'elf', x:rnd(870, 925), y:GROUND, up:0, open:false, timer:rnd(0.8, 2), pts:300, hit:false });
+  t.push({ kind:'orn', x:rnd(565, 640), by:rnd(215, 255), y:200, pts:500, hit:false });
   return t;
 }
 function startThrow(who, balls, sup){
@@ -720,7 +725,7 @@ function aimAt(e){
   (T.hist = T.hist || []).push([performance.now(), T.aim.a, T.aim.pw]); if (T.hist.length > 40) T.hist.shift();
   const dx = Math.max(20, p.x - HAND.x), dy = p.y - HAND.y;
   T.aim.a = Math.min(0.1, Math.max(-1.45, Math.atan2(dy, dx)));
-  T.aim.pw = Math.min(1, Math.max(0.3, Math.hypot(dx, dy) / 760));
+  T.aim.pw = Math.min(1, Math.max(0.3, Math.hypot(dx, dy) / 600));
 }
 const canThrow = () => T && !T.ball && T.used < T.balls && !T.done && S.phase === 'throw';
 const throwNow = () => { if (canThrow()) launch(Math.cos(T.aim.a) * T.aim.pw * MAXV, Math.sin(T.aim.a) * T.aim.pw * MAXV); };
@@ -752,7 +757,7 @@ document.addEventListener('keydown', e => {
 });
 function launch(vx, vy){
   const isSup = T.sup && T.used === T.balls - 1;
-  T.ball = { x:HAND.x, y:HAND.y, vx, vy, trail:[], r:isSup ? 20 : 9, sup:isSup }; T.used++;
+  T.ball = { x:HAND.x, y:HAND.y, vx, vy, trail:[], r:isSup ? 20 : 9, sup:isSup, mult:Math.min(3, 1 + (T.hs || 0)) }; T.used++;
   if (T.sup && T.used === T.balls - 1) $('thTitle').textContent = '⭐ Next up: your SUPER snowball!'; T.throwT = 0.25; hud();
   $('tip').style.opacity = 0; sfx('throw');
 }
@@ -762,13 +767,16 @@ function step(dt){
   for (const f of T.flakes) { f[1] += f[3] * dt; f[0] += Math.sin(T.t + f[1] * .02) * 10 * dt; if (f[1] > WH) { f[1] = -5; f[0] = rnd(0, WW); } }
   for (const g of T.targets) {
     if (g.kind === 'penguin' && !g.hit) { g.x += g.vx * dt; if (g.x < g.min || g.x > g.max) { g.vx *= -1; g.x = Math.max(g.min, Math.min(g.max, g.x)); } }
-    if (g.kind === 'sleigh') { if (g.delay > 0) g.delay -= dt; else { g.x += g.vx * dt * (g.hit ? 1.6 : 1); if (g.x < -200) { g.x = WW + 120; g.delay = rnd(1, 3); g.y = rnd(70, 140); } } }
+    if (g.kind === 'sleigh') { if (g.delay > 0) g.delay -= dt; else { g.x += g.vx * dt * (g.hit ? 1.6 : 1); if (g.x < -200) { g.x = WW + 120; g.delay = rnd(0.3, 1.5); g.y = rnd(130, 190); } } }
+    if (g.kind === 'elf' && !g.hit) { g.timer -= dt; if (g.timer < 0) { g.open = !g.open; g.timer = g.open ? rnd(1.6, 2.2) : rnd(1.2, 2.6); } g.up = Math.max(0, Math.min(1, g.up + (g.open ? 4 : -4) * dt)); }
+    if (g.kind === 'orn') g.y = g.by + Math.sin(T.t * 2 + g.x) * 14;
     if (g.hit) g.ht = (g.ht || 0) + dt;
     if (g.hit && g.ht > 1.4 && T.used < T.balls && !T.done) respawn(g);
   }
   const b = T.ball;
   if (b) {
     const sub = 3;
+    const was = b;
     for (let i = 0; i < sub && T.ball; i++) {
       const h = dt / sub; b.vy += GRAV * h; b.x += b.vx * h; b.y += b.vy * h;
       for (const g of T.targets) { const r = hitTest(g, b); if (r) { scoreHit(g, r, b); if (b.sup) superSplat(b); T.ball = null; break; } }
@@ -777,6 +785,7 @@ function step(dt){
       else if (b.x > WW + 40 || b.x < -40 || b.y > WH + 40) T.ball = null;
     }
     if (T.ball) { b.trail.push([b.x, b.y]); if (b.trail.length > 10) b.trail.shift(); }
+    else { if (was.hitAny) { T.hs = (T.hs || 0) + 1; if (T.hs >= 1 && T.used < T.balls) T.fx.push({ kind:'combo', txt:'COMBO x' + Math.min(3, 1 + T.hs) + '!', t:0, life:1.1 }); } else T.hs = 0; }
   }
   for (const f of T.fx) f.t += dt;
   T.fx = T.fx.filter(f => f.t < f.life);
@@ -790,11 +799,14 @@ function hitTest(g, b){
   if (g.kind === 'snowman') return (d(g.x, g.y - 34, 34) || d(g.x, g.y - 88, 25) || d(g.x, g.y - 128, 18) || (Math.abs(b.x - g.x) < 20 && b.y > g.y - 172 && b.y < g.y - 140)) ? 100 : 0;
   if (g.kind === 'wreath') { const D = Math.hypot(b.x - g.x, b.y - g.y); return D <= 15 + r ? 250 : D <= 44 + r ? 100 : 0; }
   if (g.kind === 'penguin') return (d(g.x, g.y - 30, 24) || d(g.x, g.y - 62, 16)) ? 200 : 0;
-  if (g.kind === 'sleigh') return (Math.abs(b.x - g.x) < 70 + r && Math.abs(b.y - g.y) < 24 + r) ? 400 : 0;
+  if (g.kind === 'sleigh') return (b.x > g.x - 125 - r && b.x < g.x + 52 + r && Math.abs(b.y - g.y) < 30 + r) ? 400 : 0;
+  if (g.kind === 'elf') return g.up > 0.5 && (d(g.x, g.y - 60 - (1 - g.up) * 60, 16) || d(g.x, g.y - 88 - (1 - g.up) * 60, 14)) ? 300 : 0;
+  if (g.kind === 'orn') return d(g.x, g.y, 17) ? 500 : 0;
   return 0;
 }
 function scoreHit(g, pts, b){
   if (b.sup) pts *= 2;
+  pts *= (b.mult || (T.ball && T.ball.mult) || 1); if (T.ball) T.ball.hitAny = true; b.hitAny = true; T.shake = Math.max(T.shake || 0, pts >= 400 ? 10 : 6);
   g.hit = true; g.ht = 0; g.got = pts; T.pts += pts; S.players[T.who].score += pts;
   splat(b.x, b.y, '#fff'); T.fx.push({ kind:'pop', x:g.kind === 'sleigh' ? g.x : b.x, y:b.y - 20, txt:'+' + pts, t:0, life:1.4, big:pts >= 250 });
   if (g.kind === 'snowman') T.fx.push({ kind:'hat', x:g.x, y:g.y - 150, vx:rnd(-60, 160), vy:-380, t:0, life:1.6 });
@@ -806,7 +818,8 @@ function superSplat(b){
   T.fx.push({ kind:'ring', x:b.x, y:b.y, t:0, life:.6 });
   for (const g of T.targets) {
     if (g.hit || (g.kind === 'sleigh' && g.delay > 0)) continue;
-    const cy = g.kind === 'snowman' ? g.y - 80 : g.kind === 'penguin' ? g.y - 40 : g.y;
+    if (g.kind === 'elf' && g.up < 0.5) continue;
+    const cy = g.kind === 'snowman' ? g.y - 80 : g.kind === 'penguin' ? g.y - 40 : g.kind === 'elf' ? g.y - 70 : g.y;
     if (Math.hypot(g.x - b.x, cy - b.y) < 170) scoreHit(g, g.kind === 'wreath' ? 100 : g.pts, { x:g.x, y:cy, sup:true });
   }
   sfx('big');
@@ -814,9 +827,7 @@ function superSplat(b){
 // a knocked-down target pops back up somewhere new
 function respawn(g){
   const n = makeTargets().find(t => t.kind === g.kind) || { kind:g.kind, x:WW + 80, y:rnd(70, 140), vx:-rnd(150, 210), pts:400, hit:false, delay:rnd(0.5, 2) };
-  if (g.kind === 'wreath') { const sm = T.targets.find(t => t.kind === 'snowman'); n.x = rnd(Math.max((sm ? sm.x : 400) + 130, 620), 800); }
-  if (g.kind === 'snowman') { const wr = T.targets.find(t => t.kind === 'wreath'); n.x = rnd(340, Math.min(520, (wr ? wr.x : 700) - 130)); }
-  Object.keys(g).forEach(k => delete g[k]); Object.assign(g, n);
+    Object.keys(g).forEach(k => delete g[k]); Object.assign(g, n);
   if (g.kind !== 'sleigh') splat(g.x, g.kind === 'wreath' ? g.y : g.y - 40, '#fff');
 }
 function splat(x, y, c){ for (let i = 0; i < 14; i++) { const a = rnd(0, Math.PI * 2), s = rnd(60, 220); T.fx.push({ kind:'chunk', x, y, vx:Math.cos(a) * s, vy:Math.sin(a) * s - 80, t:0, life:rnd(.4, .8), c }); } }
@@ -839,7 +850,9 @@ function step2(dt){ const save = T.done; T.done = true; step(dt); T.done = save;
 /* drawing */
 function draw(){
   const s = T.scale * T.dpr;
-  ctx.setTransform(s, 0, 0, s, 0, 0);
+  T.shake = Math.max(0, (T.shake || 0) - 0.6);
+  const sx = T.shake ? rnd(-T.shake, T.shake) : 0, sy = T.shake ? rnd(-T.shake, T.shake) : 0;
+  ctx.setTransform(s, 0, 0, s, sx * s, sy * s);
   // sky
   let g = ctx.createLinearGradient(0, 0, 0, WH); g.addColorStop(0, '#071230'); g.addColorStop(.6, '#183a6e'); g.addColorStop(1, '#3d6aa3');
   ctx.fillStyle = g; ctx.fillRect(0, 0, WW, WH);
@@ -848,17 +861,33 @@ function draw(){
   // moon
   ctx.fillStyle = '#fff6d6'; ctx.shadowColor = '#fff6d6'; ctx.shadowBlur = 30; ctx.beginPath(); ctx.arc(300, 64, 30, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
   ctx.fillStyle = '#e9dfbf'; for (const [mx, my, mr] of [[290, 56, 6], [312, 72, 4.5], [296, 78, 3]]) { ctx.beginPath(); ctx.arc(mx, my, mr, 0, 7); ctx.fill(); }
+  // northern lights
+  for (const [c, off, yb] of [['rgba(80,255,170,', 0, 120], ['rgba(170,110,255,', 2, 150], ['rgba(80,220,255,', 4, 100]]) {
+    const gr = ctx.createLinearGradient(0, yb - 70, 0, yb + 40); gr.addColorStop(0, c + '0)'); gr.addColorStop(.6, c + '.22)'); gr.addColorStop(1, c + '0)');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(0, yb + 40);
+    for (let x = 0; x <= WW; x += 25) ctx.lineTo(x, yb - 40 + Math.sin(x / 120 + T.t * .5 + off) * 22 + Math.sin(x / 47 + T.t * .8) * 8);
+    ctx.lineTo(WW, yb + 40); ctx.fill();
+  }
+  // mountains with snowy tops
+  for (const [col, base, amp, f, ph] of [['#2b4d7e', 340, 150, 130, .3], ['#3c639a', 370, 95, 95, 1.1]]) {
+    ctx.save(); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, WH);
+    for (let x = 0; x <= WW; x += 10) { const u = (x / f + ph) % 2; ctx.lineTo(x, base - amp * (1 - Math.abs(u - 1)) - Math.sin(x / 23) * 5); } ctx.lineTo(WW, WH); ctx.fill(); ctx.clip();
+    ctx.fillStyle = 'rgba(240,248,255,.75)'; ctx.fillRect(0, 0, WW, base - amp * .66); ctx.restore();
+  }
   // far hills + trees
   ctx.fillStyle = '#9fc0e6'; ctx.beginPath(); ctx.moveTo(0, 400);
   for (let x = 0; x <= WW; x += 20) ctx.lineTo(x, 390 - Math.sin(x / 170) * 30 - Math.sin(x / 63) * 8); ctx.lineTo(WW, WH); ctx.lineTo(0, WH); ctx.fill();
+  cabin(215, 392 - Math.sin(215 / 170) * 30);
   for (const tr of T.trees) tree(tr.x, 400 - Math.sin(tr.x / 170) * 30, tr.s);
   // ground
   ctx.fillStyle = '#eaf4ff'; ctx.beginPath(); ctx.moveTo(0, groundAt(0));
   for (let x = 0; x <= WW; x += 10) ctx.lineTo(x, groundAt(x)); ctx.lineTo(WW, WH); ctx.lineTo(0, WH); ctx.fill();
   ctx.fillStyle = '#cfe2f7'; ctx.fillRect(0, GROUND + 30, WW, WH);
   // ice strip for penguin
-  ctx.fillStyle = 'rgba(127,216,255,.35)'; ctx.beginPath(); ctx.ellipse(740, GROUND + 6, 230, 12, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(127,216,255,.35)'; ctx.beginPath(); ctx.ellipse(655, GROUND + 6, 160, 12, 0, 0, 7); ctx.fill();
   // targets
+  // soft shadows, then targets
+  ctx.fillStyle = 'rgba(40,70,120,.18)'; for (const t of T.targets) if (t.kind === 'snowman' || t.kind === 'penguin') { ctx.beginPath(); ctx.ellipse(t.x, t.y + 2, t.kind === 'snowman' ? 40 : 24, 7, 0, 0, 7); ctx.fill(); }
   for (const t of T.targets) drawTarget(t);
   // snowball pile + kid
   pile(52, GROUND); kid();
@@ -886,6 +915,7 @@ function draw(){
     const k = f.t / f.life;
     if (f.kind === 'chunk') { ctx.globalAlpha = 1 - k; ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(f.x + f.vx * f.t, f.y + f.vy * f.t + 400 * f.t * f.t, 4 * (1 - k) + 1, 0, 7); ctx.fill(); }
     if (f.kind === 'pop') { ctx.globalAlpha = 1 - k * k; ctx.font = '800 ' + (f.big ? 44 : 34) + 'px Bricolage Grotesque, system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = '#000'; ctx.fillStyle = f.big ? '#ffd23f' : '#fff'; ctx.strokeText(f.txt, f.x, f.y - 60 * k); ctx.fillText(f.txt, f.x, f.y - 60 * k); }
+    if (f.kind === 'combo') { ctx.globalAlpha = 1 - k * k; ctx.font = '800 ' + Math.round(40 + 14 * Math.sin(Math.min(1, k * 3) * Math.PI)) + 'px Bricolage Grotesque, system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 7; ctx.strokeStyle = '#000'; ctx.fillStyle = '#ff4fa8'; ctx.strokeText(f.txt, WW / 2, 120 - 20 * k); ctx.fillText(f.txt, WW / 2, 120 - 20 * k); }
     if (f.kind === 'ring') { ctx.globalAlpha = 1 - k; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 8 * (1 - k) + 2; ctx.beginPath(); ctx.arc(f.x, f.y, 20 + 160 * k, 0, 7); ctx.stroke(); }
     if (f.kind === 'hat') { ctx.globalAlpha = 1 - k * .5; ctx.save(); ctx.translate(f.x + f.vx * f.t, f.y + f.vy * f.t + 500 * f.t * f.t); ctx.rotate(f.t * 6); hat(0, 0); ctx.restore(); }
   }
@@ -898,6 +928,15 @@ function draw(){
 function rr(x, y, w, h, r){ ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
 function superBall(x, y, r){ const g = ctx.createRadialGradient(x - r * .35, y - r * .35, 2, x, y, r); g.addColorStop(0, '#fff'); g.addColorStop(.6, '#ffe58a'); g.addColorStop(1, '#ffb000'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = '700 ' + Math.round(r) + 'px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('★', x, y + 1); ctx.textBaseline = 'alphabetic'; }
 function snowball(x, y, r){ const g = ctx.createRadialGradient(x - r * .35, y - r * .35, 1, x, y, r); g.addColorStop(0, '#fff'); g.addColorStop(1, '#a9c6e8'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+function cabin(x, y){
+  ctx.fillStyle = '#5a3a24'; ctx.fillRect(x - 34, y - 34, 68, 36);
+  ctx.fillStyle = '#f4f8ff'; ctx.beginPath(); ctx.moveTo(x - 44, y - 30); ctx.lineTo(x, y - 62); ctx.lineTo(x + 44, y - 30); ctx.fill();
+  ctx.fillStyle = '#4a2e1c'; ctx.fillRect(x + 16, y - 66, 9, 22);
+  ctx.fillStyle = '#ffcf5a'; ctx.shadowColor = '#ffcf5a'; ctx.shadowBlur = 14; ctx.fillRect(x - 24, y - 24, 14, 12); ctx.fillRect(x + 10, y - 24, 14, 12); ctx.shadowBlur = 0;
+  ctx.fillStyle = '#3a2415'; ctx.fillRect(x - 6, y - 20, 12, 22);
+  for (let i = 0; i < 4; i++) { const k = ((T.t * .35 + i / 4) % 1); ctx.globalAlpha = .35 * (1 - k); ctx.fillStyle = '#dfe8f5'; ctx.beginPath(); ctx.arc(x + 20 + Math.sin(k * 6 + i) * 8 + k * 20, y - 70 - k * 60, 5 + k * 10, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+}
 function tree(x, y, s){
   ctx.fillStyle = '#123c35';
   for (let i = 0; i < 3; i++) { const w = (46 - i * 11) * s, top = y - (40 + i * 26) * s; ctx.beginPath(); ctx.moveTo(x, top - 26 * s); ctx.lineTo(x + w, top + 30 * s); ctx.lineTo(x - w, top + 30 * s); ctx.fill(); }
@@ -969,6 +1008,8 @@ function drawTarget(t){
     ctx.restore();
     if (t.hit && k >= 1) { ctx.font = '700 22px system-ui'; ctx.textAlign = 'center'; ctx.fillText('💫', x, y - 80); }
     tag(x, y - 104, t.hit ? '' : '200');
+  } else if (t.kind === 'elf') { elf(t);
+  } else if (t.kind === 'orn') { ornament(t);
   } else if (t.kind === 'sleigh') {
     if (t.delay > 0) return;
     const x = t.x, y = t.y + Math.sin(T.t * 3) * 6 + (t.hit ? Math.sin(t.ht * 30) * 3 : 0);
@@ -987,6 +1028,31 @@ function drawTarget(t){
     ctx.fillStyle = '#2fd27d'; ctx.fillRect(x - 6, y - 32, 16, 16); ctx.fillStyle = '#ffd23f'; ctx.fillRect(x + 12, y - 28, 12, 12);
     tag(x, y - 44, t.hit ? '' : '400');
   }
+}
+function elf(t){
+  const x = t.x, y = t.y, k = t.hit ? Math.max(0, 1 - t.ht * 3) : t.up, ey = y - 50 + (1 - k) * 64;
+  ctx.save(); ctx.beginPath(); ctx.rect(x - 60, 0, 120, y - 48); ctx.clip();
+  ctx.fillStyle = '#1f9d55'; rr(x - 15, ey - 34, 30, 36, 10); ctx.fill();
+  ctx.fillStyle = '#f3c9a1'; ctx.beginPath(); ctx.arc(x, ey - 46, 14, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x - 13, ey - 48); ctx.lineTo(x - 26, ey - 56); ctx.lineTo(x - 12, ey - 42); ctx.moveTo(x + 13, ey - 48); ctx.lineTo(x + 26, ey - 56); ctx.lineTo(x + 12, ey - 42); ctx.fill();
+  ctx.fillStyle = '#1b1b22'; ctx.beginPath(); ctx.arc(x - 5, ey - 47, 2, 0, 7); ctx.arc(x + 5, ey - 47, 2, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#a0522d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, ey - 42, 5, .3, 2.8); ctx.stroke();
+  ctx.fillStyle = '#e3122f'; ctx.beginPath(); ctx.moveTo(x - 15, ey - 56); ctx.quadraticCurveTo(x + 4, ey - 96, x + 26, ey - 80); ctx.lineTo(x + 15, ey - 56); ctx.fill();
+  ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(x + 27, ey - 79, 4.5, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillRect(x - 16, ey - 59, 32, 5);
+  if (t.hit) { ctx.font = '700 22px system-ui'; ctx.textAlign = 'center'; ctx.fillText('💫', x, ey - 70); }
+  ctx.restore();
+  // snow fort in front
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) { const bx = x - 52 + c * 26 + (r ? 13 : 0), by = y - 24 - r * 24; if (r && c === 3) continue; ctx.fillStyle = '#f3f8ff'; rr(bx, by, 25, 23, 6); ctx.fill(); ctx.fillStyle = '#d5e4f5'; ctx.fillRect(bx + 2, by + 17, 21, 5); }
+  if (t.up > 0.5 && !t.hit) tag(x, ey - 104, '300');
+}
+function ornament(t){
+  if (t.hit && t.ht > 0.3) return;
+  const x = t.x, y = t.y; ctx.strokeStyle = '#ffffff88'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, y - 18); ctx.stroke();
+  const g = ctx.createRadialGradient(x - 6, y - 6, 2, x, y, 18); g.addColorStop(0, '#fff6c8'); g.addColorStop(.5, '#ffcc33'); g.addColorStop(1, '#c98a00');
+  ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 16 + 6 * Math.sin(T.t * 4); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 17, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+  ctx.fillStyle = '#9aa4b8'; ctx.fillRect(x - 5, y - 22, 10, 6);
+  ctx.strokeStyle = '#e3122f'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 15, y + 2); ctx.quadraticCurveTo(x, y + 8, x + 15, y + 2); ctx.stroke();
+  tag(x, y + 38, '500');
 }
 function tag(x, y, s){ if (!s) return; ctx.font = '800 17px Bricolage Grotesque, system-ui'; ctx.textAlign = 'center'; const w = ctx.measureText(s).width + 16; ctx.fillStyle = '#000b'; rr(x - w / 2, y - 15, w, 24, 12); ctx.fill(); ctx.fillStyle = '#ffd23f'; ctx.fillText(s, x, y + 3); }
 
