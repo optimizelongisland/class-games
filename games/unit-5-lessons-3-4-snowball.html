@@ -187,7 +187,7 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
           <li>Get it right and you earn <b>100 points</b> plus <b>5 snowballs</b> to throw. You always get 5.</li>
           <li>Get 3 right in a row and your 5th snowball is a giant <b>⭐ super snowball</b> that splats everything near it for double points.</li>
           <li>To throw, just click where you want the snowball to go. Moving targets take a moment to reach, so aim a little ahead of them. On a touchscreen, tap.</li>
-          <li>Every 5 questions there's a <b>dodge round</b>: move left and right to dodge snowballs for 15 seconds.</li>
+          <li>Every 3 right answers earns a bonus <b>dodge round</b>: move left and right to dodge snowballs for 15 seconds.</li>
           <li id="stealRule" hidden>Miss one and the other player gets a chance to <b>steal</b> it for 5 snowballs.</li>
         </ol>
         <div class="targets">
@@ -590,7 +590,7 @@ $('start').onclick = () => {
     while (h.length < S.per) h = h.concat(shuffle(QB));
     return spread(shuffle(h.slice(0, S.per)));
   });
-  S.deck = []; for (let i = 0; i < S.per; i++) for (const h of hands) S.deck.push(h[i]); S.qi = 0; S.turn = 0;
+  S.deck = []; for (let i = 0; i < S.per; i++) for (const h of hands) S.deck.push(h[i]); S.qi = 0; S.turn = 0; S.dodgeFor = null;
   show('game'); askTurn();
 };
 // avoid back-to-back questions on the same graph
@@ -644,6 +644,8 @@ function pick(k, btn){
     for (const b of all) b.disabled = true;
     btn.classList.add('right');
     p.score += 100; if (S.cur.stealing) p.steals++; else p.right++;
+    // every 3rd right answer (steals count) earns a dodge bonus round after the throw
+    if ((p.right + p.steals) % 3 === 0) S.dodgeFor = who;
     let balls;
     let sup = false;
     balls = 5;
@@ -681,9 +683,8 @@ function explain(good, head, extra, next){
   $('fb').scrollIntoView({ behavior:'smooth', block:'nearest' });
 }
 function nextQ(){
-  // every 5th question for a player ends with a dodge round
-  const n = Math.floor(S.qi / S.players.length) + 1;
-  if (n % 5 === 0 && S.dodgedAt !== S.qi) { S.dodgedAt = S.qi; return startDodge(S.qi % S.players.length); }
+  // a bonus dodge round after every 3 right answers
+  if (S.dodgeFor != null) { const w = S.dodgeFor; S.dodgeFor = null; return startDodge(w); }
   S.qi++; askTurn();
 }
 
@@ -1089,7 +1090,7 @@ function startDodge(who){
   S.phase = 'dodge';
   show('throw');
   $('bar2').innerHTML = barHTML();
-  $('thTitle').textContent = '🏃 Dodge round, ' + p.name + '!';
+  $('thTitle').textContent = '🏃 Bonus dodge round, ' + p.name + '!';
   $('thSub').textContent = 'Move the mouse left and right (or use the arrow keys) to dodge';
   $('after').innerHTML = '';
   $('balls').innerHTML = ''; $('tpts').textContent = '+0';
