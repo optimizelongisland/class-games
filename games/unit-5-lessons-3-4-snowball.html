@@ -715,6 +715,7 @@ const MAXPULL = 190, MAXV = 1080, GRAV = 900;
 // Touch: put a finger down, slide to aim, lift to throw. Never depends on holding a button down.
 function aimAt(e){
   const p = wpt(e); T.ptr = p;
+  (T.hist = T.hist || []).push([performance.now(), T.aim.a, T.aim.pw]); if (T.hist.length > 40) T.hist.shift();
   const dx = Math.max(20, p.x - HAND.x), dy = p.y - HAND.y;
   T.aim.a = Math.min(0.1, Math.max(-1.45, Math.atan2(dy, dx)));
   T.aim.pw = Math.min(1, Math.max(0.3, Math.hypot(dx, dy) / 760));
@@ -723,11 +724,17 @@ const canThrow = () => T && !T.ball && T.used < T.balls && !T.done && S.phase ==
 const throwNow = () => { if (canThrow()) launch(Math.cos(T.aim.a) * T.aim.pw * MAXV, Math.sin(T.aim.a) * T.aim.pw * MAXV); };
 cv.addEventListener('pointermove', e => { if (T && !T.done) aimAt(e); });
 cv.addEventListener('mousemove', e => { if (T && !T.done) aimAt(e); });
-cv.addEventListener('pointerleave', () => { if (T) T.ptr = null; });
-cv.addEventListener('pointerdown', e => {
-  if (!T) return; audio(); aimAt(e);
-  if (e.pointerType === 'mouse') throwNow(); else T.touching = true;
-});
+// moving off the scene (say, toward the Throw button) keeps the aim from a moment before
+cv.addEventListener('pointerleave', () => { if (!T) return; T.ptr = null; const h = (T.hist || []).find(x => performance.now() - x[0] < 400); if (h) { T.aim.a = h[1]; T.aim.pw = h[2]; } });
+// a click on the scene throws. Listen to every kind of click event, since some pages only pass some of them along.
+// Only the first one counts: once a snowball is in the air, the rest are ignored.
+const tap = e => {
+  if (!T) return; audio();
+  if (e.type === 'pointerdown' && e.pointerType === 'touch') { aimAt(e); T.touching = true; return; }
+  if (e.clientX !== undefined && e.type !== 'click') aimAt(e);
+  throwNow();
+};
+for (const ev of ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']) cv.addEventListener(ev, tap);
 const touchEnd = () => { if (T && T.touching) { T.touching = false; throwNow(); } };
 for (const [el, ev] of [[cv, 'pointerup'], [window, 'pointerup'], [cv, 'touchend'], [window, 'touchend']]) el.addEventListener(ev, touchEnd);
 cv.addEventListener('pointercancel', () => { if (T) T.touching = false; });
