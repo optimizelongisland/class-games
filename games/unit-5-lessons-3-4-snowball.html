@@ -110,7 +110,7 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
 
 /* throw */
 .stage{position:relative;margin:0 auto;border-radius:20px;overflow:hidden;border:2px solid #2a3b5c;box-shadow:0 20px 60px -20px #000;touch-action:none;user-select:none;-webkit-user-select:none}
-.stage canvas{display:block;width:100%;height:100%;cursor:crosshair}
+.stage canvas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
 .hud{position:absolute;left:12px;top:10px;right:12px;display:flex;justify-content:space-between;gap:10px;pointer-events:none;font-weight:700;text-shadow:0 2px 6px #000}
 .balls{display:flex;gap:6px;align-items:center}
 .balls i{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#cfe6ff 60%,#8fb3d9);box-shadow:0 0 8px #fff8}
@@ -185,7 +185,7 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
           <li>Answer a domain and range question. Read the graph carefully!</li>
           <li>Get it right and you earn <b>100 points</b> plus <b>2 snowballs</b> to throw.</li>
           <li>Get 3 right in a row and you get a <b>3rd snowball</b>.</li>
-          <li>To throw, pull back like a slingshot and let go.</li>
+          <li>To throw, drag on the snowy scene to aim and let go. Longer drag = harder throw. Or just tap to throw along the dotted line.</li>
           <li id="stealRule" hidden>Miss one and the other player gets a chance to <b>steal</b> it for 1 snowball.</li>
         </ol>
         <div class="targets">
@@ -207,11 +207,11 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
   <!-- THROW -->
   <section id="throw" hidden>
     <div class="bar" id="bar2"></div>
-    <div class="throwhead"><h2 id="thTitle"></h2><span id="thSub">Pull back and let go to throw</span></div>
+    <div class="throwhead"><h2 id="thTitle"></h2><span id="thSub">Drag to aim, let go to throw</span></div>
     <div class="stage" id="stage">
       <canvas id="cv"></canvas>
       <div class="hud"><div class="balls" id="balls"></div><div class="tpts" id="tpts">+0</div></div>
-      <div class="tip" id="tip">👆 Press, pull back, and let go</div>
+      <div class="tip" id="tip">👆 Drag to aim, let go to throw (or just tap)</div>
     </div>
     <div class="after" id="after"></div>
   </section>
@@ -696,7 +696,8 @@ function startThrow(who, balls){
   $('bar2').innerHTML = barHTML();
   $('thTitle').textContent = p.name + ', throw!';
   $('thSub').textContent = balls === 1 ? '1 snowball' : balls + ' snowballs';
-  $('after').innerHTML = '';
+  $('after').innerHTML = '<button class="btn gold" id="throwBtn">❄️ Throw!</button>';
+  $('throwBtn').onclick = () => { if (T && !T.ball && T.used < T.balls && !T.done) launch(Math.cos(T.aim.a) * T.aim.pw * MAXV, Math.sin(T.aim.a) * T.aim.pw * MAXV); };
   $('tip').style.opacity = 1;
   sizeStage(); hud();
   cancelAnimationFrame(raf); let last = performance.now();
@@ -712,17 +713,23 @@ function wpt(e){ const r = cv.getBoundingClientRect(); return { x:(e.clientX - r
 const MAXPULL = 190, MAXV = 1080, GRAV = 900;
 cv.addEventListener('pointerdown', e => {
   if (!T || T.ball || T.used >= T.balls || T.done) return;
-  cv.setPointerCapture(e.pointerId); T.drag = { s:wpt(e), c:wpt(e) }; audio();
+  e.preventDefault(); T.drag = { s:wpt(e), c:wpt(e) }; try { cv.setPointerCapture(e.pointerId); } catch (err) {} audio();
 });
 cv.addEventListener('pointermove', e => { if (T && T.drag) { T.drag.c = wpt(e); const v = dragVel(); if (v) { T.aim.a = Math.atan2(v.vy, v.vx); T.aim.pw = Math.hypot(v.vx, v.vy) / MAXV; } } });
-const endDrag = () => { if (!T || !T.drag) return; const v = dragVel(); T.drag = null; if (v && Math.hypot(v.vx, v.vy) > 160) launch(v.vx, v.vy); };
-cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', () => { if (T) T.drag = null; });
+// let go to throw. A quick tap with no drag throws along the dotted aim line.
+const endDrag = () => { if (!T || !T.drag) return; const v = dragVel(); T.drag = null;
+  if (v && Math.hypot(v.vx, v.vy) > 160) launch(v.vx, v.vy);
+  else launch(Math.cos(T.aim.a) * T.aim.pw * MAXV, Math.sin(T.aim.a) * T.aim.pw * MAXV); };
+cv.addEventListener('pointerup', endDrag); window.addEventListener('pointerup', endDrag);
+window.addEventListener('pointermove', e => { if (T && T.drag && e.target !== cv) { T.drag.c = wpt(e); } }); cv.addEventListener('pointercancel', () => { if (T) T.drag = null; });
 function dragVel(){
   if (!T.drag) return null;
-  let dx = T.drag.s.x - T.drag.c.x, dy = T.drag.s.y - T.drag.c.y; const L = Math.hypot(dx, dy);
-  if (L < 8) return null;
-  const k = Math.min(L, MAXPULL) / L; dx *= k; dy *= k;
-  return { vx:dx / MAXPULL * MAXV, vy:dy / MAXPULL * MAXV };
+  // any drag direction works: the snowball always flies toward the targets.
+  // a flatter drag = a flatter throw, a steeper drag = a higher lob, a longer drag = more power
+  const dx = Math.abs(T.drag.s.x - T.drag.c.x), dy = Math.abs(T.drag.s.y - T.drag.c.y), L = Math.hypot(dx, dy);
+  if (L < 12) return null;
+  const a = Math.min(1.35, Math.max(0.12, Math.atan2(dy, dx))), sp = Math.min(L, MAXPULL) / MAXPULL * MAXV;
+  return { vx:Math.cos(a) * sp, vy:-Math.sin(a) * sp };
 }
 // keyboard: arrows aim, space throws
 document.addEventListener('keydown', e => {
