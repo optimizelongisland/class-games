@@ -187,7 +187,7 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
           <li>Get it right and you earn <b>100 points</b> plus <b>5 snowballs</b> to throw. You always get 5.</li>
           <li>Get 3 right in a row and your 5th snowball is a giant <b>⭐ super snowball</b> that splats everything near it for double points.</li>
           <li>To throw, just click where you want the snowball to go. Moving targets take a moment to reach, so aim a little ahead of them. On a touchscreen, tap.</li>
-          <li>Every 5 questions there's a <b>dodge round</b>: move left and right to dodge snowballs for 15 seconds.</li>
+          <li>Every 3 right answers earns a bonus <b>dodge round</b>: move left and right to dodge snowballs for 15 seconds.</li>
           <li id="stealRule" hidden>Miss one and the other player gets a chance to <b>steal</b> it for 5 snowballs.</li>
         </ol>
         <div class="targets">
@@ -493,21 +493,25 @@ const QB = [
     why:'One arrow goes down forever and the other goes up forever, so the graph hits every y-value. **`-∞ < y < ∞`**' },
   // infinity notation
   { g:'hill', inf:true, q:'What is the range of this function?', c:['-∞ < y ≤ 4','-∞ < y < ∞','4 ≤ y < ∞','-∞ < y ≤ 1'], hl:[{ys:[-INF,4]}],
-    why:'The highest point is the top at (1, 4), and the arrows keep going down forever. **`-∞ < y ≤ 4`**' },
-  { g:'bowl', inf:true, q:'What is the range of this function?', c:['-3 ≤ y < ∞','-∞ < y < ∞','-∞ < y ≤ -3','-2 ≤ y < ∞'], hl:[{ys:[-3,INF]}],
-    why:'The lowest point is the bottom at (-2, -3), and the arrows keep going up forever. **`-3 ≤ y < ∞`**' },
+    why:'The highest point is the top at (1, 4), and the arrows keep going down forever. **`-∞ < y ≤ 4`** (the same as `y ≤ 4`)' },
+  { g:'bowl', q:'What is the range of this function?', c:['y ≥ -3','y ≤ -3','y ≥ -2','y > -3'], hl:[{ys:[-3,INF]}],
+    why:'The lowest point is the bottom at (-2, -3), and the arrows keep going up forever. **`y ≥ -3`** (you could also write `-3 ≤ y < ∞`, it means the same thing)' },
   { g:'bowl', inf:true, q:'What is the domain of this function?', c:['-∞ < x < ∞','-3 ≤ x < ∞','-2 ≤ x < ∞','-5 ≤ x ≤ 1'], hl:[{xs:[-INF,INF]}],
     why:'The arrows keep going out to the left and right forever, so every x-value works. **`-∞ < x < ∞`**' },
   { g:'vee', inf:true, q:'What is the range of this function?', c:['-3 ≤ y < ∞','2 ≤ y < ∞','-∞ < y < ∞','-∞ < y ≤ -3'], hl:[{ys:[-3,INF]}],
-    why:'The bottom of the V is at `y = -3`, and both arrows keep going up forever. **`-3 ≤ y < ∞`**' },
-  { g:'root', inf:true, q:'What is the domain of this function?', c:['-3 ≤ x < ∞','-∞ < x < ∞','-2 ≤ x < ∞','-3 < x < ∞'], hl:[{xs:[-3,INF]}],
-    why:'It starts at a closed dot at `x = -3` (counts) and the arrow keeps going right forever. **`-3 ≤ x < ∞`**' },
+    why:'The bottom of the V is at `y = -3`, and both arrows keep going up forever. **`-3 ≤ y < ∞`** (the same as `y ≥ -3`)' },
+  { g:'root', q:'What is the domain of this function?', c:['x ≥ -3','x > -3','x ≥ -2','x ≤ -3'], hl:[{xs:[-3,INF]}],
+    why:'It starts at a closed dot at `x = -3` (counts) and the arrow keeps going right forever. **`x ≥ -3`** (you could also write `-3 ≤ x < ∞`, it means the same thing)' },
   { g:'root', inf:true, q:'What is the range of this function?', c:['-2 ≤ y < ∞','-3 ≤ y < ∞','-∞ < y < ∞','-2 < y < ∞'], hl:[{ys:[-2,INF]}],
-    why:'The lowest point is the closed dot at `y = -2`, and the arrow keeps climbing forever. **`-2 ≤ y < ∞`**' },
+    why:'The lowest point is the closed dot at `y = -2`, and the arrow keeps climbing forever. **`-2 ≤ y < ∞`** (the same as `y ≥ -2`)' },
   { g:'ray', inf:true, q:'What is the domain of this function?', c:['-∞ < x ≤ 4','-∞ < x < ∞','4 ≤ x < ∞','-6 ≤ x ≤ 4'], hl:[{xs:[-INF,4]}],
-    why:'The arrow goes left forever, and the graph stops at a closed dot at `x = 4`. **`-∞ < x ≤ 4`**' },
-  { g:'ray', inf:true, q:'What is the range of this function?', c:['-∞ < y ≤ 3','-∞ < y < ∞','-2 ≤ y ≤ 3','3 ≤ y < ∞'], hl:[{ys:[-INF,3]}],
-    why:'The arrow goes down forever, and the highest point is the closed dot at `y = 3`. **`-∞ < y ≤ 3`**' },
+    why:'The arrow goes left forever, and the graph stops at a closed dot at `x = 4`. **`-∞ < x ≤ 4`** (the same as `x ≤ 4`)' },
+  { g:'ray', q:'What is the range of this function?', c:['y ≤ 3','y ≥ 3','-2 ≤ y ≤ 3','y < 3'], hl:[{ys:[-INF,3]}],
+    why:'The arrow goes down forever, and the highest point is the closed dot at `y = 3`. **`y ≤ 3`** (you could also write `-∞ < y ≤ 3`, it means the same thing)' },
+  { g:'ray', inf:true, q:'The range is `y ≤ 3`. Which is another way to write it?', c:['-∞ < y ≤ 3','3 ≤ y < ∞','-∞ < y < 3','-3 ≤ y ≤ 3'], hl:[{ys:[-INF,3]}],
+    why:'`y ≤ 3` means every y-value from 3 all the way down forever. Going down forever is `-∞`, so it\'s **`-∞ < y ≤ 3`**. Both ways mean the same thing.' },
+  { g:'bowl', inf:true, q:'The range is `-3 ≤ y < ∞`. Which is another way to write it?', c:['y ≥ -3','y ≤ -3','y > -3','y < ∞'], hl:[{ys:[-3,INF]}],
+    why:'`-3 ≤ y < ∞` means from -3 (included) up forever. That\'s the same as **`y ≥ -3`**.' },
   { g:'line2', inf:true, q:'What is the range of this function?', c:['-∞ < y < ∞','1 ≤ y < ∞','-∞ < y ≤ 1','-2 ≤ y ≤ 4'], hl:[{ys:[-INF,INF]}],
     why:'A slanted line with arrows keeps going up and down forever, so it hits every y-value. **`-∞ < y < ∞`**' },
   { g:'line2', inf:true, q:'What is the domain of this function?', c:['-∞ < x < ∞','-6 ≤ x ≤ 6','0 ≤ x < ∞','-∞ < x ≤ 1'], hl:[{xs:[-INF,INF]}],
@@ -590,7 +594,7 @@ $('start').onclick = () => {
     while (h.length < S.per) h = h.concat(shuffle(QB));
     return spread(shuffle(h.slice(0, S.per)));
   });
-  S.deck = []; for (let i = 0; i < S.per; i++) for (const h of hands) S.deck.push(h[i]); S.qi = 0; S.turn = 0;
+  S.deck = []; for (let i = 0; i < S.per; i++) for (const h of hands) S.deck.push(h[i]); S.qi = 0; S.turn = 0; S.dodgeFor = null;
   show('game'); askTurn();
 };
 // avoid back-to-back questions on the same graph
@@ -644,6 +648,8 @@ function pick(k, btn){
     for (const b of all) b.disabled = true;
     btn.classList.add('right');
     p.score += 100; if (S.cur.stealing) p.steals++; else p.right++;
+    // every 3rd right answer (steals count) earns a dodge bonus round after the throw
+    if ((p.right + p.steals) % 3 === 0) S.dodgeFor = who;
     let balls;
     let sup = false;
     balls = 5;
@@ -681,9 +687,8 @@ function explain(good, head, extra, next){
   $('fb').scrollIntoView({ behavior:'smooth', block:'nearest' });
 }
 function nextQ(){
-  // every 5th question for a player ends with a dodge round
-  const n = Math.floor(S.qi / S.players.length) + 1;
-  if (n % 5 === 0 && S.dodgedAt !== S.qi) { S.dodgedAt = S.qi; return startDodge(S.qi % S.players.length); }
+  // a bonus dodge round after every 3 right answers
+  if (S.dodgeFor != null) { const w = S.dodgeFor; S.dodgeFor = null; return startDodge(w); }
   S.qi++; askTurn();
 }
 
@@ -1089,7 +1094,7 @@ function startDodge(who){
   S.phase = 'dodge';
   show('throw');
   $('bar2').innerHTML = barHTML();
-  $('thTitle').textContent = '🏃 Dodge round, ' + p.name + '!';
+  $('thTitle').textContent = '🏃 Bonus dodge round, ' + p.name + '!';
   $('thSub').textContent = 'Move the mouse left and right (or use the arrow keys) to dodge';
   $('after').innerHTML = '';
   $('balls').innerHTML = ''; $('tpts').textContent = '+0';
