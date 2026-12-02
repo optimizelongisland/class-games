@@ -86,6 +86,10 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
 .qtext{font:600 clamp(1.15rem,2.4vw,1.45rem)/1.35 var(--body);margin:0 0 16px;text-wrap:pretty}
 .qtext .ctx{display:block;font-weight:500;font-size:.85em;color:var(--muted);margin-bottom:6px}
 .choices{display:grid;gap:10px}
+.hintbtn{margin-top:12px;background:transparent;border:2px dashed var(--gold);color:var(--gold);border-radius:12px;padding:8px 14px;font-weight:700;font-size:1rem;min-height:44px}
+.hintbtn:hover{background:#ffd23f14}
+.hint{margin-top:12px;border-radius:14px;padding:12px 16px;border:2px solid var(--gold);background:#2a240c;animation:rise .3s ease both}
+.hint b.h{display:block;color:var(--gold);font-family:var(--display);font-size:1.1rem;margin-bottom:4px}
 .ch{display:flex;align-items:center;gap:14px;text-align:left;background:var(--panel2);border:2px solid var(--line);border-radius:14px;padding:12px 16px;font:600 1.2rem var(--body);min-height:56px;transition:border-color .12s,background .12s,transform .12s}
 .ch:hover:not(:disabled){border-color:var(--ice);transform:translateX(3px)}
 .ch .n{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:800 1rem var(--display);background:#26304a;color:#cfe3ff}
@@ -184,9 +188,11 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
         <p class="lbl">How to play</p>
         <ol>
           <li>Answer a domain and range question. Read the graph carefully!</li>
-          <li>Get it right and you earn <b>100 points</b> plus <b>5 snowballs</b> to throw. You always get 5.</li>
-          <li>Get 3 right in a row and your 5th snowball is a giant <b>⭐ super snowball</b> that splats everything near it for double points.</li>
-          <li>To throw, just click where you want the snowball to go. Moving targets take a moment to reach, so aim a little ahead of them. On a touchscreen, tap.</li>
+          <li>Stuck? Tap <b>💡 Hint</b> for a tip on how to solve it. Hints are free!</li>
+          <li id="soloRule">Get it right on the 1st try for <b>100 points + 10 snowballs</b>. Miss it and you get the hint and a 2nd try for <b>5 snowballs</b>. Miss twice and there's no snowball game, and you get another question like it.</li>
+          <li id="duoRule" hidden>Get it right and you earn <b>100 points</b> plus <b>5 snowballs</b> to throw.</li>
+          <li>Get 3 right in a row on the 1st try and your last snowball is a giant <b>⭐ super snowball</b> that splats everything near it for double points.</li>
+          <li>To throw, just click (or tap) where you want the snowball to go. Moving targets take a moment to reach, so aim a little ahead of them. Don't feel like throwing? Hit <b>Skip</b> to go straight to the next question.</li>
           <li>Every 3 right answers earns a bonus <b>dodge round</b>: move left and right to dodge snowballs for 15 seconds.</li>
           <li id="stealRule" hidden>Miss one and the other player gets a chance to <b>steal</b> it for 5 snowballs.</li>
         </ol>
@@ -565,6 +571,21 @@ const QB = [
     why:'Domain = x-values (inputs). Range = **y-values (outputs)**.' }
 ];
 
+/* ---------------- hints and question types ----------------
+   t = question type (a similar question of the same type comes next after a double miss in solo mode). */
+const HINTS = {
+  count:'Draw a flat line across the graph at that y-value. Count how many times it touches the graph.',
+  eval:'Find that x-value on the x-axis. Go straight up or down to the graph, then read the y-value there.',
+  both:'Domain = the x-values (left to right). Range = the y-values (bottom to top). Find where the graph starts and stops in each direction.',
+  domain:'Domain = the x-values. Read the graph from left to right: where does it start and where does it stop? A closed dot counts (≤), an open circle does not (<), and an arrow keeps going forever (∞).',
+  range:'Range = the y-values. Find the lowest point and the highest point on the graph. A closed dot counts (≤), an open circle does not (<), and an arrow keeps going forever (∞).',
+  other:'Domain = the x-values (inputs). Range = the y-values (outputs). Look carefully at the ends of the graph: closed dots, open circles and arrows.'
+};
+for (const q of QB) {
+  const t = /how many values/i.test(q.q) ? 'count' : /domain/i.test(q.q) && /range/i.test(q.q) ? 'both' : /domain/i.test(q.q) ? 'domain' : /range/i.test(q.q) ? 'range' : /[fh]\(/.test(q.q) ? 'eval' : 'other';
+  q.t = q.t || t; q.hint = q.hint || HINTS[t];
+}
+
 /* ---------------- state ---------------- */
 const S = { mode:'solo', per:30, players:[], turn:0, deck:[], qi:0, cur:null, phase:'q', sound:true };
 const COLORS = ['#ff4d5e', '#2fd27d'];
@@ -576,7 +597,7 @@ function showBest(){ const b = loadBest(); $('best').textContent = S.mode === 's
 function setMode(m){
   S.mode = m;
   $('mSolo').setAttribute('aria-pressed', m === 'solo'); $('mDuo').setAttribute('aria-pressed', m === 'duo');
-  $('n2wrap').hidden = m === 'solo'; $('stealRule').hidden = m === 'solo';
+  $('n2wrap').hidden = m === 'solo'; $('stealRule').hidden = m === 'solo'; $('soloRule').hidden = m !== 'solo'; $('duoRule').hidden = m === 'solo';
   showBest();
 }
 $('mSolo').onclick = () => setMode('solo');
@@ -605,7 +626,7 @@ function show(id){ for (const s of ['setup','game','throw','results']) $(s).hidd
 function barHTML(){
   const P = S.players;
   return P.map((p, i) => '<div class="chip' + (P.length > 1 && i === S.turn ? ' on' : '') + '" style="--pc:' + p.color + '"><span class="dot"></span><span class="nm">' + esc(p.name) + '</span><span class="sc">' + p.score + '</span>' + (p.streak >= 2 ? '<span class="stk">🔥' + p.streak + '</span>' : '') + '</div>').join('') +
-    '<span class="qc">Question ' + Math.min(Math.floor(S.qi / P.length) + 1, S.per) + ' of ' + S.per + '</span>';
+    '<span class="qc">Question ' + Math.min(Math.floor(S.qi / P.length) + 1, S.deck.length / P.length) + ' of ' + (S.deck.length / P.length) + '</span>';
 }
 
 /* ---------------- turns ---------------- */
@@ -635,7 +656,9 @@ function renderQ(){
     '<div><span class="whose" id="whose" style="--pc:' + p.color + '">❄ ' + esc(p.name) + '</span>' +
     '<p class="qtext">' + (q.ctx ? '<span class="ctx">' + prose(q.ctx) + '</span>' : '') + prose(q.q) + '</p>' +
     '<div class="choices" id="choices">' + S.cur.order.map((k, i) => '<button class="ch" data-k="' + k + '"><span class="n">' + (i + 1) + '</span><span>' + (q.txt ? prose(q.c[k]) : mth(q.c[k])) + '</span></button>').join('') + '</div>' +
+    '<button class="hintbtn" id="hintBtn">💡 Hint: how do I solve this?</button><div class="hint" id="hint" hidden><b class="h">💡 Hint</b>' + prose(q.hint) + '</div>' +
     '<div id="fb"></div></div></div>';
+  $('hintBtn').onclick = () => { $('hint').hidden = false; $('hintBtn').hidden = true; sfx('tick'); };
   $('choices').onclick = e => { const b = e.target.closest('.ch'); if (b && !b.disabled) pick(+b.dataset.k, b); };
 }
 
@@ -643,7 +666,7 @@ function pick(k, btn){
   const q = S.cur.q, ok = k === 0, duo = S.players.length > 1;
   const who = S.cur.stealing ? 1 - S.turn : S.turn, p = S.players[who];
   const all = [...$('choices').children];
-  if (!S.cur.stealing) p.asked++;
+  if (!S.cur.stealing && !S.cur.retried) p.asked++;
   if (ok) {
     for (const b of all) b.disabled = true;
     btn.classList.add('right');
@@ -652,15 +675,34 @@ function pick(k, btn){
     if ((p.right + p.steals) % 3 === 0) S.dodgeFor = who;
     let balls;
     let sup = false;
-    balls = 5;
-    if (!S.cur.stealing) { p.streak++; if (p.streak % 3 === 0) sup = true; }
+    // solo: 10 snowballs on the 1st try, 5 on the 2nd try. 2 players: always 5.
+    balls = duo || S.cur.retried ? 5 : 10;
+    if (S.cur.stealing) {} else if (S.cur.retried) p.streak = 0; else { p.streak++; if (p.streak % 3 === 0) sup = true; }
     sfx('right');
     $('bar').innerHTML = barHTML();
-    explain(true, (S.cur.stealing ? 'Stolen! ' : 'Nice! ') + '+100', sup ? '🔥 3 in a row! Your 5th snowball is a ⭐ super snowball!' : '', () => startThrow(who, balls, sup));
+    explain(true, (S.cur.stealing ? 'Stolen! +100' : S.cur.retried ? 'Got it on the 2nd try! +100 · 5 snowballs' : duo ? 'Nice! +100' : 'Nice! +100 · 10 snowballs'), sup ? '🔥 3 in a row! Your last snowball is a ⭐ super snowball!' : '', () => startThrow(who, balls, sup));
   } else {
     btn.classList.add('wrong'); btn.disabled = true;
     sfx('wrong');
-    if (!S.cur.stealing) { p.streak = 0; p.missed.push(q); }
+    if (!S.cur.stealing && !S.cur.retried) { p.streak = 0; p.missed.push(q); }
+    if (!duo && !S.cur.retried) {
+      // solo, 1st miss: don't show the answer. Open the hint and let them try again.
+      S.cur.retried = true;
+      $('bar').innerHTML = barHTML();
+      $('hint').hidden = false; $('hintBtn').hidden = true;
+      $('fb').innerHTML = '<div class="fb steal"><h3>Not quite. Try again!</h3><p>Read the hint, then pick another answer. Get it right on this try for 5 snowballs.</p></div>';
+      $('hint').scrollIntoView({ behavior:'smooth', block:'nearest' });
+      return;
+    }
+    if (!duo) {
+      // solo, 2nd miss: no answer, no snowballs. A question like it comes next.
+      for (const b of all) b.disabled = true;
+      $('bar').innerHTML = barHTML();
+      const sim = similar(q);
+      if (sim) S.deck.splice(S.qi + 1, 0, sim);
+      explain(false, 'Not quite. No snowballs this time.', '', nextQ, sim ? 'Here comes another question like this one. You can do it!' : 'On to the next one!');
+      return;
+    }
     $('bar').innerHTML = barHTML();
     if (duo && !S.cur.stealing) {
       // steal chance for the other player
@@ -678,10 +720,18 @@ function pick(k, btn){
 }
 function markRight(){ for (const b of $('choices').children) if (+b.dataset.k === 0) b.classList.add('right'); }
 
-function explain(good, head, extra, next){
+// a different question of the same type, one not already in the game if possible
+function similar(q){
+  const pool = QB.filter(x => x.t === q.t && x !== q), fresh = pool.filter(x => !S.deck.slice(S.qi).includes(x));
+  const from = fresh.length ? fresh : pool;
+  return from.length ? from[Math.floor(Math.random() * from.length)] : null;
+}
+function explain(good, head, extra, next, msg){
   const q = S.cur.q;
-  if (q.g && q.hl) $('gbox').innerHTML = graphSVG(GR[q.g], q.hl);
-  $('fb').innerHTML = '<div class="fb ' + (good ? 'good' : 'bad') + '"><h3>' + esc(head) + '</h3><p>' + prose(q.why) + '</p>' + (extra ? '<p style="color:var(--gold);font-weight:700">' + extra + '</p>' : '') +
+  // right answer: just the header (no worked steps). Wrong answer: show how to solve it.
+  if (q.g && q.hl && !msg) $('gbox').innerHTML = graphSVG(GR[q.g], q.hl);
+  if ($('hintBtn')) $('hintBtn').hidden = true;
+  $('fb').innerHTML = '<div class="fb ' + (good ? 'good' : 'bad') + '"><h3>' + esc(head) + '</h3>' + (msg ? '<p>' + msg + '</p>' : good ? '' : '<p>' + prose(q.why) + '</p>') + (extra ? '<p style="color:var(--gold);font-weight:700">' + extra + '</p>' : '') +
     '<div class="acts"><button class="btn' + (good ? ' gold' : '') + '" id="nx">' + (good ? 'Throw snowballs! ❄️' : (S.qi + 1 >= S.deck.length ? 'See results' : 'Next question')) + '</button></div></div>';
   $('nx').onclick = next; $('nx').focus({ preventScroll:true });
   $('fb').scrollIntoView({ behavior:'smooth', block:'nearest' });
@@ -914,9 +964,10 @@ function startThrow(who, balls, sup){
   show('throw');
   $('bar2').innerHTML = barHTML();
   $('thTitle').textContent = p.name + ', throw!';
-  $('thSub').textContent = '📍 ' + T.sc.name + ' · ' + (sup ? '4 snowballs + ⭐ 1 super snowball' : balls + ' snowballs') + ' · click where you want it to go';
-  $('after').innerHTML = '<button class="btn gold" id="throwBtn">❄️ Throw!</button>';
-  $('throwBtn').onclick = () => throwNow();
+  $('thSub').textContent = '📍 ' + T.sc.name + ' · ' + (sup ? (balls - 1) + ' snowballs + ⭐ 1 super snowball' : balls + ' snowballs') + ' · click where you want it to go';
+  // no Throw button: a click or tap on the scene throws. Students can skip the throwing game.
+  $('after').innerHTML = '<button class="btn alt" id="skipThrow">Skip the snowball game ⏭</button>';
+  $('skipThrow').onclick = () => { cancelAnimationFrame(raf); S.phase = 'q'; $('tip').style.opacity = 0; nextQ(); };
   $('tip').style.opacity = 1;
   sizeStage(); hud();
   cancelAnimationFrame(raf); let last = performance.now();
@@ -948,7 +999,7 @@ const canThrow = () => T && !T.ball && T.used < T.balls && !T.done && S.phase ==
 const throwNow = () => { if (canThrow()) { const v = velTo(T.tgt || { x:600, y:300 }); launch(v.vx, v.vy); } };
 cv.addEventListener('pointermove', e => { if (T && !T.done) aimAt(e); });
 cv.addEventListener('mousemove', e => { if (T && !T.done) aimAt(e); });
-// moving off the scene (say, toward the Throw button) keeps the aim from a moment before
+// moving off the scene (say, toward the Skip button) keeps the aim from a moment before
 cv.addEventListener('pointerleave', () => { if (!T) return; const h = (T.hist || []).find(x => performance.now() - x[0] < 400); if (h && h[1]) T.tgt = h[1]; });
 // a click on the scene throws. Listen to every kind of click event, since some pages only pass some of them along.
 // Only the first one counts: once a snowball is in the air, the rest are ignored.
@@ -1086,6 +1137,7 @@ function step2(dt){ const save = T.done; T.done = true; step(dt); T.done = save;
 
 /* ---------------- dodge round ---------------- */
 const DODGE_TIME = 15;
+const DODGE_SPEED = 1.3; // incoming snowballs fly this much faster than the original dodge round
 document.addEventListener('keyup', e => { if (T && T.mode === 'dodge' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) T.kdir = 0; });
 function startDodge(who){
   const p = S.players[who];
@@ -1096,7 +1148,8 @@ function startDodge(who){
   $('bar2').innerHTML = barHTML();
   $('thTitle').textContent = '🏃 Bonus dodge round, ' + p.name + '!';
   $('thSub').textContent = 'Move the mouse left and right (or use the arrow keys) to dodge';
-  $('after').innerHTML = '';
+  $('after').innerHTML = '<button class="btn alt" id="skipDodge">Skip the dodge round ⏭</button>';
+  $('skipDodge').onclick = () => { cancelAnimationFrame(raf); S.phase = 'q'; $('tip').textContent = '❄️ Click where you want the snowball to go'; S.qi++; askTurn(); };
   $('balls').innerHTML = ''; $('tpts').textContent = '+0';
   $('tip').textContent = '↔ Move the mouse to dodge the snowballs'; $('tip').style.opacity = 1;
   T.fx.push({ kind:'combo', txt:'Get ready…', t:0, life:2.2 });
@@ -1122,17 +1175,17 @@ function stepDodge(dt){
     T.spawn = 1.05 - 0.55 * prog;
     const kind = Math.random();
     if (kind < .45) { // lobbed in from the right
-      const sx = WW + 20, sy = rnd(220, 380), tx = T.kidX + rnd(-70, 70), ty = GROUND - 60, ft = rnd(1.0, 1.5) - .3 * prog;
+      const sx = WW + 20, sy = rnd(220, 380), tx = T.kidX + rnd(-70, 70), ty = GROUND - 60, ft = (rnd(1.0, 1.5) - .3 * prog) / DODGE_SPEED;
       T.sb.push({ x:sx, y:sy, vx:(tx - sx) / ft, vy:(ty - sy - .5 * GRAV * ft * ft) / ft, r:11 });
     } else if (kind < .7) { // lobbed in from the left
-      const sx = -20, sy = rnd(220, 380), tx = T.kidX + rnd(-70, 70), ty = GROUND - 60, ft = rnd(1.0, 1.5) - .3 * prog;
+      const sx = -20, sy = rnd(220, 380), tx = T.kidX + rnd(-70, 70), ty = GROUND - 60, ft = (rnd(1.0, 1.5) - .3 * prog) / DODGE_SPEED;
       T.sb.push({ x:sx, y:sy, vx:(tx - sx) / ft, vy:(ty - sy - .5 * GRAV * ft * ft) / ft, r:11 });
     } else { // dropping from the sky
-      T.sb.push({ x:Math.max(30, Math.min(WW - 30, T.kidX + rnd(-160, 160))), y:-20, vx:0, vy:rnd(60, 140), r:12, warn:true });
+      T.sb.push({ x:Math.max(30, Math.min(WW - 30, T.kidX + rnd(-160, 160))), y:-20, vx:0, vy:rnd(60, 140) * DODGE_SPEED, r:12, warn:true });
     }
   }
   for (const b of T.sb) {
-    b.vy += GRAV * (b.warn ? .55 : 1) * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+    b.vy += GRAV * (b.warn ? .55 * DODGE_SPEED * DODGE_SPEED : 1) * dt; b.x += b.vx * dt; b.y += b.vy * dt;
     const hx = T.kidX, hit = Math.hypot(b.x - hx, b.y - (GROUND - 62)) < 24 + b.r || Math.hypot(b.x - (hx + 2), b.y - (GROUND - 112)) < 18 + b.r;
     if (hit && T.hurt <= 0) {
       b.gone = true; T.lives--; T.hurt = 1; T.shake = 9; splat(b.x, b.y, '#fff'); sfx('wrong');
@@ -1560,6 +1613,7 @@ function sfx(k){
   try {
     if (k === 'right') { tone(784, 0, .12); tone(988, .08, .12); tone(1319, .16, .22); }
     else if (k === 'wrong') { tone(220, 0, .25, 'triangle', .1); tone(185, .12, .3, 'triangle', .1); }
+    else if (k === 'tick') { tone(1047, 0, .1, 'sine', .08); tone(1319, .07, .12, 'sine', .08); }
     else if (k === 'throw') noise(.25, 900, .25);
     else if (k === 'poof') noise(.18, 500, .35);
     else if (k === 'hit') { noise(.15, 700, .4); tone(660, .02, .12); tone(880, .1, .18); }

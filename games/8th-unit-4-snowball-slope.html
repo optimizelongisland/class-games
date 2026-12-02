@@ -507,22 +507,15 @@ const QB = [
     why:'The line crosses the y-axis at (0, −1), so `b = -1`.\nFrom (0, −1) to (2, 4): up 5, right 2.\n`m = 5/2`\n**`y = 5/2x - 1`**' },
 
   // ---- read the graph off the grid
-  { t:1, g:'g5', q:'Write the equation of the line shown.', c:['y = 3x + 2','y = 1/3x + 2','y = 2x + 3','y = -3x + 2'], hl:[{tri:[[0,2],[1,5]]}],
+  { t:1, g:'g5', q:'Write the equation that represents the line shown.', c:['y = 3x + 2','y = 1/3x + 2','y = 2x + 3','y = -3x + 2'], hl:[{tri:[[0,2],[1,5]]}],
     hint:'Find where the line crosses the y-axis. Then from that point, find the next spot where the line hits a grid corner and count the rise and run.',
     why:'The line crosses the y-axis at 2, so `b = 2`.\nFrom (0, 2) to (1, 5): up 3, right 1.\n`m = 3/1 = 3`\n**`y = 3x + 2`**' },
-  { t:1, g:'g6', q:'Write the equation of the line shown.', c:['y = -1/3x + 1','y = -3x + 1','y = 1/3x + 1','y = -1/3x + 3'], hl:[{tri:[[0,1],[3,0]]}],
+  { t:1, g:'g6', q:'Write the equation that represents the line shown.', c:['y = -1/3x + 1','y = -3x + 1','y = 1/3x + 1','y = -1/3x + 3'], hl:[{tri:[[0,1],[3,0]]}],
     hint:'Find the y-intercept first. This line is not steep, so you may need to go right more than 1 box to land on a grid corner.',
     why:'The line crosses the y-axis at 1, so `b = 1`.\nFrom (0, 1) to (3, 0): down 1, right 3.\n`m = -1/3`\n**`y = -1/3x + 1`**' },
-  { t:1, g:'g7', q:'Write the equation of the line shown.', c:['y = -x - 2','y = x - 2','y = -x + 2','y = -2x - 1'], hl:[{tri:[[0,-2],[2,-4]]}],
+  { t:1, g:'g7', q:'Write the equation that represents the line shown.', c:['y = -x - 2','y = x - 2','y = -x + 2','y = -2x - 1'], hl:[{tri:[[0,-2],[2,-4]]}],
     hint:'Find the y-intercept. Then count: for every 1 box right, how many boxes does the line go up or down?',
     why:'The line crosses the y-axis at −2, so `b = -2`.\nFrom (0, −2) to (2, −4): down 2, right 2.\n`m = {-2}/{2} = -1`\n**`y = -x - 2`**' },
-  { t:1, g:'g8', q:'What is the slope of the line?', c:['-3/4','3/4','-4/3','2'], hl:[{tri:[[0,2],[4,-1]]}],
-    hint:'Count rise over run from one dot to the other. Down means the rise is negative.',
-    why:'From (0, 2) to (4, −1): down 3, right 4.\n**`m = -3/4`**' },
-  { t:1, g:'g9', q:'What are the slope and the y-intercept of this line?', txt:true,
-    c:['slope `-1/2`, y-intercept `3`','slope `-2`, y-intercept `3`','slope `1/2`, y-intercept `3`','slope `-1/2`, y-intercept `6`'], hl:[{tri:[[0,3],[2,2]]}],
-    hint:'The y-intercept is where the line crosses the y-axis (not the x-axis). Then count rise over run to the next grid corner on the line.',
-    why:'The line crosses the y-axis at 3.\nFrom (0, 3) to (2, 2): down 1, right 2.\n`m = -1/2`\n#(6 is where it crosses the x-axis, not the y-axis.)\n**slope `-1/2`, y-intercept `3`**' },
 
   // ---- horizontal and vertical lines
   { t:2, g:'hz3', q:'What is the equation of the line?', c:['y = 3','x = 3','y = -3','x = -3'], hl:[{pts:[[0,3],[-3,3],[3,3]]}],
@@ -531,13 +524,13 @@ const QB = [
   { t:2, g:'vm2', q:'What is the equation of the line?', c:['x = -2','y = -2','x = 2','y = 2'], hl:[{pts:[[-2,-3],[-2,0],[-2,3]]}],
     hint:'Pick any two points on the line. Which coordinate stays the same every time, `x` or `y`?',
     why:'Points on the line: (−2, −3), (−2, 0), (−2, 3)\nThe x-value is always −2.\n**`x = -2`**' },
-  { t:2, g:'hzm4', q:'What is the slope of this line?', txt:true, c:['`0`','undefined','`-4`','`4`'],
-    hint:'Pick two points on the line. How much does it rise when you move to the right?',
-    why:'A horizontal line goes straight across, so rise = 0.\n`m = {0}/{run}`\n**`m = 0`**' },
-  { t:2, g:'v5', q:'What is the slope of this line?', txt:true, c:['undefined','`0`','`5`','`1/5`'],
-    hint:'Pick two points on the line. How far do you move to the right (the run)? What happens when you divide by that?',
-    why:'A vertical line goes straight up and down, so run = 0.\n`m = {rise}/{0}`\nYou can\'t divide by 0.\n**undefined**' },
 
+  { t:2, g:'hzm4', q:'What is the equation of the line?', c:['y = -4','x = -4','y = 4','x = 4'], hl:[{pts:[[-3,-4],[0,-4],[3,-4]]}],
+    hint:'Pick any two points on the line. Which coordinate stays the same every time, `x` or `y`?',
+    why:'Points on the line: (−3, −4), (0, −4), (3, −4)\nThe y-value is always −4.\n**`y = -4`**' },
+  { t:2, g:'v5', q:'What is the equation of the line?', c:['x = 5','y = 5','x = -5','y = -5'], hl:[{pts:[[5,-3],[5,0],[5,3]]}],
+    hint:'Pick any two points on the line. Which coordinate stays the same every time, `x` or `y`?',
+    why:'Points on the line: (5, −3), (5, 0), (5, 3)\nThe x-value is always 5.\n**`x = 5`**' },
   // ---- slope from two points
   { t:3, q:'Find the slope of the line that contains the points (2, 3) and (−2, 6).', c:['-3/4','3/4','-4/3','4/3'], hint:HS,
     why:'`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {6 - 3}/{-2 - 2}`\n`m = {3}/{-4}`\n**`m = -3/4`**' },
@@ -549,12 +542,6 @@ const QB = [
     why:'`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {2 - (-2)}/{5 - (-5)}`\n`m = {4}/{10}`\n**`m = 2/5`**' },
   { t:3, q:'Find the slope of the line that contains the points (0, −6) and (3, 0).', c:['2','-2','1/2','6'], hint:HS,
     why:'`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {0 - (-6)}/{3 - 0}`\n`m = {6}/{3}`\n**`m = 2`**' },
-  { t:3, q:'What is the slope of the line through (3, 7) and (−1, 7)?', txt:true, c:['`0`','undefined','`7`','`-4`'],
-    hint:HS + ' Look closely at the two y-values.',
-    why:'`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {7 - 7}/{-1 - 3}`\n`m = {0}/{-4}`\n#Both y-values are 7, so the line is horizontal.\n**`m = 0`**' },
-  { t:3, q:'What is the slope of the line through (2, −4) and (2, 5)?', txt:true, c:['undefined','`0`','`9`','`1/9`'],
-    hint:HS + ' Look closely at the two x-values.',
-    why:'`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {5 - (-4)}/{2 - 2}`\n`m = {9}/{0}`\n#You can\'t divide by 0. The line is vertical.\n**undefined**' },
 
   // ---- slope with mixed numbers (test question 10)
   { t:4, q:'Find the slope given the two ordered pairs `(1, 2 1/2)` and `(3, 5 1/2)`.', c:['3/2','2/3','3','-3/2'],
@@ -593,9 +580,6 @@ const QB = [
   { t:6, tbl:[[-2,3],[-1,-1],[0,-5],[3,-17]], q:'Which equation is modeled by the data in the table?', c:['y = -4x - 5','y = 4x - 5','y = -5x - 4','y = -4x + 5'],
     hint:'The y-intercept is the y-value when `x = 0`. Then check the slope with two rows that are next to each other.',
     why:'When `x = 0`, `y = -5`, so `b = -5`.\n`m = {-5 - (-1)}/{0 - (-1)}`\n`m = {-4}/{1} = -4`\n#Check `x = 3`: `-4(3) - 5 = -17` ✓\n**`y = -4x - 5`**' },
-  { t:6, tbl:[[1,2],[3,8],[5,14],[7,20]], q:'What is the rate of change (slope) shown in the table?', c:['3','6','2','1/3'],
-    hint:'Rate of change = change in `y` ÷ change in `x`. Notice the x-values go up by 2 each time, not 1.',
-    why:'`m = {8 - 2}/{3 - 1}`\n`m = 6/2`\n**`m = 3`**' },
 
   // ---- equation from two points where one is the y-intercept (test question 5)
   { t:7, q:'A line contains the points (6, 1) and (0, −3). What is the equation of the line?', c:['y = 2/3x - 3','y = 3/2x - 3','y = 2/3x + 1','y = -2/3x - 3'],
@@ -685,12 +669,6 @@ const QB = [
   { t:15, plot:{ m:-1, b:1 }, q:'Graph `y = -x + 1`.', c:['a','b','c','d'], hint:HP,
     why:'`y = -x + 1`\n`b = 1`, so plot (0, 1) on the y-axis.\n`m = -1 = {-1}/{1}`\n#From (0, 1), go down 1 and right 1.\n**Plot (0, 1) and (1, 0), then draw the line.**' },
   // ---- line basics
-  { t:14, q:'Which point is on the line `y = -2x + 4`?', c:['(3, -2)','(2, 2)','(-1, 2)','(0, -2)'],
-    hint:'Plug the x-value of each point into the equation. Does it give you the point\'s y-value?',
-    why:'`y = -2x + 4`\n#Plug in `x = 3`.\n`y = -2(3) + 4`\n`y = -6 + 4`\n`y = -2` ✓\n**`(3, -2)`**' },
-  { t:14, q:'What is the y-intercept of the line `y = 3/4x - 6`?', c:['-6','3/4','6','8'],
-    hint:'In `y = mx + b`, the y-intercept is `b`, the number that is not attached to `x`. Keep its sign.',
-    why:'`y = mx + b`\n`y = 3/4x - 6`\n`m = 3/4` and `b = -6`\n**`-6`**' }
 ];
 
 /* ---------------- state ---------------- */
@@ -1280,6 +1258,7 @@ function step2(dt){ const save = T.done; T.done = true; step(dt); T.done = save;
 
 /* ---------------- dodge round ---------------- */
 const DODGE_TIME = 15;
+const DODGE_SPEED = 1.3; // incoming snowballs fly this much faster than the original dodge round
 document.addEventListener('keyup', e => { if (T && T.mode === 'dodge' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) T.kdir = 0; });
 function startDodge(who){
   const p = S.players[who];
@@ -1317,17 +1296,17 @@ function stepDodge(dt){
     T.spawn = 1.05 - 0.55 * prog;
     const kind = Math.random();
     if (kind < .45) { // lobbed in from the right
-      const sx = WW + 20, sy = rnd(220, 380), tx = T.kidX + rnd(-70, 70), ty = GROUND - 60, ft = rnd(1.0, 1.5) - .3 * prog;
+      const sx = WW + 20, sy = rnd(220, 380), tx = T.kidX + rnd(-70, 70), ty = GROUND - 60, ft = (rnd(1.0, 1.5) - .3 * prog) / DODGE_SPEED;
       T.sb.push({ x:sx, y:sy, vx:(tx - sx) / ft, vy:(ty - sy - .5 * GRAV * ft * ft) / ft, r:11 });
     } else if (kind < .7) { // lobbed in from the left
-      const sx = -20, sy = rnd(220, 380), tx = T.kidX + rnd(-70, 70), ty = GROUND - 60, ft = rnd(1.0, 1.5) - .3 * prog;
+      const sx = -20, sy = rnd(220, 380), tx = T.kidX + rnd(-70, 70), ty = GROUND - 60, ft = (rnd(1.0, 1.5) - .3 * prog) / DODGE_SPEED;
       T.sb.push({ x:sx, y:sy, vx:(tx - sx) / ft, vy:(ty - sy - .5 * GRAV * ft * ft) / ft, r:11 });
     } else { // dropping from the sky
-      T.sb.push({ x:Math.max(30, Math.min(WW - 30, T.kidX + rnd(-160, 160))), y:-20, vx:0, vy:rnd(60, 140), r:12, warn:true });
+      T.sb.push({ x:Math.max(30, Math.min(WW - 30, T.kidX + rnd(-160, 160))), y:-20, vx:0, vy:rnd(60, 140) * DODGE_SPEED, r:12, warn:true });
     }
   }
   for (const b of T.sb) {
-    b.vy += GRAV * (b.warn ? .55 : 1) * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+    b.vy += GRAV * (b.warn ? .55 * DODGE_SPEED * DODGE_SPEED : 1) * dt; b.x += b.vx * dt; b.y += b.vy * dt;
     const hx = T.kidX, hit = Math.hypot(b.x - hx, b.y - (GROUND - 62)) < 24 + b.r || Math.hypot(b.x - (hx + 2), b.y - (GROUND - 112)) < 18 + b.r;
     if (hit && T.hurt <= 0) {
       b.gone = true; T.lives--; T.hurt = 1; T.shake = 9; splat(b.x, b.y, '#fff'); sfx('wrong');
