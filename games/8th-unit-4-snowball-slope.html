@@ -499,17 +499,8 @@ const QB = [
   { t:0, g:'g2', q:'Which equation represents the line shown?', c:['y = -2x + 3','y = 2x + 3','y = -1/2x + 3','y = 3x - 2'], hl:[{tri:[[0,3],[3,-3]]}],
     hint:'Start with the y-intercept. Then count rise over run between the two points. The line goes down from left to right, so think about the sign.',
     why:'The line crosses the y-axis at (0, 3), so `b = 3`.\nFrom (0, 3) to (3, −3): down 6, right 3.\n`m = {-6}/{3} = -2`\n**`y = -2x + 3`**' },
-  { t:0, g:'g3', q:'Which equation represents the line shown?', c:['y = 1/2x + 2','y = 2x + 2','y = -1/2x + 2','y = 1/2x - 4'], hl:[{tri:[[-4,0],[0,2]]}],
-    hint:'Which labeled point is on the y-axis? That gives you `b`. Then find rise over run between the two points.',
-    why:'(0, 2) is on the y-axis, so `b = 2`.\nFrom (−4, 0) to (0, 2): up 2, right 4.\n`m = 2/4 = 1/2`\n**`y = 1/2x + 2`**' },
-  { t:0, g:'g4', q:'Which equation represents the line shown?', c:['y = 5/2x - 1','y = 2/5x - 1','y = -5/2x - 1','y = 5/2x + 2'], hl:[{tri:[[0,-1],[2,4]]}],
-    hint:'Slope is rise over run: how far up, then how far right. Be careful not to flip it upside down.',
-    why:'The line crosses the y-axis at (0, −1), so `b = -1`.\nFrom (0, −1) to (2, 4): up 5, right 2.\n`m = 5/2`\n**`y = 5/2x - 1`**' },
 
   // ---- read the graph off the grid
-  { t:1, g:'g5', q:'Write the equation that represents the line shown.', c:['y = 3x + 2','y = 1/3x + 2','y = 2x + 3','y = -3x + 2'], hl:[{tri:[[0,2],[1,5]]}],
-    hint:'Find where the line crosses the y-axis. Then from that point, find the next spot where the line hits a grid corner and count the rise and run.',
-    why:'The line crosses the y-axis at 2, so `b = 2`.\nFrom (0, 2) to (1, 5): up 3, right 1.\n`m = 3/1 = 3`\n**`y = 3x + 2`**' },
   { t:1, g:'g6', q:'Write the equation that represents the line shown.', c:['y = -1/3x + 1','y = -3x + 1','y = 1/3x + 1','y = -1/3x + 3'], hl:[{tri:[[0,1],[3,0]]}],
     hint:'Find the y-intercept first. This line is not steep, so you may need to go right more than 1 box to land on a grid corner.',
     why:'The line crosses the y-axis at 1, so `b = 1`.\nFrom (0, 1) to (3, 0): down 1, right 3.\n`m = -1/3`\n**`y = -1/3x + 1`**' },
@@ -521,27 +512,15 @@ const QB = [
   { t:2, g:'hz3', q:'What is the equation of the line?', c:['y = 3','x = 3','y = -3','x = -3'], hl:[{pts:[[0,3],[-3,3],[3,3]]}],
     hint:'Pick any two points on the line. Which coordinate stays the same every time, `x` or `y`?',
     why:'Points on the line: (−3, 3), (0, 3), (3, 3)\nThe y-value is always 3.\n**`y = 3`**' },
-  { t:2, g:'vm2', q:'What is the equation of the line?', c:['x = -2','y = -2','x = 2','y = 2'], hl:[{pts:[[-2,-3],[-2,0],[-2,3]]}],
-    hint:'Pick any two points on the line. Which coordinate stays the same every time, `x` or `y`?',
-    why:'Points on the line: (−2, −3), (−2, 0), (−2, 3)\nThe x-value is always −2.\n**`x = -2`**' },
 
   { t:2, g:'hzm4', q:'What is the equation of the line?', c:['y = -4','x = -4','y = 4','x = 4'], hl:[{pts:[[-3,-4],[0,-4],[3,-4]]}],
     hint:'Pick any two points on the line. Which coordinate stays the same every time, `x` or `y`?',
     why:'Points on the line: (−3, −4), (0, −4), (3, −4)\nThe y-value is always −4.\n**`y = -4`**' },
-  { t:2, g:'v5', q:'What is the equation of the line?', c:['x = 5','y = 5','x = -5','y = -5'], hl:[{pts:[[5,-3],[5,0],[5,3]]}],
-    hint:'Pick any two points on the line. Which coordinate stays the same every time, `x` or `y`?',
-    why:'Points on the line: (5, −3), (5, 0), (5, 3)\nThe x-value is always 5.\n**`x = 5`**' },
   // ---- slope from two points
   { t:3, q:'Find the slope of the line that contains the points (2, 3) and (−2, 6).', c:['-3/4','3/4','-4/3','4/3'], hint:HS,
     why:'`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {6 - 3}/{-2 - 2}`\n`m = {3}/{-4}`\n**`m = -3/4`**' },
   { t:3, q:'Find the slope of the line that contains the points (−3, 1) and (1, 9).', c:['2','1/2','-2','5/2'], hint:HS,
     why:'`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {9 - 1}/{1 - (-3)}`\n`m = {8}/{4}`\n**`m = 2`**' },
-  { t:3, q:'Find the slope of the line that contains the points (4, −2) and (6, −8).', c:['-3','3','-1/3','-5'], hint:HS,
-    why:'`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {-8 - (-2)}/{6 - 4}`\n`m = {-6}/{2}`\n**`m = -3`**' },
-  { t:3, q:'Find the slope of the line that contains the points (−5, −2) and (5, 2).', c:['2/5','5/2','-2/5','0'], hint:HS,
-    why:'`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {2 - (-2)}/{5 - (-5)}`\n`m = {4}/{10}`\n**`m = 2/5`**' },
-  { t:3, q:'Find the slope of the line that contains the points (0, −6) and (3, 0).', c:['2','-2','1/2','6'], hint:HS,
-    why:'`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {0 - (-6)}/{3 - 0}`\n`m = {6}/{3}`\n**`m = 2`**' },
 
   // ---- slope with mixed numbers (test question 10)
   { t:4, q:'Find the slope given the two ordered pairs `(1, 2 1/2)` and `(3, 5 1/2)`.', c:['3/2','2/3','3','-3/2'],
@@ -550,9 +529,6 @@ const QB = [
   { t:4, q:'Find the slope given the two ordered pairs `(2, 3 1/4)` and `(4, 4 3/4)`.', c:['3/4','3/2','4/3','-3/4'],
     hint:'Rise: subtract the mixed numbers (think in quarters). Run: subtract the x-values. Then divide rise by run.',
     why:'`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {4 3/4 - 3 1/4}/{4 - 2}`\n`m = {1 2/4}/{2}`\n`m = 3/2 ÷ 2`\n`m = 3/2 · 1/2`\n**`m = 3/4`**' },
-  { t:4, q:'Find the slope given the two ordered pairs `(0, 1/2)` and `(2, -1 1/2)`.', c:['-1','1','-2','-1/2'],
-    hint:'Rise: `-1 1/2 - 1/2`. Going from a positive number down past 0 makes the rise negative.',
-    why:'`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {-1 1/2 - 1/2}/{2 - 0}`\n`m = {-2}/{2}`\n**`m = -1`**' },
 
   // ---- linear or not (test question 3)
   { t:5, q:'Which equation is **not** a linear equation?', c:['y = 2/x - 4','-3x + y = 5','2x - y = 7','y = -x + 1'],
@@ -561,12 +537,6 @@ const QB = [
   { t:5, q:'Which equation is **not** a linear equation?', c:['y = 3/x + 1','5x + y = 2','x - 2y = 6','y = 4x - 3'],
     hint:'In a linear equation, `x` is never in the bottom (denominator) of a fraction. Look for the choice with `x` under the fraction bar.',
     why:'`y = 3/x + 1`\n#The `x` is in the denominator (the bottom of the fraction).\nThat makes a curve, not a line.\n**`y = 3/x + 1`**' },
-  { t:5, q:'Which equation is **not** a linear equation?', c:['y = 1/x - 5','-2x + y = 9','4x - y = 1','y = -3x + 2'],
-    hint:'In a linear equation, `x` is never in the bottom (denominator) of a fraction. Look for the choice with `x` under the fraction bar.',
-    why:'`y = 1/x - 5`\n#The `x` is in the denominator (the bottom of the fraction).\nThat makes a curve, not a line.\n**`y = 1/x - 5`**' },
-  { t:5, q:'Which equation is **not** a linear equation?', c:['y = 6/x + 2','x + 3y = 12','-x + y = 4','y = 1/2x + 6'],
-    hint:'In a linear equation, `x` is never in the bottom (denominator) of a fraction. Look for the choice with `x` under the fraction bar.',
-    why:'`y = 6/x + 2`\n#The `x` is in the denominator (the bottom of the fraction).\nThat makes a curve, not a line.\n#`y = 1/2x + 6` is linear. There the `x` is next to the fraction, not under it.\n**`y = 6/x + 2`**' },
   // ---- equation from a table (test question 4)
   { t:6, tbl:[[-4,-11],[-1,-2],[0,1],[3,10]], q:'Which equation is modeled by the data in the table?', c:['y = 3x + 1','y = -3x + 1','y = x + 3','y = 1/3x + 1'],
     hint:'Find the row where `x = 0`. That y-value is `b`. Then use any two rows to find the slope, or test each choice with a row.',
@@ -574,12 +544,6 @@ const QB = [
   { t:6, tbl:[[-3,10],[0,4],[2,0],[5,-6]], q:'Which equation is modeled by the data in the table?', c:['y = -2x + 4','y = 2x + 4','y = 4x - 2','y = -1/2x + 4'],
     hint:'The y-value next to `x = 0` is the y-intercept. As `x` goes up, does `y` go up or down?',
     why:'When `x = 0`, `y = 4`, so `b = 4`.\n`m = {0 - 4}/{2 - 0}`\n`m = {-4}/{2} = -2`\n**`y = -2x + 4`**' },
-  { t:6, tbl:[[-4,-5],[0,-3],[2,-2],[6,0]], q:'Which equation is modeled by the data in the table?', c:['y = 1/2x - 3','y = 2x - 3','y = 1/2x + 3','y = -3x + 1/2'],
-    hint:'Find `b` from the row where `x = 0`. Then find the change in `y` divided by the change in `x`.',
-    why:'When `x = 0`, `y = -3`, so `b = -3`.\n`m = {-2 - (-3)}/{2 - 0}`\n`m = 1/2`\n#Check `x = 6`: `1/2(6) - 3 = 0` ✓\n**`y = 1/2x - 3`**' },
-  { t:6, tbl:[[-2,3],[-1,-1],[0,-5],[3,-17]], q:'Which equation is modeled by the data in the table?', c:['y = -4x - 5','y = 4x - 5','y = -5x - 4','y = -4x + 5'],
-    hint:'The y-intercept is the y-value when `x = 0`. Then check the slope with two rows that are next to each other.',
-    why:'When `x = 0`, `y = -5`, so `b = -5`.\n`m = {-5 - (-1)}/{0 - (-1)}`\n`m = {-4}/{1} = -4`\n#Check `x = 3`: `-4(3) - 5 = -17` ✓\n**`y = -4x - 5`**' },
 
   // ---- equation from two points where one is the y-intercept (test question 5)
   { t:7, q:'A line contains the points (6, 1) and (0, −3). What is the equation of the line?', c:['y = 2/3x - 3','y = 3/2x - 3','y = 2/3x + 1','y = -2/3x - 3'],
@@ -588,9 +552,6 @@ const QB = [
   { t:7, q:'A line contains the points (0, 5) and (2, −1). What is the equation of the line?', c:['y = -3x + 5','y = 3x + 5','y = -1/3x + 5','y = -3x - 1'],
     hint:'Which point is on the y-axis? That is `b`. Then use the slope formula.',
     why:'(0, 5) is on the y-axis, so `b = 5`.\n`m = {-1 - 5}/{2 - 0}`\n`m = {-6}/{2} = -3`\n**`y = -3x + 5`**' },
-  { t:7, q:'A line contains the points (0, 1) and (5, −3). What is the equation of the line?', c:['y = -4/5x + 1','y = -5/4x + 1','y = 4/5x + 1','y = -4/5x - 3'],
-    hint:'(0, 1) is on the y-axis. For the slope, put the change in `y` on top and the change in `x` on the bottom.',
-    why:'(0, 1) is on the y-axis, so `b = 1`.\n`m = {-3 - 1}/{5 - 0}`\n`m = -4/5`\n**`y = -4/5x + 1`**' },
 
   // ---- equation from two points (test question 15)
   { t:8, q:'What is the equation, in slope-intercept form, of the line through (−2, 1) and (2, 9)?', c:['y = 2x + 5','y = 2x + 1','y = 1/2x + 5','y = 4x + 9'],
@@ -599,9 +560,6 @@ const QB = [
   { t:8, q:'What is the equation, in slope-intercept form, of the line through (1, 4) and (3, −2)?', c:['y = -3x + 7','y = 3x + 1','y = -3x + 4','y = -1/3x + 7'],
     hint:'Step 1: find the slope. Step 2: ' + HB,
     why:'`m = {-2 - 4}/{3 - 1}`\n`m = {-6}/{2} = -3`\n#Plug `m = -3` and (1, 4) into `y = mx + b`.\n`4 = -3(1) + b`\n`4 = -3 + b`\n`b = 7`\n**`y = -3x + 7`**' },
-  { t:8, q:'What is the equation, in slope-intercept form, of the line through (−4, −1) and (4, 5)?', c:['y = 3/4x + 2','y = 4/3x + 2','y = 3/4x + 5','y = 3/4x - 1'],
-    hint:'Step 1: find the slope (simplify the fraction). Step 2: ' + HB,
-    why:'`m = {5 - (-1)}/{4 - (-4)}`\n`m = 6/8 = 3/4`\n#Plug `m = 3/4` and (4, 5) into `y = mx + b`.\n`5 = 3/4(4) + b`\n`5 = 3 + b`\n`b = 2`\n**`y = 3/4x + 2`**' },
 
   // ---- through a point with a given y-intercept (test question 6)
   { t:9, q:'What is the equation of a line that passes through the point (3, 10) and has a y-intercept of −2?', c:['y = 4x - 2','y = 10/3x - 2','y = 8/3x - 2','y = 12x - 2'],
@@ -610,39 +568,22 @@ const QB = [
   { t:9, q:'What is the equation of a line that passes through the point (6, 1) and has a y-intercept of 4?', c:['y = -1/2x + 4','y = 1/2x + 4','y = -2x + 4','y = 5/6x + 4'],
     hint:'Write the y-intercept as a point: (0, 4). Find the slope between (0, 4) and (6, 1).',
     why:'A y-intercept of 4 is the point (0, 4), so `b = 4`.\n`m = {1 - 4}/{6 - 0}`\n`m = {-3}/{6} = -1/2`\n**`y = -1/2x + 4`**' },
-  { t:9, q:'What is the equation of a line that passes through the point (−2, 7) and has a y-intercept of 1?', c:['y = -3x + 1','y = 3x + 1','y = -7/2x + 1','y = -4x + 1'],
-    hint:'Write the y-intercept as a point: (0, 1). Find the slope between (0, 1) and (−2, 7).',
-    why:'A y-intercept of 1 is the point (0, 1), so `b = 1`.\n`m = {7 - 1}/{-2 - 0}`\n`m = {6}/{-2} = -3`\n**`y = -3x + 1`**' },
 
   // ---- slope and a point (test question 13)
   { t:10, q:'Write an equation of a line that has a slope of `2/3` and passes through the point (6, 5).', c:['y = 2/3x + 1','y = 2/3x + 5','y = 2/3x - 1','y = 2/3x + 9'], hint:HB,
     why:'`y = mx + b`\n`5 = 2/3(6) + b`\n`5 = 4 + b`\n`b = 1`\n**`y = 2/3x + 1`**' },
-  { t:10, q:'Write an equation of a line that has a slope of −2 and passes through the point (3, 1).', c:['y = -2x + 7','y = -2x - 5','y = -2x + 1','y = -2x + 5'], hint:HB,
-    why:'`y = mx + b`\n`1 = -2(3) + b`\n`1 = -6 + b`\n`b = 7`\n**`y = -2x + 7`**' },
   { t:10, q:'Write an equation of a line that has a slope of `1/2` and passes through the point (4, −3).', c:['y = 1/2x - 5','y = 1/2x - 1','y = 1/2x - 3','y = 1/2x + 5'], hint:HB,
     why:'`y = mx + b`\n`-3 = 1/2(4) + b`\n`-3 = 2 + b`\n`b = -5`\n**`y = 1/2x - 5`**' },
-  { t:10, q:'Write an equation of a line that has a slope of `-3/5` and passes through the point (10, 2).', c:['y = -3/5x + 8','y = -3/5x - 4','y = -3/5x + 2','y = -3/5x + 12'], hint:HB,
-    why:'`y = mx + b`\n`2 = -3/5(10) + b`\n`2 = -6 + b`\n`b = 8`\n**`y = -3/5x + 8`**' },
 
   // ---- standard form to slope-intercept form (test question 9)
   { t:11, q:'Write `-6x + 3y = 12` in slope-intercept form.', c:['y = 2x + 4','y = -2x + 4','y = 6x + 12','y = 2x + 12'], hint:HSF,
     why:'`-6x + 3y = 12`\n#Add `6x` to both sides.\n`3y = 6x + 12`\n#Divide every term by 3.\n**`y = 2x + 4`**' },
-  { t:11, q:'Write `4x + 2y = 10` in slope-intercept form.', c:['y = -2x + 5','y = 2x + 5','y = -4x + 10','y = -2x + 10'], hint:HSF,
-    why:'`4x + 2y = 10`\n#Subtract `4x` from both sides.\n`2y = -4x + 10`\n#Divide every term by 2.\n**`y = -2x + 5`**' },
   { t:11, q:'Write `-3x + 6y = 18` in slope-intercept form.', c:['y = 1/2x + 3','y = 2x + 3','y = -1/2x + 3','y = 3x + 18'], hint:HSF,
     why:'`-3x + 6y = 18`\n#Add `3x` to both sides.\n`6y = 3x + 18`\n#Divide every term by 6.\n`y = 3/6x + 3`\n**`y = 1/2x + 3`**' },
-  { t:11, q:'Write `2x - 5y = 10` in slope-intercept form.', c:['y = 2/5x - 2','y = -2/5x + 2','y = 2/5x + 2','y = -2/5x - 2'], hint:HSF + ' Dividing by a negative flips every sign.',
-    why:'`2x - 5y = 10`\n#Subtract `2x` from both sides.\n`-5y = -2x + 10`\n#Divide every term by −5.\n**`y = 2/5x - 2`**' },
-  { t:11, q:'Write `5x - y = 3` in slope-intercept form.', c:['y = 5x - 3','y = -5x + 3','y = 5x + 3','y = -5x - 3'], hint:HSF + ' Here the number in front of `y` is −1.',
-    why:'`5x - y = 3`\n#Subtract `5x` from both sides.\n`-y = -5x + 3`\n#Divide every term by −1.\n**`y = 5x - 3`**' },
 
   // ---- equations with fractions (test question 11)
   { t:12, q:'Solve for `x`: `1/8x + 1/4 = 3/4`', c:['4','8','1/16','2'], hint:HF,
     why:'`1/8x + 1/4 = 3/4`\n#Subtract `1/4` from both sides.\n`1/8x = 2/4`\n`1/8x = 1/2`\n#Multiply both sides by 8.\n`x = 8/2`\n**`x = 4`**' },
-  { t:12, q:'Solve for `x`: `1/3x - 1/6 = 1/2`', c:['2','2/9','1','6'], hint:HF + ' You may need a common denominator of 6.',
-    why:'`1/3x - 1/6 = 1/2`\n#Add `1/6` to both sides. (`1/2 = 3/6`)\n`1/3x = 4/6`\n`1/3x = 2/3`\n#Multiply both sides by 3.\n**`x = 2`**' },
-  { t:12, q:'Solve for `x`: `2/5x + 1 = 3`', c:['5','4/5','10','2'], hint:HF,
-    why:'`2/5x + 1 = 3`\n#Subtract 1 from both sides.\n`2/5x = 2`\n#Multiply both sides by `5/2`.\n`x = 2 · 5/2`\n**`x = 5`**' },
   { t:12, q:'Solve for `x`: `1/4x + 1/2 = 5/4`', c:['3','3/16','7','1'], hint:HF + ' Change `1/2` to fourths first.',
     why:'`1/4x + 1/2 = 5/4`\n#Subtract `1/2` (which is `2/4`) from both sides.\n`1/4x = 3/4`\n#Multiply both sides by 4.\n**`x = 3`**' },
 
@@ -660,14 +601,6 @@ const QB = [
     why:'`y = -3x + 2`\n`b = 2`, so plot (0, 2) on the y-axis.\n`m = -3 = {-3}/{1}`\n#From (0, 2), go down 3 and right 1.\n**Plot (0, 2) and (1, -1), then draw the line.**' },
   { t:15, plot:{ m:2/3, b:-1 }, q:'Graph `y = 2/3x - 1`.', c:['a','b','c','d'], hint:HP,
     why:'`y = 2/3x - 1`\n`b = -1`, so plot (0, -1) on the y-axis.\n`m = 2/3 = {2}/{3}`\n#From (0, -1), go up 2 and right 3.\n**Plot (0, -1) and (3, 1), then draw the line.**' },
-  { t:15, plot:{ m:1/2, b:-3 }, q:'Graph `y = 1/2x - 3`.', c:['a','b','c','d'], hint:HP,
-    why:'`y = 1/2x - 3`\n`b = -3`, so plot (0, -3) on the y-axis.\n`m = 1/2 = {1}/{2}`\n#From (0, -3), go up 1 and right 2.\n**Plot (0, -3) and (2, -2), then draw the line.**' },
-  { t:15, plot:{ m:-3/4, b:3 }, q:'Graph `y = -3/4x + 3`.', c:['a','b','c','d'], hint:HP,
-    why:'`y = -3/4x + 3`\n`b = 3`, so plot (0, 3) on the y-axis.\n`m = -3/4 = {-3}/{4}`\n#From (0, 3), go down 3 and right 4.\n**Plot (0, 3) and (4, 0), then draw the line.**' },
-  { t:15, plot:{ m:4, b:-5 }, q:'Graph `y = 4x - 5`.', c:['a','b','c','d'], hint:HP,
-    why:'`y = 4x - 5`\n`b = -5`, so plot (0, -5) on the y-axis.\n`m = 4 = {4}/{1}`\n#From (0, -5), go up 4 and right 1.\n**Plot (0, -5) and (1, -1), then draw the line.**' },
-  { t:15, plot:{ m:-1, b:1 }, q:'Graph `y = -x + 1`.', c:['a','b','c','d'], hint:HP,
-    why:'`y = -x + 1`\n`b = 1`, so plot (0, 1) on the y-axis.\n`m = -1 = {-1}/{1}`\n#From (0, 1), go down 1 and right 1.\n**Plot (0, 1) and (1, 0), then draw the line.**' },
   // ---- line basics
 ];
 
