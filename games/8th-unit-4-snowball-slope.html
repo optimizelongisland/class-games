@@ -195,8 +195,9 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
         <ol>
           <li>Pick the right answer for each slope or line question. No typing, just tap a choice.</li>
           <li>Stuck? Tap <b>💡 Hint</b> for a tip on how to solve it. Hints are free!</li>
-          <li>Get it right and you earn <b>100 points</b> plus <b>5 snowballs</b> to throw. You always get 5.</li>
-          <li>Get 3 right in a row and your 5th snowball is a giant <b>⭐ super snowball</b> that splats everything near it for double points.</li>
+          <li id="soloRule">Get it right on the 1st try for <b>100 points + 10 snowballs</b>. Miss it and you get the hint and a 2nd try for <b>5 snowballs</b>. Miss twice and there's no snowball game, and you get another question like it.</li>
+          <li id="duoRule" hidden>Get it right and you earn <b>100 points</b> plus <b>5 snowballs</b> to throw.</li>
+          <li>Get 3 right in a row on the 1st try and your last snowball is a giant <b>⭐ super snowball</b> that splats everything near it for double points.</li>
           <li>To throw, just click (or tap) where you want the snowball to go. Moving targets take a moment to reach, so aim a little ahead of them. Don't feel like throwing? Hit <b>Skip</b> to go straight to the next question.</li>
           <li>Every 3 right answers earns a bonus <b>dodge round</b>: move left and right to dodge snowballs for 15 seconds.</li>
           <li id="stealRule" hidden>Miss one and the other player gets a chance to <b>steal</b> it for 5 snowballs.</li>
@@ -464,204 +465,205 @@ const GR = {
 
 /* ---------------- question bank (new questions in the style of the Unit 4 test) ----------------
    c[0] is the right answer; choices get shuffled. hint = how to start (shown only if asked).
-   why = the worked answer shown after answering. hl = what lights up on the graph. tbl = an x/y table. */
+   t = question type (a similar question of the same type comes next after a double miss in solo mode).
+   why = the worked answer shown after a wrong answer. hl = what lights up on the graph. tbl = an x/y table. */
 const HS = 'Use the slope formula `m = (y₂ − y₁) / (x₂ − x₁)`. Subtract the y-values on top and the x-values on the bottom, in the same order.';
 const HB = 'Plug the slope and the point into `y = mx + b`, then solve for `b`.';
 const HSF = 'Get `y` by itself. Move the `x` term to the other side first, then divide every term by the number in front of `y`.';
 const HF = 'Undo the adding or subtracting first. Then undo the fraction in front of `x` by multiplying both sides by its flip (reciprocal).';
 const QB = [
   // ---- which equation is the graph? (labeled points)
-  { g:'g1', q:'Which equation represents the line shown?', c:['y = 2/3x - 4','y = 3/2x - 4','y = -2/3x - 4','y = 2/3x + 6'], hl:[{tri:[[0,-4],[6,0]]}],
+  { t:0, g:'g1', q:'Which equation represents the line shown?', c:['y = 2/3x - 4','y = 3/2x - 4','y = -2/3x - 4','y = 2/3x + 6'], hl:[{tri:[[0,-4],[6,0]]}],
     hint:'The y-intercept `b` is where the line crosses the y-axis. For the slope, count rise over run from (0, −4) to (6, 0). Does the line go up or down from left to right?',
     why:'It crosses the y-axis at (0, −4), so `b = -4`. From (0, −4) to (6, 0) you go up 4 and right 6, so `m = 4/6 = 2/3`. **`y = 2/3x - 4`**' },
-  { g:'g2', q:'Which equation represents the line shown?', c:['y = -2x + 3','y = 2x + 3','y = -1/2x + 3','y = 3x - 2'], hl:[{tri:[[0,3],[3,-3]]}],
+  { t:0, g:'g2', q:'Which equation represents the line shown?', c:['y = -2x + 3','y = 2x + 3','y = -1/2x + 3','y = 3x - 2'], hl:[{tri:[[0,3],[3,-3]]}],
     hint:'Start with the y-intercept. Then count rise over run between the two points. The line goes down from left to right, so think about the sign.',
     why:'The y-intercept is (0, 3), so `b = 3`. From (0, 3) to (3, −3) you go down 6 and right 3, so `m = -6/3 = -2`. **`y = -2x + 3`**' },
-  { g:'g3', q:'Which equation represents the line shown?', c:['y = 1/2x + 2','y = 2x + 2','y = -1/2x + 2','y = 1/2x - 4'], hl:[{tri:[[-4,0],[0,2]]}],
+  { t:0, g:'g3', q:'Which equation represents the line shown?', c:['y = 1/2x + 2','y = 2x + 2','y = -1/2x + 2','y = 1/2x - 4'], hl:[{tri:[[-4,0],[0,2]]}],
     hint:'Which labeled point is on the y-axis? That gives you `b`. Then find rise over run between the two points.',
     why:'(0, 2) is on the y-axis, so `b = 2`. From (−4, 0) to (0, 2) you go up 2 and right 4, so `m = 2/4 = 1/2`. **`y = 1/2x + 2`**' },
-  { g:'g4', q:'Which equation represents the line shown?', c:['y = 5/2x - 1','y = 2/5x - 1','y = -5/2x - 1','y = 5/2x + 2'], hl:[{tri:[[0,-1],[2,4]]}],
+  { t:0, g:'g4', q:'Which equation represents the line shown?', c:['y = 5/2x - 1','y = 2/5x - 1','y = -5/2x - 1','y = 5/2x + 2'], hl:[{tri:[[0,-1],[2,4]]}],
     hint:'Slope is rise over run: how far up, then how far right. Be careful not to flip it upside down.',
     why:'`b = -1` because the line crosses the y-axis at (0, −1). From (0, −1) to (2, 4) you go up 5 and right 2, so `m = 5/2`. **`y = 5/2x - 1`**' },
 
   // ---- read the graph off the grid
-  { g:'g5', q:'Write the equation of the line shown.', c:['y = 3x + 2','y = 1/3x + 2','y = 2x + 3','y = -3x + 2'], hl:[{tri:[[0,2],[1,5]]}],
+  { t:1, g:'g5', q:'Write the equation of the line shown.', c:['y = 3x + 2','y = 1/3x + 2','y = 2x + 3','y = -3x + 2'], hl:[{tri:[[0,2],[1,5]]}],
     hint:'Find where the line crosses the y-axis. Then from that point, find the next spot where the line hits a grid corner and count the rise and run.',
     why:'It crosses the y-axis at 2, so `b = 2`. From (0, 2) to (1, 5) is up 3, right 1, so `m = 3`. **`y = 3x + 2`**' },
-  { g:'g6', q:'Write the equation of the line shown.', c:['y = -1/3x + 1','y = -3x + 1','y = 1/3x + 1','y = -1/3x + 3'], hl:[{tri:[[0,1],[3,0]]}],
+  { t:1, g:'g6', q:'Write the equation of the line shown.', c:['y = -1/3x + 1','y = -3x + 1','y = 1/3x + 1','y = -1/3x + 3'], hl:[{tri:[[0,1],[3,0]]}],
     hint:'Find the y-intercept first. This line is not steep, so you may need to go right more than 1 box to land on a grid corner.',
     why:'`b = 1`. From (0, 1) to (3, 0) is down 1, right 3, so `m = -1/3`. **`y = -1/3x + 1`**' },
-  { g:'g7', q:'Write the equation of the line shown.', c:['y = -x - 2','y = x - 2','y = -x + 2','y = -2x - 1'], hl:[{tri:[[0,-2],[2,-4]]}],
+  { t:1, g:'g7', q:'Write the equation of the line shown.', c:['y = -x - 2','y = x - 2','y = -x + 2','y = -2x - 1'], hl:[{tri:[[0,-2],[2,-4]]}],
     hint:'Find the y-intercept. Then count: for every 1 box right, how many boxes does the line go up or down?',
     why:'`b = -2`. For every 1 right the line goes down 1, so `m = -1`. **`y = -x - 2`**' },
-  { g:'g8', q:'What is the slope of the line?', c:['-3/4','3/4','-4/3','2'], hl:[{tri:[[0,2],[4,-1]]}],
+  { t:1, g:'g8', q:'What is the slope of the line?', c:['-3/4','3/4','-4/3','2'], hl:[{tri:[[0,2],[4,-1]]}],
     hint:'Count rise over run from one dot to the other. Down means the rise is negative.',
     why:'From (0, 2) to (4, −1) you go down 3 and right 4. `m = -3/4`. **`-3/4`**' },
-  { g:'g9', q:'What are the slope and the y-intercept of this line?', txt:true,
+  { t:1, g:'g9', q:'What are the slope and the y-intercept of this line?', txt:true,
     c:['slope `-1/2`, y-intercept `3`','slope `-2`, y-intercept `3`','slope `1/2`, y-intercept `3`','slope `-1/2`, y-intercept `6`'], hl:[{tri:[[0,3],[2,2]]}],
     hint:'The y-intercept is where the line crosses the y-axis (not the x-axis). Then count rise over run to the next grid corner on the line.',
     why:'The line crosses the y-axis at 3. From (0, 3) to (2, 2) is down 1, right 2, so `m = -1/2`. (6 is where it crosses the x-axis.) **slope `-1/2`, y-intercept `3`**' },
 
   // ---- horizontal and vertical lines
-  { g:'hz3', q:'What is the equation of the line?', c:['y = 3','x = 3','y = -3','x = -3'], hl:[{pts:[[0,3],[-3,3],[3,3]]}],
+  { t:2, g:'hz3', q:'What is the equation of the line?', c:['y = 3','x = 3','y = -3','x = -3'], hl:[{pts:[[0,3],[-3,3],[3,3]]}],
     hint:'Pick any two points on the line. Which coordinate stays the same every time, `x` or `y`?',
     why:'Every point on a flat (horizontal) line has the same y-value. Here it is always 3, like (−3, 3), (0, 3), (3, 3). **`y = 3`**' },
-  { g:'vm2', q:'What is the equation of the line?', c:['x = -2','y = -2','x = 2','y = 2'], hl:[{pts:[[-2,-3],[-2,0],[-2,3]]}],
+  { t:2, g:'vm2', q:'What is the equation of the line?', c:['x = -2','y = -2','x = 2','y = 2'], hl:[{pts:[[-2,-3],[-2,0],[-2,3]]}],
     hint:'Pick any two points on the line. Which coordinate stays the same every time, `x` or `y`?',
     why:'Every point on a straight up and down (vertical) line has the same x-value. Here it is always −2, like (−2, 0) and (−2, 3). **`x = -2`**' },
-  { g:'hzm4', q:'What is the slope of this line?', txt:true, c:['`0`','undefined','`-4`','`4`'],
+  { t:2, g:'hzm4', q:'What is the slope of this line?', txt:true, c:['`0`','undefined','`-4`','`4`'],
     hint:'Pick two points on the line. How much does it rise when you move to the right?',
     why:'A horizontal line has no rise at all: rise = 0, so `m = 0/run = 0`. **`0`**' },
-  { g:'v5', q:'What is the slope of this line?', txt:true, c:['undefined','`0`','`5`','`1/5`'],
+  { t:2, g:'v5', q:'What is the slope of this line?', txt:true, c:['undefined','`0`','`5`','`1/5`'],
     hint:'Pick two points on the line. How far do you move to the right (the run)? What happens when you divide by that?',
     why:'A vertical line has no run: run = 0. You can\'t divide by 0, so the slope is **undefined**.' },
 
   // ---- slope from two points
-  { q:'Find the slope of the line that contains the points (2, 3) and (−2, 6).', c:['-3/4','3/4','-4/3','4/3'], hint:HS,
+  { t:3, q:'Find the slope of the line that contains the points (2, 3) and (−2, 6).', c:['-3/4','3/4','-4/3','4/3'], hint:HS,
     why:'`m = (6 - 3) / (-2 - 2) = 3 / -4 = -3/4`. **`-3/4`**' },
-  { q:'Find the slope of the line that contains the points (−3, 1) and (1, 9).', c:['2','1/2','-2','5/2'], hint:HS,
+  { t:3, q:'Find the slope of the line that contains the points (−3, 1) and (1, 9).', c:['2','1/2','-2','5/2'], hint:HS,
     why:'`m = (9 - 1) / (1 - (-3)) = 8/4 = 2`. Remember subtracting a negative is adding. **`2`**' },
-  { q:'Find the slope of the line that contains the points (4, −2) and (6, −8).', c:['-3','3','-1/3','-5'], hint:HS,
+  { t:3, q:'Find the slope of the line that contains the points (4, −2) and (6, −8).', c:['-3','3','-1/3','-5'], hint:HS,
     why:'`m = (-8 - (-2)) / (6 - 4) = -6/2 = -3`. **`-3`**' },
-  { q:'Find the slope of the line that contains the points (−5, −2) and (5, 2).', c:['2/5','5/2','-2/5','0'], hint:HS,
+  { t:3, q:'Find the slope of the line that contains the points (−5, −2) and (5, 2).', c:['2/5','5/2','-2/5','0'], hint:HS,
     why:'`m = (2 - (-2)) / (5 - (-5)) = 4/10 = 2/5`. **`2/5`**' },
-  { q:'Find the slope of the line that contains the points (0, −6) and (3, 0).', c:['2','-2','1/2','6'], hint:HS,
+  { t:3, q:'Find the slope of the line that contains the points (0, −6) and (3, 0).', c:['2','-2','1/2','6'], hint:HS,
     why:'`m = (0 - (-6)) / (3 - 0) = 6/3 = 2`. **`2`**' },
-  { q:'What is the slope of the line through (3, 7) and (−1, 7)?', txt:true, c:['`0`','undefined','`7`','`-4`'],
+  { t:3, q:'What is the slope of the line through (3, 7) and (−1, 7)?', txt:true, c:['`0`','undefined','`7`','`-4`'],
     hint:HS + ' Look closely at the two y-values.',
     why:'`m = (7 - 7) / (-1 - 3) = 0 / -4 = 0`. Both points have `y = 7`, so the line is horizontal. **`0`**' },
-  { q:'What is the slope of the line through (2, −4) and (2, 5)?', txt:true, c:['undefined','`0`','`9`','`1/9`'],
+  { t:3, q:'What is the slope of the line through (2, −4) and (2, 5)?', txt:true, c:['undefined','`0`','`9`','`1/9`'],
     hint:HS + ' Look closely at the two x-values.',
     why:'`m = (5 - (-4)) / (2 - 2) = 9/0`. You can\'t divide by 0, so the slope is **undefined**. (The line is vertical.)' },
 
   // ---- slope with mixed numbers (test question 10)
-  { q:'Find the slope given the two ordered pairs `(1, 2 1/2)` and `(3, 5 1/2)`.', c:['3/2','2/3','3','-3/2'],
+  { t:4, q:'Find the slope given the two ordered pairs `(1, 2 1/2)` and `(3, 5 1/2)`.', c:['3/2','2/3','3','-3/2'],
     hint:'Use `m = (y₂ − y₁) / (x₂ − x₁)`. Subtract the mixed numbers on top, then divide by the change in `x`.',
     why:'Rise: `5 1/2 - 2 1/2 = 3`. Run: `3 - 1 = 2`. `m = 3/2`. **`3/2`**' },
-  { q:'Find the slope given the two ordered pairs `(2, 3 1/4)` and `(4, 4 3/4)`.', c:['3/4','3/2','4/3','-3/4'],
+  { t:4, q:'Find the slope given the two ordered pairs `(2, 3 1/4)` and `(4, 4 3/4)`.', c:['3/4','3/2','4/3','-3/4'],
     hint:'Rise: subtract the mixed numbers (think in quarters). Run: subtract the x-values. Then divide rise by run.',
     why:'Rise: `4 3/4 - 3 1/4 = 1 2/4 = 3/2`. Run: `4 - 2 = 2`. `m = 3/2 ÷ 2 = 3/4`. **`3/4`**' },
-  { q:'Find the slope given the two ordered pairs `(0, 1/2)` and `(2, -1 1/2)`.', c:['-1','1','-2','-1/2'],
+  { t:4, q:'Find the slope given the two ordered pairs `(0, 1/2)` and `(2, -1 1/2)`.', c:['-1','1','-2','-1/2'],
     hint:'Rise: `-1 1/2 - 1/2`. Going from a positive number down past 0 makes the rise negative.',
     why:'Rise: `-1 1/2 - 1/2 = -2`. Run: `2 - 0 = 2`. `m = -2/2 = -1`. **`-1`**' },
 
   // ---- linear or not (test question 3)
-  { q:'Which equation is **not** a linear equation?', c:['y = x² + 1','2x + y = 7','y = -3x','x - 4y = 12'],
+  { t:5, q:'Which equation is **not** a linear equation?', c:['y = x² + 1','2x + y = 7','y = -3x','x - 4y = 12'],
     hint:'In a linear equation, `x` and `y` are only to the first power, never squared, and never in the bottom of a fraction.',
     why:'`x²` means `x` is squared, so the graph is a curve (a parabola), not a line. **`y = x² + 1`**' },
-  { q:'Which equation is **not** a linear equation?', c:['y = 5/x - 2','y = 5x - 2','3x + 2y = 10','y = 1/5x + 2'],
+  { t:5, q:'Which equation is **not** a linear equation?', c:['y = 5/x - 2','y = 5x - 2','3x + 2y = 10','y = 1/5x + 2'],
     hint:'A number times `x` is fine. Watch out for `x` in the bottom (denominator) of a fraction.',
     why:'In `5/x`, `x` is in the denominator, so the graph is a curve. `1/5x` is okay because that is just `1/5` times `x`. **`y = 5/x - 2`**' },
-  { q:'Which equation **is** a linear equation?', c:['y = -2/3x + 4','y = x³','y = 2/x','y = x² - 4x'],
+  { t:5, q:'Which equation **is** a linear equation?', c:['y = -2/3x + 4','y = x³','y = 2/x','y = x² - 4x'],
     hint:'Look for the equation where `x` has no exponent and is not in a denominator. It should fit `y = mx + b`.',
     why:'`y = -2/3x + 4` fits `y = mx + b` with `m = -2/3` and `b = 4`. The others have exponents or `x` in the denominator. **`y = -2/3x + 4`**' },
-  { q:'Which equation is **not** a linear equation?', c:['xy = 6','y = 6','x = 6','y = 6x'],
+  { t:5, q:'Which equation is **not** a linear equation?', c:['xy = 6','y = 6','x = 6','y = 6x'],
     hint:'Horizontal lines (`y =` a number) and vertical lines (`x =` a number) are still lines. Look for `x` and `y` multiplied together.',
     why:'`y = 6` is a flat line and `x = 6` is a vertical line, so both are linear. In `xy = 6`, `x` and `y` are multiplied, which makes a curve. **`xy = 6`**' },
 
   // ---- equation from a table (test question 4)
-  { tbl:[[-4,-11],[-1,-2],[0,1],[3,10]], q:'Which equation is modeled by the data in the table?', c:['y = 3x + 1','y = -3x + 1','y = x + 3','y = 1/3x + 1'],
+  { t:6, tbl:[[-4,-11],[-1,-2],[0,1],[3,10]], q:'Which equation is modeled by the data in the table?', c:['y = 3x + 1','y = -3x + 1','y = x + 3','y = 1/3x + 1'],
     hint:'Find the row where `x = 0`. That y-value is `b`. Then use any two rows to find the slope, or test each choice with a row.',
     why:'When `x = 0`, `y = 1`, so `b = 1`. From (0, 1) to (3, 10): `m = 9/3 = 3`. Check: `3(-4) + 1 = -11` ✓. **`y = 3x + 1`**' },
-  { tbl:[[-3,10],[0,4],[2,0],[5,-6]], q:'Which equation is modeled by the data in the table?', c:['y = -2x + 4','y = 2x + 4','y = 4x - 2','y = -1/2x + 4'],
+  { t:6, tbl:[[-3,10],[0,4],[2,0],[5,-6]], q:'Which equation is modeled by the data in the table?', c:['y = -2x + 4','y = 2x + 4','y = 4x - 2','y = -1/2x + 4'],
     hint:'The y-value next to `x = 0` is the y-intercept. As `x` goes up, does `y` go up or down?',
     why:'When `x = 0`, `y = 4`, so `b = 4`. From (0, 4) to (2, 0): `m = -4/2 = -2`. **`y = -2x + 4`**' },
-  { tbl:[[-4,-5],[0,-3],[2,-2],[6,0]], q:'Which equation is modeled by the data in the table?', c:['y = 1/2x - 3','y = 2x - 3','y = 1/2x + 3','y = -3x + 1/2'],
+  { t:6, tbl:[[-4,-5],[0,-3],[2,-2],[6,0]], q:'Which equation is modeled by the data in the table?', c:['y = 1/2x - 3','y = 2x - 3','y = 1/2x + 3','y = -3x + 1/2'],
     hint:'Find `b` from the row where `x = 0`. Then find the change in `y` divided by the change in `x`.',
     why:'`b = -3`. From (0, −3) to (2, −2): `m = 1/2`. Check: `1/2(6) - 3 = 0` ✓. **`y = 1/2x - 3`**' },
-  { tbl:[[-2,3],[-1,-1],[0,-5],[3,-17]], q:'Which equation is modeled by the data in the table?', c:['y = -4x - 5','y = 4x - 5','y = -5x - 4','y = -4x + 5'],
+  { t:6, tbl:[[-2,3],[-1,-1],[0,-5],[3,-17]], q:'Which equation is modeled by the data in the table?', c:['y = -4x - 5','y = 4x - 5','y = -5x - 4','y = -4x + 5'],
     hint:'The y-intercept is the y-value when `x = 0`. Then check the slope with two rows that are next to each other.',
     why:'`b = -5`. From (−1, −1) to (0, −5): `m = -4/1 = -4`. Check: `-4(3) - 5 = -17` ✓. **`y = -4x - 5`**' },
-  { tbl:[[1,2],[3,8],[5,14],[7,20]], q:'What is the rate of change (slope) shown in the table?', c:['3','6','2','1/3'],
+  { t:6, tbl:[[1,2],[3,8],[5,14],[7,20]], q:'What is the rate of change (slope) shown in the table?', c:['3','6','2','1/3'],
     hint:'Rate of change = change in `y` ÷ change in `x`. Notice the x-values go up by 2 each time, not 1.',
     why:'Each time `x` goes up 2, `y` goes up 6. `m = 6/2 = 3`. **`3`**' },
 
   // ---- equation from two points where one is the y-intercept (test question 5)
-  { q:'A line contains the points (6, 1) and (0, −3). What is the equation of the line?', c:['y = 2/3x - 3','y = 3/2x - 3','y = 2/3x + 1','y = -2/3x - 3'],
+  { t:7, q:'A line contains the points (6, 1) and (0, −3). What is the equation of the line?', c:['y = 2/3x - 3','y = 3/2x - 3','y = 2/3x + 1','y = -2/3x - 3'],
     hint:'One of the points has `x = 0`, so it is the y-intercept. Use the slope formula with both points to find `m`.',
     why:'(0, −3) is the y-intercept, so `b = -3`. `m = (1 - (-3)) / (6 - 0) = 4/6 = 2/3`. **`y = 2/3x - 3`**' },
-  { q:'A line contains the points (0, 5) and (2, −1). What is the equation of the line?', c:['y = -3x + 5','y = 3x + 5','y = -1/3x + 5','y = -3x - 1'],
+  { t:7, q:'A line contains the points (0, 5) and (2, −1). What is the equation of the line?', c:['y = -3x + 5','y = 3x + 5','y = -1/3x + 5','y = -3x - 1'],
     hint:'Which point is on the y-axis? That is `b`. Then use the slope formula.',
     why:'`b = 5`. `m = (-1 - 5) / (2 - 0) = -6/2 = -3`. **`y = -3x + 5`**' },
-  { q:'A line contains the points (0, 1) and (5, −3). What is the equation of the line?', c:['y = -4/5x + 1','y = -5/4x + 1','y = 4/5x + 1','y = -4/5x - 3'],
+  { t:7, q:'A line contains the points (0, 1) and (5, −3). What is the equation of the line?', c:['y = -4/5x + 1','y = -5/4x + 1','y = 4/5x + 1','y = -4/5x - 3'],
     hint:'(0, 1) is on the y-axis. For the slope, put the change in `y` on top and the change in `x` on the bottom.',
     why:'`b = 1`. `m = (-3 - 1) / (5 - 0) = -4/5`. **`y = -4/5x + 1`**' },
 
   // ---- equation from two points (test question 15)
-  { q:'What is the equation, in slope-intercept form, of the line through (−2, 1) and (2, 9)?', c:['y = 2x + 5','y = 2x + 1','y = 1/2x + 5','y = 4x + 9'],
+  { t:8, q:'What is the equation, in slope-intercept form, of the line through (−2, 1) and (2, 9)?', c:['y = 2x + 5','y = 2x + 1','y = 1/2x + 5','y = 4x + 9'],
     hint:'Step 1: find the slope with `m = (y₂ − y₁) / (x₂ − x₁)`. Step 2: ' + HB,
     why:'`m = (9 - 1) / (2 - (-2)) = 8/4 = 2`. Then `9 = 2(2) + b`, so `b = 5`. **`y = 2x + 5`**' },
-  { q:'What is the equation, in slope-intercept form, of the line through (1, 4) and (3, −2)?', c:['y = -3x + 7','y = 3x + 1','y = -3x + 4','y = -1/3x + 7'],
+  { t:8, q:'What is the equation, in slope-intercept form, of the line through (1, 4) and (3, −2)?', c:['y = -3x + 7','y = 3x + 1','y = -3x + 4','y = -1/3x + 7'],
     hint:'Step 1: find the slope. Step 2: ' + HB,
     why:'`m = (-2 - 4) / (3 - 1) = -6/2 = -3`. Then `4 = -3(1) + b`, so `b = 7`. **`y = -3x + 7`**' },
-  { q:'What is the equation, in slope-intercept form, of the line through (−4, −1) and (4, 5)?', c:['y = 3/4x + 2','y = 4/3x + 2','y = 3/4x + 5','y = 3/4x - 1'],
+  { t:8, q:'What is the equation, in slope-intercept form, of the line through (−4, −1) and (4, 5)?', c:['y = 3/4x + 2','y = 4/3x + 2','y = 3/4x + 5','y = 3/4x - 1'],
     hint:'Step 1: find the slope (simplify the fraction). Step 2: ' + HB,
     why:'`m = (5 - (-1)) / (4 - (-4)) = 6/8 = 3/4`. Then `5 = 3/4(4) + b = 3 + b`, so `b = 2`. **`y = 3/4x + 2`**' },
 
   // ---- through a point with a given y-intercept (test question 6)
-  { q:'What is the equation of a line that passes through the point (3, 10) and has a y-intercept of −2?', c:['y = 4x - 2','y = 10/3x - 2','y = 8/3x - 2','y = 12x - 2'],
+  { t:9, q:'What is the equation of a line that passes through the point (3, 10) and has a y-intercept of −2?', c:['y = 4x - 2','y = 10/3x - 2','y = 8/3x - 2','y = 12x - 2'],
     hint:'A y-intercept of −2 is the point (0, −2). Now you have two points. Find the slope between them.',
     why:'The points are (0, −2) and (3, 10). `m = (10 - (-2)) / (3 - 0) = 12/3 = 4`. **`y = 4x - 2`**' },
-  { q:'What is the equation of a line that passes through the point (6, 1) and has a y-intercept of 4?', c:['y = -1/2x + 4','y = 1/2x + 4','y = -2x + 4','y = 5/6x + 4'],
+  { t:9, q:'What is the equation of a line that passes through the point (6, 1) and has a y-intercept of 4?', c:['y = -1/2x + 4','y = 1/2x + 4','y = -2x + 4','y = 5/6x + 4'],
     hint:'Write the y-intercept as a point: (0, 4). Find the slope between (0, 4) and (6, 1).',
     why:'`m = (1 - 4) / (6 - 0) = -3/6 = -1/2`. **`y = -1/2x + 4`**' },
-  { q:'What is the equation of a line that passes through the point (−2, 7) and has a y-intercept of 1?', c:['y = -3x + 1','y = 3x + 1','y = -7/2x + 1','y = -4x + 1'],
+  { t:9, q:'What is the equation of a line that passes through the point (−2, 7) and has a y-intercept of 1?', c:['y = -3x + 1','y = 3x + 1','y = -7/2x + 1','y = -4x + 1'],
     hint:'Write the y-intercept as a point: (0, 1). Find the slope between (0, 1) and (−2, 7).',
     why:'`m = (7 - 1) / (-2 - 0) = 6 / -2 = -3`. **`y = -3x + 1`**' },
 
   // ---- slope and a point (test question 13)
-  { q:'Write an equation of a line that has a slope of `2/3` and passes through the point (6, 5).', c:['y = 2/3x + 1','y = 2/3x + 5','y = 2/3x - 1','y = 2/3x + 9'], hint:HB,
+  { t:10, q:'Write an equation of a line that has a slope of `2/3` and passes through the point (6, 5).', c:['y = 2/3x + 1','y = 2/3x + 5','y = 2/3x - 1','y = 2/3x + 9'], hint:HB,
     why:'`5 = 2/3(6) + b` → `5 = 4 + b` → `b = 1`. **`y = 2/3x + 1`**' },
-  { q:'Write an equation of a line that has a slope of −2 and passes through the point (3, 1).', c:['y = -2x + 7','y = -2x - 5','y = -2x + 1','y = -2x + 5'], hint:HB,
+  { t:10, q:'Write an equation of a line that has a slope of −2 and passes through the point (3, 1).', c:['y = -2x + 7','y = -2x - 5','y = -2x + 1','y = -2x + 5'], hint:HB,
     why:'`1 = -2(3) + b` → `1 = -6 + b` → `b = 7`. **`y = -2x + 7`**' },
-  { q:'Write an equation of a line that has a slope of `1/2` and passes through the point (4, −3).', c:['y = 1/2x - 5','y = 1/2x - 1','y = 1/2x - 3','y = 1/2x + 5'], hint:HB,
+  { t:10, q:'Write an equation of a line that has a slope of `1/2` and passes through the point (4, −3).', c:['y = 1/2x - 5','y = 1/2x - 1','y = 1/2x - 3','y = 1/2x + 5'], hint:HB,
     why:'`-3 = 1/2(4) + b` → `-3 = 2 + b` → `b = -5`. **`y = 1/2x - 5`**' },
-  { q:'Write an equation of a line that has a slope of `-3/5` and passes through the point (10, 2).', c:['y = -3/5x + 8','y = -3/5x - 4','y = -3/5x + 2','y = -3/5x + 12'], hint:HB,
+  { t:10, q:'Write an equation of a line that has a slope of `-3/5` and passes through the point (10, 2).', c:['y = -3/5x + 8','y = -3/5x - 4','y = -3/5x + 2','y = -3/5x + 12'], hint:HB,
     why:'`2 = -3/5(10) + b` → `2 = -6 + b` → `b = 8`. **`y = -3/5x + 8`**' },
 
   // ---- standard form to slope-intercept form (test question 9)
-  { q:'Write `-6x + 3y = 12` in slope-intercept form.', c:['y = 2x + 4','y = -2x + 4','y = 6x + 12','y = 2x + 12'], hint:HSF,
+  { t:11, q:'Write `-6x + 3y = 12` in slope-intercept form.', c:['y = 2x + 4','y = -2x + 4','y = 6x + 12','y = 2x + 12'], hint:HSF,
     why:'Add `6x` to both sides: `3y = 6x + 12`. Divide every term by 3: **`y = 2x + 4`**' },
-  { q:'Write `4x + 2y = 10` in slope-intercept form.', c:['y = -2x + 5','y = 2x + 5','y = -4x + 10','y = -2x + 10'], hint:HSF,
+  { t:11, q:'Write `4x + 2y = 10` in slope-intercept form.', c:['y = -2x + 5','y = 2x + 5','y = -4x + 10','y = -2x + 10'], hint:HSF,
     why:'Subtract `4x` from both sides: `2y = -4x + 10`. Divide every term by 2: **`y = -2x + 5`**' },
-  { q:'Write `-3x + 6y = 18` in slope-intercept form.', c:['y = 1/2x + 3','y = 2x + 3','y = -1/2x + 3','y = 3x + 18'], hint:HSF,
+  { t:11, q:'Write `-3x + 6y = 18` in slope-intercept form.', c:['y = 1/2x + 3','y = 2x + 3','y = -1/2x + 3','y = 3x + 18'], hint:HSF,
     why:'Add `3x` to both sides: `6y = 3x + 18`. Divide every term by 6: `y = 3/6x + 3`, which is **`y = 1/2x + 3`**' },
-  { q:'Write `2x - 5y = 10` in slope-intercept form.', c:['y = 2/5x - 2','y = -2/5x + 2','y = 2/5x + 2','y = -2/5x - 2'], hint:HSF + ' Dividing by a negative flips every sign.',
+  { t:11, q:'Write `2x - 5y = 10` in slope-intercept form.', c:['y = 2/5x - 2','y = -2/5x + 2','y = 2/5x + 2','y = -2/5x - 2'], hint:HSF + ' Dividing by a negative flips every sign.',
     why:'Subtract `2x`: `-5y = -2x + 10`. Divide every term by −5: **`y = 2/5x - 2`**' },
-  { q:'Write `5x - y = 3` in slope-intercept form.', c:['y = 5x - 3','y = -5x + 3','y = 5x + 3','y = -5x - 3'], hint:HSF + ' Here the number in front of `y` is −1.',
+  { t:11, q:'Write `5x - y = 3` in slope-intercept form.', c:['y = 5x - 3','y = -5x + 3','y = 5x + 3','y = -5x - 3'], hint:HSF + ' Here the number in front of `y` is −1.',
     why:'Subtract `5x`: `-y = -5x + 3`. Divide every term by −1: **`y = 5x - 3`**' },
 
   // ---- equations with fractions (test question 11)
-  { q:'Solve for `x`: `1/8x + 1/4 = 3/4`', c:['4','8','1/16','2'], hint:HF,
+  { t:12, q:'Solve for `x`: `1/8x + 1/4 = 3/4`', c:['4','8','1/16','2'], hint:HF,
     why:'Subtract `1/4`: `1/8x = 2/4 = 1/2`. Multiply both sides by 8: `x = 8/2 = 4`. **`x = 4`**' },
-  { q:'Solve for `x`: `1/3x - 1/6 = 1/2`', c:['2','2/9','1','6'], hint:HF + ' You may need a common denominator of 6.',
+  { t:12, q:'Solve for `x`: `1/3x - 1/6 = 1/2`', c:['2','2/9','1','6'], hint:HF + ' You may need a common denominator of 6.',
     why:'Add `1/6`: `1/3x = 3/6 + 1/6 = 4/6 = 2/3`. Multiply both sides by 3: `x = 2`. **`x = 2`**' },
-  { q:'Solve for `x`: `2/5x + 1 = 3`', c:['5','4/5','10','2'], hint:HF,
+  { t:12, q:'Solve for `x`: `2/5x + 1 = 3`', c:['5','4/5','10','2'], hint:HF,
     why:'Subtract 1: `2/5x = 2`. Multiply both sides by `5/2`: `x = 2 · 5/2 = 5`. **`x = 5`**' },
-  { q:'Solve for `x`: `1/4x + 1/2 = 5/4`', c:['3','3/16','7','1'], hint:HF + ' Change `1/2` to fourths first.',
+  { t:12, q:'Solve for `x`: `1/4x + 1/2 = 5/4`', c:['3','3/16','7','1'], hint:HF + ' Change `1/2` to fourths first.',
     why:'Subtract `1/2 = 2/4`: `1/4x = 3/4`. Multiply both sides by 4: `x = 3`. **`x = 3`**' },
 
   // ---- power of a power (test question 7)
-  { q:'Evaluate: `(2³)²`', c:['2⁶','2⁵','4⁶','4⁵'],
+  { t:13, q:'Evaluate: `(2³)²`', c:['2⁶','2⁵','4⁶','4⁵'],
     hint:'Power to a power: keep the base and multiply the exponents.',
     why:'Keep the base 2 and multiply the exponents: 3 × 2 = 6. **`2⁶`**' },
-  { q:'Evaluate: `(5²)⁴`', c:['5⁸','5⁶','10⁸','25⁶'],
+  { t:13, q:'Evaluate: `(5²)⁴`', c:['5⁸','5⁶','10⁸','25⁶'],
     hint:'Power to a power: keep the base and multiply the exponents. Do not add them.',
     why:'Keep the base 5 and multiply 2 × 4 = 8. **`5⁸`**' },
 
   // ---- graphing a line (test question 14)
-  { q:'Which steps graph the line `y = -3x + 2`?', txt:true,
+  { t:14, q:'Which steps graph the line `y = -3x + 2`?', txt:true,
     c:['Start at (0, 2), then go down 3 and right 1','Start at (0, −3), then go up 2 and right 1','Start at (2, 0), then go down 3 and right 1','Start at (0, 2), then go up 3 and right 1'],
     hint:'In `y = mx + b`, start at `b` on the y-axis. Then use the slope as rise over run. A negative slope goes down.',
     why:'`b = 2`, so start at (0, 2) on the y-axis. `m = -3 = -3/1`, so go down 3 and right 1. **Start at (0, 2), then go down 3 and right 1**' },
-  { q:'Which steps graph the line `y = 2/3x - 1`?', txt:true,
+  { t:14, q:'Which steps graph the line `y = 2/3x - 1`?', txt:true,
     c:['Start at (0, −1), then go up 2 and right 3','Start at (0, −1), then go up 3 and right 2','Start at (0, 2), then go up 3 and right 1','Start at (−1, 0), then go up 2 and right 3'],
     hint:'Start at the y-intercept `b` on the y-axis. The top of the slope is the rise and the bottom is the run.',
     why:'`b = -1`, so start at (0, −1). `m = 2/3`: rise 2, run 3. **Start at (0, −1), then go up 2 and right 3**' },
-  { q:'Which point is on the line `y = -2x + 4`?', c:['(3, -2)','(2, 2)','(-1, 2)','(0, -2)'],
+  { t:14, q:'Which point is on the line `y = -2x + 4`?', c:['(3, -2)','(2, 2)','(-1, 2)','(0, -2)'],
     hint:'Plug the x-value of each point into the equation. Does it give you the point\'s y-value?',
     why:'`y = -2(3) + 4 = -6 + 4 = -2`, so (3, −2) is on the line. **`(3, -2)`**' },
-  { q:'What is the y-intercept of the line `y = 3/4x - 6`?', c:['-6','3/4','6','8'],
+  { t:14, q:'What is the y-intercept of the line `y = 3/4x - 6`?', c:['-6','3/4','6','8'],
     hint:'In `y = mx + b`, the y-intercept is `b`, the number that is not attached to `x`. Keep its sign.',
     why:'`m = 3/4` and `b = -6`. The line crosses the y-axis at (0, −6). **`-6`**' }
 ];
@@ -677,7 +679,7 @@ function showBest(){ const b = loadBest(); $('best').textContent = S.mode === 's
 function setMode(m){
   S.mode = m;
   $('mSolo').setAttribute('aria-pressed', m === 'solo'); $('mDuo').setAttribute('aria-pressed', m === 'duo');
-  $('n2wrap').hidden = m === 'solo'; $('stealRule').hidden = m === 'solo';
+  $('n2wrap').hidden = m === 'solo'; $('stealRule').hidden = m === 'solo'; $('soloRule').hidden = m !== 'solo'; $('duoRule').hidden = m === 'solo';
   showBest();
 }
 $('mSolo').onclick = () => setMode('solo');
@@ -705,7 +707,7 @@ function show(id){ for (const s of ['setup','game','throw','results']) $(s).hidd
 function barHTML(){
   const P = S.players;
   return P.map((p, i) => '<div class="chip' + (P.length > 1 && i === S.turn ? ' on' : '') + '" style="--pc:' + p.color + '"><span class="dot"></span><span class="nm">' + esc(p.name) + '</span><span class="sc">' + p.score + '</span>' + (p.streak >= 2 ? '<span class="stk">🔥' + p.streak + '</span>' : '') + '</div>').join('') +
-    '<span class="qc">Question ' + Math.min(Math.floor(S.qi / P.length) + 1, S.per) + ' of ' + S.per + '</span>';
+    '<span class="qc">Question ' + Math.min(Math.floor(S.qi / P.length) + 1, S.deck.length / P.length) + ' of ' + (S.deck.length / P.length) + '</span>';
 }
 
 /* ---------------- turns ---------------- */
@@ -745,7 +747,7 @@ function pick(k, btn){
   const q = S.cur.q, ok = k === 0, duo = S.players.length > 1;
   const who = S.cur.stealing ? 1 - S.turn : S.turn, p = S.players[who];
   const all = [...$('choices').children];
-  if (!S.cur.stealing) p.asked++;
+  if (!S.cur.stealing && !S.cur.retried) p.asked++;
   if (ok) {
     for (const b of all) b.disabled = true;
     btn.classList.add('right');
@@ -754,15 +756,34 @@ function pick(k, btn){
     if ((p.right + p.steals) % 3 === 0) S.dodgeFor = who;
     let balls;
     let sup = false;
-    balls = 5;
-    if (!S.cur.stealing) { p.streak++; if (p.streak % 3 === 0) sup = true; }
+    // solo: 10 snowballs on the 1st try, 5 on the 2nd try. 2 players: always 5.
+    balls = duo || S.cur.retried ? 5 : 10;
+    if (S.cur.stealing) {} else if (S.cur.retried) p.streak = 0; else { p.streak++; if (p.streak % 3 === 0) sup = true; }
     sfx('right');
     $('bar').innerHTML = barHTML();
-    explain(true, (S.cur.stealing ? 'Stolen! ' : 'Nice! ') + '+100', sup ? '🔥 3 in a row! Your 5th snowball is a ⭐ super snowball!' : '', () => startThrow(who, balls, sup));
+    explain(true, (S.cur.stealing ? 'Stolen! +100' : S.cur.retried ? 'Got it on the 2nd try! +100 · 5 snowballs' : duo ? 'Nice! +100' : 'Nice! +100 · 10 snowballs'), sup ? '🔥 3 in a row! Your 5th snowball is a ⭐ super snowball!' : '', () => startThrow(who, balls, sup));
   } else {
     btn.classList.add('wrong'); btn.disabled = true;
     sfx('wrong');
-    if (!S.cur.stealing) { p.streak = 0; p.missed.push(q); }
+    if (!S.cur.stealing && !S.cur.retried) { p.streak = 0; p.missed.push(q); }
+    if (!duo && !S.cur.retried) {
+      // solo, 1st miss: don't show the answer. Open the hint and let them try again.
+      S.cur.retried = true;
+      $('bar').innerHTML = barHTML();
+      $('hint').hidden = false; $('hintBtn').hidden = true;
+      $('fb').innerHTML = '<div class="fb steal"><h3>Not quite. Try again!</h3><p>Read the hint, then pick another answer. Get it right on this try for 5 snowballs.</p></div>';
+      $('hint').scrollIntoView({ behavior:'smooth', block:'nearest' });
+      return;
+    }
+    if (!duo) {
+      // solo, 2nd miss: no answer, no snowballs. A question like it comes next.
+      for (const b of all) b.disabled = true;
+      $('bar').innerHTML = barHTML();
+      const sim = similar(q);
+      if (sim) S.deck.splice(S.qi + 1, 0, sim);
+      explain(false, 'Not quite. No snowballs this time.', '', nextQ, sim ? 'Here comes another question like this one. You can do it!' : 'On to the next one!');
+      return;
+    }
     $('bar').innerHTML = barHTML();
     if (duo && !S.cur.stealing) {
       // steal chance for the other player
@@ -780,11 +801,17 @@ function pick(k, btn){
 }
 function markRight(){ for (const b of $('choices').children) if (+b.dataset.k === 0) b.classList.add('right'); }
 
-function explain(good, head, extra, next){
+// a different question of the same type, one not already in the game if possible
+function similar(q){
+  const pool = QB.filter(x => x.t === q.t && x !== q), fresh = pool.filter(x => !S.deck.slice(S.qi).includes(x));
+  const from = fresh.length ? fresh : pool;
+  return from.length ? from[Math.floor(Math.random() * from.length)] : null;
+}
+function explain(good, head, extra, next, msg){
   const q = S.cur.q;
-  if (q.g && q.hl) $('gbox').innerHTML = graphSVG(GR[q.g], q.hl);
+  if (q.g && q.hl && !msg) $('gbox').innerHTML = graphSVG(GR[q.g], q.hl);
   if ($('hintBtn')) $('hintBtn').hidden = true;
-  $('fb').innerHTML = '<div class="fb ' + (good ? 'good' : 'bad') + '"><h3>' + esc(head) + '</h3>' + (good ? '' : '<p>' + prose(q.why) + '</p>') + (extra ? '<p style="color:var(--gold);font-weight:700">' + extra + '</p>' : '') +
+  $('fb').innerHTML = '<div class="fb ' + (good ? 'good' : 'bad') + '"><h3>' + esc(head) + '</h3>' + (msg ? '<p>' + msg + '</p>' : good ? '' : '<p>' + prose(q.why) + '</p>') + (extra ? '<p style="color:var(--gold);font-weight:700">' + extra + '</p>' : '') +
     '<div class="acts"><button class="btn' + (good ? ' gold' : '') + '" id="nx">' + (good ? 'Throw snowballs! ❄️' : (S.qi + 1 >= S.deck.length ? 'See results' : 'Next question')) + '</button></div></div>';
   $('nx').onclick = next; $('nx').focus({ preventScroll:true });
   $('fb').scrollIntoView({ behavior:'smooth', block:'nearest' });
@@ -1017,7 +1044,7 @@ function startThrow(who, balls, sup){
   show('throw');
   $('bar2').innerHTML = barHTML();
   $('thTitle').textContent = p.name + ', throw!';
-  $('thSub').textContent = '📍 ' + T.sc.name + ' · ' + (sup ? '4 snowballs + ⭐ 1 super snowball' : balls + ' snowballs') + ' · click where you want it to go';
+  $('thSub').textContent = '📍 ' + T.sc.name + ' · ' + (sup ? (balls - 1) + ' snowballs + ⭐ 1 super snowball' : balls + ' snowballs') + ' · click where you want it to go';
   // no Throw button: a click or tap on the scene throws. Students can skip the throwing game.
   $('after').innerHTML = '<button class="btn alt" id="skipThrow">Skip the snowball game ⏭</button>';
   $('skipThrow').onclick = () => { cancelAnimationFrame(raf); S.phase = 'q'; $('tip').style.opacity = 0; nextQ(); };
