@@ -187,24 +187,12 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
       <div class="card how">
         <p class="lbl">How to play</p>
         <ol>
-          <li>Answer a domain and range question. Read the graph carefully!</li>
-          <li>Stuck? Tap <b>💡 Hint</b> for a tip on how to solve it. Hints are free!</li>
-          <li id="soloRule">Get it right on the 1st try for <b>100 points + 10 snowballs</b>. Miss it and you get the hint and a 2nd try for <b>5 snowballs</b>. Miss twice and there's no snowball game, and you get another question like it.</li>
-          <li id="duoRule" hidden>Get it right and you earn <b>100 points</b> plus <b>5 snowballs</b> to throw.</li>
-          <li>Get 3 right in a row on the 1st try and your last snowball is a giant <b>⭐ super snowball</b> that splats everything near it for double points.</li>
-          <li>To throw, just click (or tap) where you want the snowball to go. Moving targets take a moment to reach, so aim a little ahead of them. Don't feel like throwing? Hit <b>Skip</b> to go straight to the next question.</li>
-          <li>Every 3 right answers earns a bonus <b>dodge round</b>: move left and right to dodge snowballs for 15 seconds.</li>
-          <li id="stealRule" hidden>Miss one and the other player gets a chance to <b>steal</b> it for 5 snowballs.</li>
+          <li>Pick an answer. Stuck? Tap <b>💡 Hint</b>.</li>
+          <li id="soloRule">Right on the 1st try: <b>10 snowballs</b>. 2nd try: <b>5</b>.</li>
+          <li id="duoRule" hidden>Right answer: <b>5 snowballs</b>. Miss it and your partner can <b>steal</b> it.</li>
+          <li>Click where you want each snowball to go.</li>
+          <li>Every 3 right: a bonus <b>dodge round</b>.</li>
         </ol>
-        <div class="targets">
-          <span class="tg">⛄ Snowman <b>100</b></span>
-          <span class="tg">🎯 Wreath <b>100 / 250</b></span>
-          <span class="tg">🐧 Penguin <b>200</b></span>
-          <span class="tg">🧝 Elf <b>300</b></span>
-          <span class="tg">🛷 Sleigh <b>400</b></span>
-          <span class="tg">🌟 Gold ornament <b>500</b></span>
-          <span class="tg">🔥 Hit with back-to-back throws for a combo (x2, x3)</span>
-        </div>
       </div>
     </div>
   </section>
@@ -597,7 +585,7 @@ function showBest(){ const b = loadBest(); $('best').textContent = S.mode === 's
 function setMode(m){
   S.mode = m;
   $('mSolo').setAttribute('aria-pressed', m === 'solo'); $('mDuo').setAttribute('aria-pressed', m === 'duo');
-  $('n2wrap').hidden = m === 'solo'; $('stealRule').hidden = m === 'solo'; $('soloRule').hidden = m !== 'solo'; $('duoRule').hidden = m === 'solo';
+  $('n2wrap').hidden = m === 'solo'; $('soloRule').hidden = m !== 'solo'; $('duoRule').hidden = m === 'solo';
   showBest();
 }
 $('mSolo').onclick = () => setMode('solo');
