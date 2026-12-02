@@ -784,7 +784,7 @@ function explain(good, head, extra, next){
   const q = S.cur.q;
   if (q.g && q.hl) $('gbox').innerHTML = graphSVG(GR[q.g], q.hl);
   if ($('hintBtn')) $('hintBtn').hidden = true;
-  $('fb').innerHTML = '<div class="fb ' + (good ? 'good' : 'bad') + '"><h3>' + esc(head) + '</h3><p>' + prose(q.why) + '</p>' + (extra ? '<p style="color:var(--gold);font-weight:700">' + extra + '</p>' : '') +
+  $('fb').innerHTML = '<div class="fb ' + (good ? 'good' : 'bad') + '"><h3>' + esc(head) + '</h3>' + (good ? '' : '<p>' + prose(q.why) + '</p>') + (extra ? '<p style="color:var(--gold);font-weight:700">' + extra + '</p>' : '') +
     '<div class="acts"><button class="btn' + (good ? ' gold' : '') + '" id="nx">' + (good ? 'Throw snowballs! ❄️' : (S.qi + 1 >= S.deck.length ? 'See results' : 'Next question')) + '</button></div></div>';
   $('nx').onclick = next; $('nx').focus({ preventScroll:true });
   $('fb').scrollIntoView({ behavior:'smooth', block:'nearest' });
