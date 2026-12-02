@@ -37,6 +37,9 @@ i.v{font-family:'Times New Roman',Georgia,serif;font-style:italic;font-size:1.08
 .steps .st.head:first-child{margin-top:0}
 .steps .st.note{font-size:.92rem;color:var(--muted)}
 .steps .st .fr{font-size:.85em}
+.steps .vw{width:auto;align-self:flex-start;border-collapse:collapse;font-size:1.08rem;line-height:1.5;margin:2px 0 2px 4px}
+.steps .vw td{padding:1px 6px;text-align:center;white-space:nowrap}
+.steps .vw tr.rule td{border-top:2px solid currentColor}
 .plotstep{margin:0 0 6px;padding:12px 16px;border-radius:14px;background:var(--panel2);border:2px solid var(--ice);font-weight:600;font-size:1.1rem}
 .paper.plot svg{cursor:crosshair}
 .fb .steps b{color:#fff;background:#ffffff14;border-radius:6px;padding:0 6px}
@@ -246,7 +249,10 @@ const prose = s => esc(s).replace(/(^|[\s(,{])-(?=\d)/g, '$1\u2212').replace(/\*
   .replace(/\u0001/g, '<b>').replace(/\u0002/g, '</b>');
 
 // worked steps: one step per line, going down. A line that starts with # is a short note.
-const steps = s => '<div class="steps">' + String(s).split('\n').map(l => l[0] === '!' ? '<div class="st head">' + prose(l.slice(1)) + '</div>' : l[0] === '#' ? '<div class="st note">' + prose(l.slice(1)) + '</div>' : '<div class="st">' + prose(l) + '</div>').join('') + '</div>';
+const stLine = l => l[0] === '!' ? '<div class="st head">' + prose(l.slice(1)) + '</div>' : l[0] === '#' ? '<div class="st note">' + prose(l.slice(1)) + '</div>' : '<div class="st">' + prose(l) + '</div>';
+/* '@' lines = vertical work in columns: cells split by '&', '@---' draws the line, '@!' makes a row bold. */
+const stTable = rows => { let o = '<table class="vw">', bar = false; for (const r of rows) { if (/^[-\u2212]{3}$/.test(r)) { bar = true; continue; } const b = r[0] === '!', cells = (b ? r.slice(1) : r).split('&'); o += '<tr' + (bar ? ' class="rule"' : '') + (b ? ' style="font-weight:700"' : '') + '>' + cells.map(c => '<td>' + (c.trim() ? mth(c.trim()) : '') + '</td>').join('') + '</tr>'; bar = false; } return o + '</table>'; };
+const steps = s => { const L = String(s).split('\n'), out = []; for (let i = 0; i < L.length; i++) { if (L[i][0] === '@') { const rows = []; while (i < L.length && L[i][0] === '@') rows.push(L[i++].slice(1)); i--; out.push(stTable(rows)); } else out.push(stLine(L[i])); } return '<div class="steps">' + out.join('') + '</div>'; };
 
 /* ---------------- graph math ---------------- */
 // monotone cubic (Fritsch-Carlson): turning points land exactly on the given points, no overshoot
@@ -540,10 +546,10 @@ const QB = [
   // ---- equation from two points (test question 15)
   { t:8, q:'What is the equation, in slope-intercept form, of the line through (−2, 1) and (2, 9)?', c:['y = 2x + 5','y = 2x + 1','y = 1/2x + 5','y = 4x + 9'],
     hint:'Step 1: find the slope with `m = {y₂ - y₁}/{x₂ - x₁}`. Step 2: ' + HB,
-    why:'!Step 1: Find the slope.\n`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {9 - 1}/{2 - (-2)}`\n`m = {8}/{4} = 2`\n!Step 2: Plug the slope and a point into `y = mx + b`.\nUse `m = 2` and (2, 9).\n`9 = 2(2) + b`\n!Step 3: Solve for b.\n`9 = 4 + b`\n`b = 5`\n!Step 4: Write the equation.\n**`y = 2x + 5`**' },
+    why:'!Step 1: Find the slope.\n`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {9 - 1}/{2 - (-2)}`\n`m = {8}/{4} = 2`\n!Step 2: Plug the slope and a point into `y = mx + b`.\nUse `m = 2` and (2, 9).\n`9 = 2(2) + b`\n!Step 3: Solve for b. Subtract 4 from both sides.\n@9&=&4&+ b\n@- 4&&- 4&\n@---\n@5&=&&b\n`b = 5`\n!Step 4: Write the equation.\n**`y = 2x + 5`**' },
   { t:8, q:'What is the equation, in slope-intercept form, of the line through (1, 4) and (3, −2)?', c:['y = -3x + 7','y = 3x + 1','y = -3x + 4','y = -1/3x + 7'],
     hint:'Step 1: find the slope. Step 2: ' + HB,
-    why:'!Step 1: Find the slope.\n`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {-2 - 4}/{3 - 1}`\n`m = {-6}/{2} = -3`\n!Step 2: Plug the slope and a point into `y = mx + b`.\nUse `m = -3` and (1, 4).\n`4 = -3(1) + b`\n!Step 3: Solve for b.\n`4 = -3 + b`\n`b = 7`\n!Step 4: Write the equation.\n**`y = -3x + 7`**' },
+    why:'!Step 1: Find the slope.\n`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {-2 - 4}/{3 - 1}`\n`m = {-6}/{2} = -3`\n!Step 2: Plug the slope and a point into `y = mx + b`.\nUse `m = -3` and (1, 4).\n`4 = -3(1) + b`\n!Step 3: Solve for b. Add 3 to both sides.\n@4&=&-3&+ b\n@+ 3&&+ 3&\n@---\n@7&=&&b\n`b = 7`\n!Step 4: Write the equation.\n**`y = -3x + 7`**' },
 
   // ---- through a point with a given y-intercept (test question 6)
   { t:9, q:'What is the equation of a line that passes through the point (3, 10) and has a y-intercept of −2?', c:['y = 4x - 2','y = 10/3x - 2','y = 8/3x - 2','y = 12x - 2'],
@@ -555,21 +561,21 @@ const QB = [
 
   // ---- slope and a point (test question 13)
   { t:10, q:'Write an equation of a line that has a slope of `2/3` and passes through the point (6, 5).', c:['y = 2/3x + 1','y = 2/3x + 5','y = 2/3x - 1','y = 2/3x + 9'], hint:HB,
-    why:'!Step 1: Start with `y = mx + b`.\n`y = mx + b`\n!Step 2: Plug in `m = 2/3` and the point (6, 5).\n`5 = 2/3(6) + b`\n!Step 3: Solve for b.\n`5 = 4 + b`\n`b = 1`\n!Step 4: Write the equation.\n**`y = 2/3x + 1`**' },
+    why:'!Step 1: Start with `y = mx + b`.\n`y = mx + b`\n!Step 2: Plug in `m = 2/3` and the point (6, 5).\n`5 = 2/3(6) + b`\n!Step 3: Solve for b. Subtract 4 from both sides.\n@5&=&4&+ b\n@- 4&&- 4&\n@---\n@1&=&&b\n`b = 1`\n!Step 4: Write the equation.\n**`y = 2/3x + 1`**' },
   { t:10, q:'Write an equation of a line that has a slope of `1/2` and passes through the point (4, −3).', c:['y = 1/2x - 5','y = 1/2x - 1','y = 1/2x - 3','y = 1/2x + 5'], hint:HB,
-    why:'!Step 1: Start with `y = mx + b`.\n`y = mx + b`\n!Step 2: Plug in `m = 1/2` and the point (4, −3).\n`-3 = 1/2(4) + b`\n!Step 3: Solve for b.\n`-3 = 2 + b`\n`b = -5`\n!Step 4: Write the equation.\n**`y = 1/2x - 5`**' },
+    why:'!Step 1: Start with `y = mx + b`.\n`y = mx + b`\n!Step 2: Plug in `m = 1/2` and the point (4, −3).\n`-3 = 1/2(4) + b`\n!Step 3: Solve for b. Subtract 2 from both sides.\n@-3&=&2&+ b\n@- 2&&- 2&\n@---\n@-5&=&&b\n`b = -5`\n!Step 4: Write the equation.\n**`y = 1/2x - 5`**' },
 
   // ---- standard form to slope-intercept form (test question 9)
   { t:11, q:'Write `-6x + 3y = 12` in slope-intercept form.', c:['y = 2x + 4','y = -2x + 4','y = 6x + 12','y = 2x + 12'], hint:HSF,
-    why:'!Step 1: Get the y term by itself. Add `6x` to both sides.\n`-6x + 3y = 12`\n`3y = 6x + 12`\n!Step 2: Divide every term by 3.\n`y = {6x}/{3} + {12}/{3}`\n**`y = 2x + 4`**' },
+    why:'!Step 1: Get the y term by itself. Add `6x` to both sides.\n@-6x&+ 3y&=&12\n@+ 6x&&&+ 6x\n@---\n@&3y&=&6x + 12\n!Step 2: Divide every term by 3.\n`y = {6x}/{3} + {12}/{3}`\n**`y = 2x + 4`**' },
   { t:11, q:'Write `-3x + 6y = 18` in slope-intercept form.', c:['y = 1/2x + 3','y = 2x + 3','y = -1/2x + 3','y = 3x + 18'], hint:HSF,
-    why:'!Step 1: Get the y term by itself. Add `3x` to both sides.\n`-3x + 6y = 18`\n`6y = 3x + 18`\n!Step 2: Divide every term by 6.\n`y = {3x}/{6} + {18}/{6}`\n**`y = 1/2x + 3`**' },
+    why:'!Step 1: Get the y term by itself. Add `3x` to both sides.\n@-3x&+ 6y&=&18\n@+ 3x&&&+ 3x\n@---\n@&6y&=&3x + 18\n!Step 2: Divide every term by 6.\n`y = {3x}/{6} + {18}/{6}`\n**`y = 1/2x + 3`**' },
 
   // ---- equations with fractions (test question 11)
   { t:12, q:'Solve for `x`: `1/8x + 1/4 = 3/4`', c:['4','8','1/16','2'], hint:HF,
-    why:'!Step 1: Multiply every term by 8 (the LCD) to clear the fractions.\n`1/8x + 1/4 = 3/4`\n`(8)(1/8)x + (8)(1/4) = (8)(3/4)`\n`x + 2 = 6`\n!Step 2: Subtract 2 from both sides.\n`x + 2 - 2 = 6 - 2`\n**`x = 4`**' },
+    why:'!Step 1: Multiply every term by 8 (the LCD) to clear the fractions.\n`1/8x + 1/4 = 3/4`\n`(8)(1/8)x + (8)(1/4) = (8)(3/4)`\n`x + 2 = 6`\n!Step 2: Subtract 2 from both sides.\n@x&+ 2&=&6\n@&- 2&&- 2\n@---\n@!x&&=&4' },
   { t:12, q:'Solve for `x`: `1/4x + 1/2 = 5/4`', c:['3','3/16','7','1'], hint:HF,
-    why:'!Step 1: Multiply every term by 4 (the LCD) to clear the fractions.\n`1/4x + 1/2 = 5/4`\n`(4)(1/4)x + (4)(1/2) = (4)(5/4)`\n`x + 2 = 5`\n!Step 2: Subtract 2 from both sides.\n`x + 2 - 2 = 5 - 2`\n**`x = 3`**' },
+    why:'!Step 1: Multiply every term by 4 (the LCD) to clear the fractions.\n`1/4x + 1/2 = 5/4`\n`(4)(1/4)x + (4)(1/2) = (4)(5/4)`\n`x + 2 = 5`\n!Step 2: Subtract 2 from both sides.\n@x&+ 2&=&5\n@&- 2&&- 2\n@---\n@!x&&=&3' },
 
   // ---- power of a power (test question 7)
   { t:13, q:'Evaluate: `(2³)²`', c:['2⁶','2⁵','4⁶','4⁵'],

@@ -5,6 +5,8 @@ Mrs. Kalinowski's math games site (GitHub Pages). Standing preferences from Roge
 ## Math formatting
 - Show fractions as stacked fractions, never with a "/" (in questions, choices, hints and worked answers).
 - Show worked solutions vertically, one step per line going down (not one long line).
+- Never write inverse operations sideways like `x + 2 - 2 = 6 - 2`. Write the `-2` under both sides on its own line, draw the line, and put the result below (use the `@` column rows in `steps()`).
+- When clearing fractions, multiply every term by the LCD (no common denominators) and write the multiplier in parentheses: (8)(1/8)x + (8)(1/4) = (8)(3/4).
 
 ## Questions
 - When a test or packet is given as the source, every question should mirror a question type that is actually on it (same format and wording, new numbers). Don't add question types that aren't on it.
