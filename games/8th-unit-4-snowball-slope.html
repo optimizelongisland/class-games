@@ -197,7 +197,7 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
           <li>Stuck? Tap <b>💡 Hint</b> for a tip on how to solve it. Hints are free!</li>
           <li>Get it right and you earn <b>100 points</b> plus <b>5 snowballs</b> to throw. You always get 5.</li>
           <li>Get 3 right in a row and your 5th snowball is a giant <b>⭐ super snowball</b> that splats everything near it for double points.</li>
-          <li>To throw, just click where you want the snowball to go. Moving targets take a moment to reach, so aim a little ahead of them. On a touchscreen, tap.</li>
+          <li>To throw, just click (or tap) where you want the snowball to go. Moving targets take a moment to reach, so aim a little ahead of them. Don't feel like throwing? Hit <b>Skip</b> to go straight to the next question.</li>
           <li>Every 3 right answers earns a bonus <b>dodge round</b>: move left and right to dodge snowballs for 15 seconds.</li>
           <li id="stealRule" hidden>Miss one and the other player gets a chance to <b>steal</b> it for 5 snowballs.</li>
         </ol>
@@ -1018,8 +1018,9 @@ function startThrow(who, balls, sup){
   $('bar2').innerHTML = barHTML();
   $('thTitle').textContent = p.name + ', throw!';
   $('thSub').textContent = '📍 ' + T.sc.name + ' · ' + (sup ? '4 snowballs + ⭐ 1 super snowball' : balls + ' snowballs') + ' · click where you want it to go';
-  $('after').innerHTML = '<button class="btn gold" id="throwBtn">❄️ Throw!</button>';
-  $('throwBtn').onclick = () => throwNow();
+  // no Throw button: a click or tap on the scene throws. Students can skip the throwing game.
+  $('after').innerHTML = '<button class="btn alt" id="skipThrow">Skip the snowball game ⏭</button>';
+  $('skipThrow').onclick = () => { cancelAnimationFrame(raf); S.phase = 'q'; $('tip').style.opacity = 0; nextQ(); };
   $('tip').style.opacity = 1;
   sizeStage(); hud();
   cancelAnimationFrame(raf); let last = performance.now();
@@ -1051,7 +1052,7 @@ const canThrow = () => T && !T.ball && T.used < T.balls && !T.done && S.phase ==
 const throwNow = () => { if (canThrow()) { const v = velTo(T.tgt || { x:600, y:300 }); launch(v.vx, v.vy); } };
 cv.addEventListener('pointermove', e => { if (T && !T.done) aimAt(e); });
 cv.addEventListener('mousemove', e => { if (T && !T.done) aimAt(e); });
-// moving off the scene (say, toward the Throw button) keeps the aim from a moment before
+// moving off the scene (say, toward the Skip button) keeps the aim from a moment before
 cv.addEventListener('pointerleave', () => { if (!T) return; const h = (T.hist || []).find(x => performance.now() - x[0] < 400); if (h && h[1]) T.tgt = h[1]; });
 // a click on the scene throws. Listen to every kind of click event, since some pages only pass some of them along.
 // Only the first one counts: once a snowball is in the air, the rest are ignored.
@@ -1199,7 +1200,8 @@ function startDodge(who){
   $('bar2').innerHTML = barHTML();
   $('thTitle').textContent = '🏃 Bonus dodge round, ' + p.name + '!';
   $('thSub').textContent = 'Move the mouse left and right (or use the arrow keys) to dodge';
-  $('after').innerHTML = '';
+  $('after').innerHTML = '<button class="btn alt" id="skipDodge">Skip the dodge round ⏭</button>';
+  $('skipDodge').onclick = () => { cancelAnimationFrame(raf); S.phase = 'q'; $('tip').textContent = '❄️ Click where you want the snowball to go'; S.qi++; askTurn(); };
   $('balls').innerHTML = ''; $('tpts').textContent = '+0';
   $('tip').textContent = '↔ Move the mouse to dodge the snowballs'; $('tip').style.opacity = 1;
   T.fx.push({ kind:'combo', txt:'Get ready…', t:0, life:2.2 });
