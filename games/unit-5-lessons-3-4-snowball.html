@@ -424,8 +424,6 @@ const GR = {
 const QB = [
   { g:'wave', q:'What is `f(2)`?', c:['4','2','-1','1'], hl:[{v:2}],
     why:'Find 2 on the x-axis, go straight up to the graph, and read the height. The point is (2, 4), so **`f(2) = 4`**.' },
-  { g:'wave', q:'For how many values of `x` does `f(x) = 2`?', c:['4','1','2','3'], hl:[{h:2}],
-    why:'Draw a flat line across at `y = 2`. It crosses the graph 4 times, so there are **4** values of `x`.' },
   { g:'wave', q:'What is the domain of this function?', c:['-6 ≤ x ≤ 5','-2 ≤ x ≤ 4','-6 ≤ y ≤ 5','-6 < x < 5'], hl:[{xs:[-6,5]}],
     why:'Domain means x-values. The graph starts at `x = -6` and stops at `x = 5`, and both ends are closed dots, so both count. **`-6 ≤ x ≤ 5`**' },
   { g:'wave', q:'What is the range of this function?', c:['-2 ≤ y ≤ 4','-6 ≤ y ≤ 5','-2 ≤ x ≤ 4','1 ≤ y ≤ 4'], hl:[{ys:[-2,4]}],
@@ -448,8 +446,6 @@ const QB = [
   { g:'hill', q:'What is the largest number in the range?', c:['4','1','5','There isn\'t one'], txt:true, hl:[{pts:[[1,4]]}],
     why:'The highest point on the graph is the top of the hill, (1, 4). Nothing goes higher. **4**' },
 
-  { g:'bowl', q:'Which value is in the domain but NOT in the range?', c:['-4','-2','0','3'], hl:[{ys:[-3,INF]}],
-    why:'The domain is all real numbers (arrows go left and right forever). The range is `y ≥ -3` because the lowest point is (-2, -3). Only **-4** is below -3, so it\'s in the domain but not the range.' },
   { g:'bowl', q:'What is the smallest number in the range?', c:['-3','-2','0','There isn\'t one'], txt:true, hl:[{pts:[[-2,-3]]}],
     why:'The lowest point is the bottom of the bowl, (-2, -3). The y-value there is the smallest. **-3**' },
 
@@ -464,9 +460,6 @@ const QB = [
     why:'The bottom of the V is (2, -3). That\'s the lowest the graph goes. **-3**' },
   { g:'vee', q:'What is the largest number in the range?', txt:true, c:['There isn\'t one, the arrows keep going up','2','5','-3'], hl:[{ys:[-3,INF]}],
     why:'Both arrows point up, so the graph keeps getting higher forever. **There isn\'t a largest number.**' },
-  { g:'vee', q:'Which y-value is NOT in the range?', c:['-4','-3','0','6'], hl:[{ys:[-3,INF]}],
-    why:'The range is `y ≥ -3`. 6 is in there because the arrows keep going up. **-4** is below the bottom of the V, so it\'s not in the range.' },
-
   { g:'seg', q:'What is the range of this function?', c:['1 ≤ y < 7','1 ≤ y ≤ 7','2 ≤ y < 8','1 < y ≤ 7'], hl:[{ys:[1,7,false,true]}],
     why:'Lowest point is the closed dot at (2, 1), so 1 counts. Highest point is the open circle at (8, 7), so 7 doesn\'t count. **`1 ≤ y < 7`**' },
   { g:'seg', q:'What is the domain of this function?', c:['2 ≤ x < 8','2 ≤ x ≤ 8','1 ≤ x < 7','2 < x < 8'], hl:[{xs:[2,8,false,true]}],
@@ -500,21 +493,8 @@ const QB = [
     why:'`y ≤ 3` means every y-value from 3 all the way down forever. Going down forever is `-∞`, so it\'s **`-∞ < y ≤ 3`**. Both ways mean the same thing.' },
   { g:'bowl', inf:true, q:'The range is `-3 ≤ y < ∞`. Which is another way to write it?', c:['y ≥ -3','y ≤ -3','y > -3','y < ∞'], hl:[{ys:[-3,INF]}],
     why:'`-3 ≤ y < ∞` means from -3 (included) up forever. That\'s the same as **`y ≥ -3`**.' },
-  { g:'line2', inf:true, q:'What is the range of this function?', c:['-∞ < y < ∞','1 ≤ y < ∞','-∞ < y ≤ 1','-2 ≤ y ≤ 4'], hl:[{ys:[-INF,INF]}],
-    why:'A slanted line with arrows keeps going up and down forever, so it hits every y-value. **`-∞ < y < ∞`**' },
-  { g:'line2', inf:true, q:'What is the domain of this function?', c:['-∞ < x < ∞','-6 ≤ x ≤ 6','0 ≤ x < ∞','-∞ < x ≤ 1'], hl:[{xs:[-INF,INF]}],
-    why:'The arrows go left and right forever, so every x-value works. **`-∞ < x < ∞`**' },
-  { g:'flatl', inf:true, q:'What is the domain of this function?', c:['-∞ < x < ∞','2 ≤ x < ∞','-∞ < x ≤ 2','-6 ≤ x ≤ 6'], hl:[{xs:[-INF,INF]}],
-    why:'The flat line goes left and right forever, so every x-value works. **`-∞ < x < ∞`**' },
-  { g:'flatl', inf:true, q:'What is the range of this function?', c:['Only `y = 2`','`-∞ < y < ∞`','`2 ≤ y < ∞`','`-∞ < y ≤ 2`'], txt:true, hl:[{h:2}],
-    why:'Careful! The line goes on forever sideways, but it never goes up or down. Every point has `y = 2`, so **the range is only `y = 2`**, not `-∞ < y < ∞`.' },
-
   { g:'flat', q:'What is `f(0)`?', c:['-1','2','0','3'], hl:[{v:0}],
     why:'At `x = 0` the graph is on the flat part at height -1. **`f(0) = -1`**' },
-  { g:'flat', q:'For which values of `x` does `f(x) = -1`?', c:['-3 ≤ x ≤ 0','x = -1 only','x = -3 only','-1 ≤ x ≤ 0'], hl:[{h:-1}],
-    why:'The graph is flat at `y = -1` all the way from `x = -3` to `x = 0`, so every x in there works. **`-3 ≤ x ≤ 0`**' },
-  { g:'flat', q:'What is the y-intercept of this function?', c:['(0, -1)','(-1, 0)','(0, 2)','(5, 0)'], hl:[{v:0}],
-    why:'The y-intercept is where the graph crosses the y-axis, where `x = 0`. **(0, -1)**' },
   { g:'flat', q:'What is `f(5)`?', c:['0','5','3','-1'], hl:[{v:5}],
     why:'The graph ends at the closed dot (5, 0). **`f(5) = 0`**' },
 
@@ -522,10 +502,6 @@ const QB = [
     why:'It starts with an open circle at `x = -5` (left out) and ends with a closed dot at `x = 4` (counts). **`-5 < x ≤ 4`**' },
   { g:'hump', q:'What is the range of this function?', c:['-2 ≤ y ≤ 4','1 < y ≤ 2','-2 < y ≤ 4','-5 < y ≤ 4'], hl:[{ys:[-2,4]}],
     why:'Lowest point is (1, -2) and highest is (-2, 4). Both are on the curve itself, so both count. The open circle at (-5, 1) doesn\'t change anything. **`-2 ≤ y ≤ 4`**' },
-  { g:'hump', q:'For how many values of `x` does `f(x) = 1`?', c:['2','3','1','0'], hl:[{h:1}],
-    why:'Draw a flat line across at `y = 1`. It touches the open circle at `x = -5`, but an open circle doesn\'t count. The curve crosses the line 2 other times, so there are **2** values of `x`.' },
-
-  // real-world
   { g:'snow', q:'What is the range of the snow depth?', ctx:'The graph shows the depth of snow during a 10-hour storm.', c:['2 ≤ y ≤ 12','0 ≤ y ≤ 12','0 ≤ y ≤ 10','2 ≤ x ≤ 12'], hl:[{ys:[2,12]}],
     why:'There was already 2 inches of snow at the start, and the deepest it got was 12 inches. **`2 ≤ y ≤ 12`**' },
   { g:'snow', q:'What is the domain of this function?', ctx:'The graph shows the depth of snow during a 10-hour storm.', c:['0 ≤ x ≤ 10','2 ≤ x ≤ 12','0 ≤ x ≤ 12','x ≥ 0'], hl:[{xs:[0,10]}],
