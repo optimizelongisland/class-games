@@ -188,12 +188,6 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
           <label class="p1">Player 1<input id="n1" maxlength="14" placeholder="Player 1" autocomplete="off"></label>
           <label class="p2" id="n2wrap" hidden>Player 2<input id="n2" maxlength="14" placeholder="Player 2" autocomplete="off"></label>
         </div>
-        <p class="lbl" style="margin-top:18px">Questions each</p>
-        <div class="lens" id="lens">
-          <button class="len" data-n="10" aria-pressed="false">10</button>
-          <button class="len" data-n="20" aria-pressed="false">20</button>
-          <button class="len" data-n="30" aria-pressed="true">30</button>
-        </div>
         <button class="go" id="start">Let's throw! ❄️</button>
         <p class="best" id="best"></p>
       </div>
@@ -593,11 +587,12 @@ const QB = [
 ];
 
 /* ---------------- state ---------------- */
-const S = { mode:'solo', per:30, players:[], turn:0, deck:[], qi:0, cur:null, phase:'q', sound:true };
+const S = { mode:'solo', per:30, // every game is 30 questions (no picker)
+  players:[], turn:0, deck:[], qi:0, cur:null, phase:'q', sound:true };
 const COLORS = ['#ff4d5e', '#2fd27d'];
 function bestKey(){ return 'snowball-slope8-best-' + S.per; }
 function loadBest(){ try { return +localStorage.getItem(bestKey()) || 0; } catch (e) { return 0; } }
-function showBest(){ const b = loadBest(); $('best').textContent = S.mode === 'solo' && b ? 'Best solo score for ' + S.per + ' questions: ' + b : ''; }
+function showBest(){ const b = loadBest(); $('best').textContent = S.mode === 'solo' && b ? 'Best solo score: ' + b : ''; }
 
 /* ---------------- setup ---------------- */
 function setMode(m){
@@ -608,7 +603,6 @@ function setMode(m){
 }
 $('mSolo').onclick = () => setMode('solo');
 $('mDuo').onclick = () => setMode('duo');
-$('lens').onclick = e => { const b = e.target.closest('.len'); if (!b) return; S.per = +b.dataset.n; for (const x of $('lens').children) x.setAttribute('aria-pressed', x === b); showBest(); };
 $('start').onclick = () => {
   audio();
   const n1 = $('n1').value.trim() || 'Player 1', n2 = $('n2').value.trim() || 'Player 2';
