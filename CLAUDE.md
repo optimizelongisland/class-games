@@ -5,6 +5,7 @@ Mrs. Kalinowski's math games site (GitHub Pages). Standing preferences from Roge
 ## Math formatting
 - Show fractions as stacked fractions, never with a "/" (in questions, choices, hints and worked answers).
 - Show worked solutions vertically, one step per line going down (not one long line).
+- Show every operation: write what you add or subtract under both sides, and when dividing write every term over the divisor (3y/3 = 6x/3 + 12/3).
 - Never write inverse operations sideways like `x + 2 - 2 = 6 - 2`. Write the `-2` under both sides on its own line, draw the line, and put the result below (use the `@` column rows in `steps()`).
 - When clearing fractions, multiply every term by the LCD (no common denominators) and write the multiplier in parentheses: (8)(1/8)x + (8)(1/4) = (8)(3/4).
 
