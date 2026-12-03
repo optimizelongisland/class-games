@@ -184,9 +184,6 @@ button,input{font:inherit;color:inherit}
     </div>
 
     <div class="tools">
-      <div class="toolrow">
-        <button class="pill2" id="probBtn" type="button" aria-expanded="false" aria-controls="probBox">📄 Show station problem</button>
-      </div>
       <div class="sprob" id="probBox" hidden>
         <p>Determine whether the sequence is arithmetic, geometric, or neither. Explain your reasoning.</p>
         <p class="seq" id="probSeq"></p>
@@ -276,6 +273,9 @@ const ST = {
   L: { clue: 'Subtract: 2nd term − 1st term. Remember, subtracting a negative is the same as adding.', seq: '-15, -12, -9, -6', type: 'arith',   val: [3, 1] }      // -15, -12, -9, -6
 };
 const LETTERS = Object.keys(ST);
+// ?home = Practice at home: the sequence shows on screen and there is no rotating
+const HOME = new URLSearchParams(location.search).has('home');
+const KEY = HOME ? 'cg-l7-home' : 'cg-l7-carousel';
 const COLORS = ['var(--red)','var(--orange)','var(--gold)','var(--green)','var(--cyan)','var(--blue)','var(--violet)','var(--pink)'];
 // clue after the first wrong pick on step 1, by the right answer's type
 const CLUE1 = {
@@ -291,8 +291,8 @@ const show = id => ['start','station','move','end'].forEach(s => $(s).hidden = s
 /* ---------- state (kept in sessionStorage so a refresh doesn't lose the ride) ---------- */
 let S = { start: null, idx: 0, done: {}, seen: {} };   // done[L] = true when the station is fully right
 let phase = 'start', st1 = false, st2 = false;
-function save(){ try { sessionStorage.setItem('cg-l7-carousel', JSON.stringify({ S, phase })); } catch (e) {} }
-function load(){ try { const v = JSON.parse(sessionStorage.getItem('cg-l7-carousel')); if (v && v.S && v.S.start) { S = v.S; phase = v.phase; } } catch (e) {} }
+function save(){ try { sessionStorage.setItem(KEY, JSON.stringify({ S, phase })); } catch (e) {} }
+function load(){ try { const v = JSON.parse(sessionStorage.getItem(KEY)); if (v && v.S && v.S.start) { S = v.S; phase = v.phase; } } catch (e) {} }
 
 const curLetter = () => LETTERS[(LETTERS.indexOf(S.start) + S.idx) % 12];
 const nextLetter = () => LETTERS[(LETTERS.indexOf(S.start) + S.idx + 1) % 12];
@@ -353,11 +353,12 @@ function enterStation(){
   document.querySelectorAll('.ch').forEach(b => { b.disabled = false; b.classList.remove('no', 'yes'); });
   $('fb1').textContent = ''; $('fb1').className = 'fb'; $('clue1').hidden = true; $('clue2').hidden = true;
   $('step2').hidden = true; $('doneBox').hidden = true;
-  setProb(false);
+  setProb();
   $('probSeq').innerHTML = q.seq.split(', ').map(t => { const m = t.match(/^(-?)(\d+)\/(\d+)$/); return m ? fracHTML((m[1] ? -1 : 1) * m[2], +m[3]) : t.replace('-', '&minus;'); }).join(',&nbsp;') + ', &hellip;';
   $('ans').value = ''; $('preview').innerHTML = ''; $('fb2').textContent = ''; $('fb2').className = 'fb';
   const last = S.idx >= 11;
-  $('ffTxt').textContent = last ? 'Teacher said you\'re done? Finish the carousel' : 'Teacher said to rotate? Go to Station ' + nextLetter();
+  $('ffTxt').textContent = HOME ? (last ? 'Finish practice' : 'Next problem: Station ' + nextLetter())
+    : last ? 'Teacher said you\'re done? Finish the carousel' : 'Teacher said to rotate? Go to Station ' + nextLetter();
   show('station'); drawTrack();
   save();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -429,13 +430,8 @@ function say(id, cls, txt){
   if (cls === 'bad') { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
 }
 
-function setProb(open){
-  $('probBox').hidden = !open;
-  $('probBtn').classList.toggle('on', open);
-  $('probBtn').setAttribute('aria-expanded', open);
-  $('probBtn').textContent = '📄 ' + (open ? 'Hide' : 'Show') + ' station problem';
-}
-$('probBtn').addEventListener('click', () => setProb($('probBox').hidden));
+// the sequence only shows in Practice at home mode (?home); in class students must read the printed card
+function setProb(){ $('probBox').hidden = !HOME; }
 
 
 /* ---------- moving on ---------- */
@@ -443,6 +439,7 @@ $('ffBtn').addEventListener('click', () => leave());
 function leave(){
   beep('go');
   if (S.idx >= 11) return finish();
+  if (HOME) { S.idx++; return enterStation(); }   // at home there is nowhere to walk to
   const N = nextLetter();
   phase = 'move';
   $('mSub').textContent = 'Rotate to the next station: Station ' + N + '.';
@@ -457,7 +454,7 @@ function finish(){
   phase = 'end';
   const n = LETTERS.filter(L => S.done[L]).length;
   $('eScore').textContent = n + ' of 12';
-  $('eAll').hidden = n !== 12; $('eShow').hidden = n === 12;
+  $('eAll').hidden = n !== 12; $('eShow').hidden = n === 12 || HOME;
   $('eTitle').textContent = n === 12 ? '🏆 Perfect ride! 🏆' : 'You rode the whole carousel!';
   $('eTrack').innerHTML = trackHTML(-1);
   $('trackCard').hidden = true;
@@ -466,7 +463,7 @@ function finish(){
 }
 $('again').addEventListener('click', () => {
   S = { start: null, idx: 0, done: {}, seen: {} }; phase = 'start';
-  try { sessionStorage.removeItem('cg-l7-carousel'); } catch (e) {}
+  try { sessionStorage.removeItem(KEY); } catch (e) {}
   $('trackCard').hidden = true; show('start'); sizeRing();
 });
 
@@ -507,6 +504,17 @@ function confetti(){
 }
 
 /* ---------- boot ---------- */
+if (HOME) {
+  document.title = 'Patterns Carousel: Practice at Home (Unit 5 Lesson 7)';
+  document.querySelector('.title h1').textContent = 'Practice at Home';
+  document.querySelector('#start .ask').textContent = 'Which problem do you want to start with?';
+  document.querySelector('#start .sub').textContent = 'Pick any letter. You\'ll go through all 12 problems from there.';
+  document.querySelector('#step1 .q').textContent = '1. Look at the sequence. What kind is it?';
+  $('doneMsg').textContent = 'Tap the button below for the next problem.';
+  $('doneMsg').className = '';
+  document.querySelectorAll('#end .sub')[1].hidden = true;
+  $('eAll').querySelector('small').hidden = true;
+}
 load();
 sizeRing();
 if (phase === 'station') enterStation();          // refresh mid-station: start that station over
