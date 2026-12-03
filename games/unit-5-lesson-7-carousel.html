@@ -154,6 +154,8 @@ button,input{font:inherit;color:inherit}
 @keyframes ride{50%{transform:translateY(-8px)}}
 .move .letter{margin:10px auto 22px}
 .small{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;padding:8px;font-size:.95rem}
+.allright{margin:14px auto 4px;max-width:22ch;padding:14px 18px;border-radius:20px;background:#e9fbf2;border:3px solid var(--green);font:400 clamp(1.5rem,5vw,2.2rem)/1.15 var(--fun);color:#14935c;animation:ride 1.6s ease-in-out infinite}
+.allright small{display:block;margin-top:6px;font:800 1.05rem/1.2 var(--disp);color:#2c6b4e}
 .end .score{font:400 clamp(3rem,12vw,5rem)/1 var(--fun);color:var(--green);margin:8px 0}
 .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:50}
 .confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fall linear forwards}
@@ -249,11 +251,12 @@ button,input{font:inherit;color:inherit}
 
   <!-- END -->
   <section id="end" class="card move end" hidden>
-    <p class="big">You rode the whole carousel!</p>
+    <p class="big" id="eTitle">You rode the whole carousel!</p>
+    <p class="allright" id="eAll" hidden>Congratulations, you got everything right!<small>Show this screen to Mrs. Kalinowski.</small></p>
     <p class="sub">Stations you finished all the way:</p>
     <p class="score" id="eScore">0 of 12</p>
     <div class="track" id="eTrack"></div>
-    <p class="sub" style="margin-top:16px">Show this screen to Mrs. Kalinowski.</p>
+    <p class="sub" id="eShow" style="margin-top:16px">Show this screen to Mrs. Kalinowski.</p>
     <p style="margin-top:14px"><button class="small" id="again" type="button">Start over</button></p>
   </section>
 
@@ -492,6 +495,8 @@ function finish(){
   phase = 'end';
   const n = LETTERS.filter(L => S.done[L]).length;
   $('eScore').textContent = n + ' of 12';
+  $('eAll').hidden = n !== 12; $('eShow').hidden = n === 12;
+  $('eTitle').textContent = n === 12 ? '🏆 Perfect ride! 🏆' : 'You rode the whole carousel!';
   $('eTrack').innerHTML = trackHTML(-1);
   $('trackCard').hidden = true;
   show('end'); save(); confetti();
