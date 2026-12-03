@@ -1703,6 +1703,7 @@ const MINI = {};
 
 function startMini(id, who, n, sup){
   const G = MINI[id], I = GAME_INFO[id], p = S.players[who];
+  if (G.init0) G.init0();
   T = { mode:'mini', id, G, who, n, sup:!!sup, kid:p.color, kidX:92, aim:{ a:-0.6, pw:.5 }, throwT:0, balls:0, used:0, targets:[], ball:null,
         pts:0, t:0, fx:[], done:false, wait:1.5, shake:0, left:null, lives:null,
         flakes:[...Array(60)].map(() => [rnd(0, WW), rnd(0, WH), rnd(1, 2.6), rnd(20, 50)]) };
@@ -1793,6 +1794,19 @@ function miniUp(e){
   if (T.G.up) T.G.up(wpt(e), e);
 }
 for (const ev of ['pointerup', 'mouseup', 'pointercancel']) window.addEventListener(ev, miniUp);
+// pinball with a mouse: left button = left flipper, right button = right flipper (taps on a touchscreen still use the left and right sides)
+const PB_MOUSE = !!(window.matchMedia && matchMedia('(pointer: fine)').matches);
+const pbOn = () => T && T.mode === 'mini' && T.id === 'pinball' && S.phase === 'mini';
+let pbTouch = 0; // a tap on a touchscreen also sends a pretend mouse click afterwards: ignore that one
+cv.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') pbTouch = performance.now(); });
+cv.addEventListener('mousedown', e => {
+  if (performance.now() - pbTouch < 1000) return;
+  if (!pbOn() || T.done || T.wait > 0 || (e.button !== 0 && e.button !== 2)) return;
+  e.preventDefault(); audio();
+  const sd = e.button === 2 ? 'R' : 'L'; T.hold['mb' + e.button] = sd; T.fl[sd].flick = .15; T.lastDown = performance.now();
+});
+window.addEventListener('mouseup', e => { if (pbOn()) delete T.hold['mb' + e.button]; });
+cv.addEventListener('contextmenu', e => { if (pbOn() || (T && T.id === 'pinball')) e.preventDefault(); });
 function miniKey(e, down){
   if (!T || T.mode !== 'mini' || T.done || T.wait > 0 || !T.G.key) return;
   if ((e.key === ' ' || e.key === 'Enter') && document.activeElement && document.activeElement.tagName === 'BUTTON') return;
@@ -2026,6 +2040,7 @@ const PB_WALL = [[312, 395], [312, 150], [322, 105], [345, 70], [380, 47], [430,
 MINI.pinball = {
   how:'Tap or click the left side for the left flipper and the right side for the right flipper (or use the ← → keys). Hit the snowman bumpers and light up all 3 stars!',
   tip:'👈 left flipper · right flipper 👉',
+  init0(){ if (PB_MOUSE) { this.tip = '🖱 Left click = left flipper · right click = right flipper'; this.how = 'Left click for the left flipper and right click for the right flipper (or use the ← → keys). On a touchscreen, tap the left or right side. Hit the snowman bumpers and light up all 3 stars!'; } },
   keepTip:true, noSnow:true,
   init(T){
     T.left = T.total = isLong(T.n) ? 25 : 14;
@@ -2038,8 +2053,8 @@ MINI.pinball = {
     T.fl = { L:{ a:PB.L.rest, w:0, flick:0 }, R:{ a:PB.R.rest, w:0, flick:0 } };
     T.hold = {}; T.keyL = false; T.keyR = false; T.pb = null; T.respawn = .3; T.lost = 0; T.nb = 0; T.sets = 0;
   },
-  down(p, e){ const side = p.x < 500 ? 'L' : 'R'; T.hold[e && e.pointerId != null ? e.pointerId : 'm'] = side; T.fl[side].flick = .15; },
-  up(p, e){ delete T.hold[e && e.pointerId != null ? e.pointerId : 'm']; },
+  down(p, e){ if (e && (e.pointerType === 'mouse' || e.type === 'click')) return; const side = p.x < 500 ? 'L' : 'R'; T.hold[e && e.pointerId != null ? e.pointerId : 'm'] = side; T.fl[side].flick = .15; },
+  up(p, e){ if (e && e.pointerType === 'mouse') return; delete T.hold[e && e.pointerId != null ? e.pointerId : 'm']; },
   key(k, down){
     if (['ArrowLeft', 'z', 'Z', 'a', 'A'].includes(k)) { T.keyL = down; if (down) T.fl.L.flick = .12; return true; }
     if (['ArrowRight', '/', 'm', 'M', 'l', 'L'].includes(k)) { T.keyR = down; if (down) T.fl.R.flick = .12; return true; }
@@ -2101,7 +2116,7 @@ MINI.pinball = {
     ctx.fillStyle = '#f7fbff'; ctx.beginPath(); ctx.moveTo(0, 470); for (let x = 0; x <= WW; x += 20) ctx.lineTo(x, 470 - Math.sin(x / 90) * 10); ctx.lineTo(WW, WH); ctx.lineTo(0, WH); ctx.fill();
     for (const [x, s] of [[40, .7], [120, .9], [250, .6], [760, .65], [880, .95], [960, .7]]) tree(x, 476, s);
     const on = s => (s === 'L' ? T.keyL : T.keyR) || Object.values(T.hold).includes(s);
-    for (const [s, x, lab] of [['L', 155, '◀ TAP HERE'], ['R', 845, 'TAP HERE ▶']]) {
+    for (const [s, x, lab] of [['L', 155, PB_MOUSE ? '◀ LEFT CLICK' : '◀ TAP HERE'], ['R', 845, PB_MOUSE ? 'RIGHT CLICK ▶' : 'TAP HERE ▶']]) {
       ctx.globalAlpha = on(s) ? 1 : .8; bigText(lab, x, 230, 34, on(s) ? '#ffd23f' : '#fff');
       ctx.font = '700 22px Bricolage Grotesque, system-ui'; ctx.fillStyle = '#1f3b66'; ctx.textAlign = 'center'; ctx.fillText(s === 'L' ? 'left flipper' : 'right flipper', x, 264); ctx.globalAlpha = 1;
     }
