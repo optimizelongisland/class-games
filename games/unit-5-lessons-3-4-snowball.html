@@ -184,8 +184,7 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
           <li>Pick an answer. Stuck? Tap <b>💡 Hint</b>.</li>
           <li id="soloRule">Right on the 1st try: <b>10 snowballs</b>. 2nd try: <b>5</b>.</li>
           <li id="duoRule" hidden>Right answer: <b>5 snowballs</b>. Miss it and your partner can <b>steal</b> it.</li>
-          <li>Click where you want each snowball to go.</li>
-          <li>Every 3 right: a bonus <b>dodge round</b>.</li>
+          <li>Every right answer unlocks the next <b>snow game</b>: Snowball Throw, Ice Crystal Blast, Ski Run, Snowball Pinball, Snowman Stack, Dodge Round, Snowball Ping Pong, Snow Curling and Sled Jump.</li>
         </ol>
       </div>
     </div>
@@ -629,16 +628,16 @@ function pick(k, btn){
     for (const b of all) b.disabled = true;
     btn.classList.add('right');
     p.score += 100; if (S.cur.stealing) p.steals++; else p.right++;
-    // every 3rd right answer (steals count) earns a dodge bonus round after the throw
-    if ((p.right + p.steals) % 3 === 0) S.dodgeFor = who;
     let balls;
     let sup = false;
+    // the snow game this player plays next (they take turns through all 9)
+    const gid = gameFor(who), gi = GAME_INFO[gid]; S.nextBtn = gi.btn;
     // solo: 10 snowballs on the 1st try, 5 on the 2nd try. 2 players: always 5.
     balls = duo || S.cur.retried ? 5 : 10;
     if (S.cur.stealing) {} else if (S.cur.retried) p.streak = 0; else { p.streak++; if (p.streak % 3 === 0) sup = true; }
     sfx('right');
     $('bar').innerHTML = barHTML();
-    explain(true, (S.cur.stealing ? 'Stolen! +100' : S.cur.retried ? 'Got it on the 2nd try! +100 · 5 snowballs' : duo ? 'Nice! +100' : 'Nice! +100 · 10 snowballs'), sup ? '🔥 3 in a row! Your last snowball is a ⭐ super snowball!' : '', () => startThrow(who, balls, sup));
+    explain(true, (S.cur.stealing ? 'Stolen! +100' : S.cur.retried ? 'Got it on the 2nd try! +100 · ' + gi.amt(5) : duo ? 'Nice! +100' : 'Nice! +100 · ' + gi.amt(10)), sup ? supMsg(gid) : '', () => startReward(who, balls, sup));
   } else {
     btn.classList.add('wrong'); btn.disabled = true;
     sfx('wrong');
@@ -690,13 +689,11 @@ function explain(good, head, extra, next, msg){
   if (q.g && q.hl && !msg) $('gbox').innerHTML = graphSVG(GR[q.g], q.hl);
   if ($('hintBtn')) $('hintBtn').hidden = true;
   $('fb').innerHTML = '<div class="fb ' + (good ? 'good' : 'bad') + '"><h3>' + esc(head) + '</h3>' + (msg ? '<p>' + msg + '</p>' : good ? '' : '<p>' + prose(q.why) + '</p>') + (extra ? '<p style="color:var(--gold);font-weight:700">' + extra + '</p>' : '') +
-    '<div class="acts"><button class="btn' + (good ? ' gold' : '') + '" id="nx">' + (good ? 'Throw snowballs! ❄️' : (S.qi + 1 >= S.deck.length ? 'See results' : 'Next question')) + '</button></div></div>';
+    '<div class="acts"><button class="btn' + (good ? ' gold' : '') + '" id="nx">' + (good ? (S.nextBtn || 'Throw snowballs! ❄️') : (S.qi + 1 >= S.deck.length ? 'See results' : 'Next question')) + '</button></div></div>';
   $('nx').onclick = next; $('nx').focus({ preventScroll:true });
   $('fb').scrollIntoView({ behavior:'smooth', block:'nearest' });
 }
 function nextQ(){
-  // a bonus dodge round after every 3 right answers
-  if (S.dodgeFor != null) { const w = S.dodgeFor; S.dodgeFor = null; return startDodge(w); }
   S.qi++; askTurn();
 }
 
@@ -926,7 +923,7 @@ function startThrow(who, balls, sup){
   // no Throw button: a click or tap on the scene throws. Students can skip the throwing game.
   $('after').innerHTML = '<button class="btn alt" id="skipThrow">Skip the snowball game ⏭</button>';
   $('skipThrow').onclick = () => { cancelAnimationFrame(raf); S.phase = 'q'; $('tip').style.opacity = 0; nextQ(); };
-  $('tip').style.opacity = 1;
+  $('tip').textContent = '❄️ Click where you want the snowball to go'; $('tip').style.opacity = 1;
   sizeStage(); hud();
   cancelAnimationFrame(raf); let last = performance.now();
   const loop = now => { const dt = Math.min(0.04, (now - last) / 1000); last = now; step(dt); draw(); if (S.phase === 'throw') raf = requestAnimationFrame(loop); };
@@ -942,6 +939,7 @@ const MAXPULL = 190, MAXV = 1080, GRAV = 900;
 // Controls. Mouse / trackpad: point to aim (no button held), click to throw.
 // Touch: put a finger down, slide to aim, lift to throw. Never depends on holding a button down.
 function aimAt(e){
+  if (T.mode === 'mini') { if (!T.done && T.wait <= 0 && T.G.move) T.G.move(wpt(e)); return; }
   if (T.mode === 'dodge') { T.kidX = Math.max(50, Math.min(WW - 50, wpt(e).x)); return; }
   const p = wpt(e); T.kbd = false;
   (T.hist = T.hist || []).push([performance.now(), T.tgt]); if (T.hist.length > 40) T.hist.shift();
@@ -963,6 +961,7 @@ cv.addEventListener('pointerleave', () => { if (!T) return; const h = (T.hist ||
 // Only the first one counts: once a snowball is in the air, the rest are ignored.
 const tap = e => {
   if (!T) return; audio();
+  if (T.mode === 'mini') return miniPtr(e);
   if (e.type === 'pointerdown' && e.pointerType === 'touch') { aimAt(e); T.touching = true; return; }
   if (e.clientX !== undefined && e.type !== 'click') aimAt(e);
   throwNow();
@@ -974,6 +973,7 @@ cv.addEventListener('pointercancel', () => { if (T) T.touching = false; });
 function dragVel(){ return null; }
 // keyboard: arrows aim, space throws
 document.addEventListener('keydown', e => {
+  if (S.phase === 'mini' && T) return miniKey(e, true);
   if (S.phase === 'dodge' && T) { if (e.key === 'ArrowLeft') { T.kdir = -1; e.preventDefault(); } if (e.key === 'ArrowRight') { T.kdir = 1; e.preventDefault(); } return; }
   if (S.phase !== 'throw' || !T || T.done) return;
   const mv = { ArrowUp:[0, -20], ArrowDown:[0, 20], ArrowLeft:[-20, 0], ArrowRight:[20, 0] }[e.key];
@@ -1097,14 +1097,14 @@ function step2(dt){ const save = T.done; T.done = true; step(dt); T.done = save;
 const DODGE_TIME = 15;
 const DODGE_SPEED = 1.3; // incoming snowballs fly this much faster than the original dodge round
 document.addEventListener('keyup', e => { if (T && T.mode === 'dodge' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) T.kdir = 0; });
-function startDodge(who){
+function startDodge(who, n, sup){
   const p = S.players[who];
   T = sceneSetup({ mode:'dodge', who, kid:p.color, kidX:WW / 2, kdir:0, aim:{ a:-0.6, pw:.5 }, throwT:0, balls:0, used:0, targets:[], ball:null, fx:[], t:0,
-        lives:3, pts:0, dodged:0, wait:2.4, left:DODGE_TIME, spawn:0, sb:[], hurt:0, done:false });
+        sup:!!sup, total:n ? (isLong(n) ? 15 : 9) : DODGE_TIME, lives:3, pts:0, dodged:0, wait:2.4, left:n ? (isLong(n) ? 15 : 9) : DODGE_TIME, spawn:0, sb:[], hurt:0, done:false });
   S.phase = 'dodge';
   show('throw');
   $('bar2').innerHTML = barHTML();
-  $('thTitle').textContent = '🏃 Bonus dodge round, ' + p.name + '!';
+  $('thTitle').textContent = '🏃 Dodge Round, ' + p.name + '!';
   $('thSub').textContent = 'Move the mouse left and right (or use the arrow keys) to dodge';
   $('after').innerHTML = '<button class="btn alt" id="skipDodge">Skip the dodge round ⏭</button>';
   $('skipDodge').onclick = () => { cancelAnimationFrame(raf); S.phase = 'q'; $('tip').textContent = '❄️ Click where you want the snowball to go'; S.qi++; askTurn(); };
@@ -1127,7 +1127,7 @@ function stepDodge(dt){
   if (T.wait > 0) { T.wait -= dt; if (T.wait <= 0) { T.fx.push({ kind:'combo', txt:'GO!', t:0, life:.8 }); $('tip').style.opacity = 0; } return; }
   T.left -= dt;
   // snowballs come faster as time runs out
-  const prog = 1 - T.left / DODGE_TIME;
+  const prog = 1 - T.left / (T.total || DODGE_TIME);
   T.spawn -= dt;
   if (T.spawn <= 0) {
     T.spawn = 1.05 - 0.55 * prog;
@@ -1164,6 +1164,7 @@ function dodgeDone(survived){
   if (survived) { T.pts += 200; T.fx.push({ kind:'combo', txt:'YOU SURVIVED! +200', t:0, life:2 }); sfx('big'); }
   else T.fx.push({ kind:'combo', txt:'Out of hearts!', t:0, life:2 });
   T.sb = [];
+  if (T.sup && T.pts > 0) { T.pts *= 2; T.fx.push({ kind:'combo', txt:'🔥 Double points! +' + T.pts, t:0, life:2 }); }
   const p = S.players[T.who]; p.score += T.pts;
   $('bar2').innerHTML = barHTML();
   $('thTitle').textContent = (survived ? 'You made it! ' : 'Nice try! ') + '+' + T.pts;
@@ -1536,6 +1537,754 @@ function ornament(t){
   tag(x, y + 38, '500');
 }
 function tag(x, y, s){ if (!s) return; ctx.font = '800 17px Bricolage Grotesque, system-ui'; ctx.textAlign = 'center'; const w = ctx.measureText(s).width + 16; ctx.fillStyle = '#000b'; rr(x - w / 2, y - 15, w, 24, 12); ctx.fill(); ctx.fillStyle = '#ffd23f'; ctx.fillText(s, x, y + 3); }
+
+/* ---------------- 9 snow games: a different one after each right answer ---------------- */
+// Each player moves through this list, one game per right answer, then it starts over.
+const GAMES = ['throw', 'target', 'ski', 'pinball', 'stack', 'dodge', 'pong', 'curl', 'sled'];
+const isLong = n => n >= 10;
+const GAME_INFO = {
+  throw:  { icon:'❄️', name:'Snowball Throw', btn:'Throw snowballs! ❄️', amt:n => n + ' snowballs' },
+  target: { icon:'🎯', name:'Ice Crystal Blast', btn:'Play Ice Crystal Blast! 🎯', amt:n => (isLong(n) ? 20 : 12) + '-second Ice Crystal Blast' },
+  ski:    { icon:'⛷️', name:'Ski Run', btn:'Hit the Ski Run! ⛷️', amt:n => (isLong(n) ? 20 : 12) + '-second Ski Run' },
+  pinball:{ icon:'🕹️', name:'Snowball Pinball', btn:'Play Snowball Pinball! 🕹️', amt:n => (isLong(n) ? 25 : 14) + '-second Snowball Pinball' },
+  stack:  { icon:'⛄', name:'Snowman Stack', btn:'Build a Snowman Stack! ⛄', amt:n => n + ' snowballs to stack' },
+  dodge:  { icon:'🏃', name:'Dodge Round', btn:'Play the Dodge Round! 🏃', amt:n => (isLong(n) ? 15 : 9) + '-second Dodge Round' },
+  pong:   { icon:'🏓', name:'Snowball Ping Pong', btn:'Play Snowball Ping Pong! 🏓', amt:n => (isLong(n) ? 25 : 14) + '-second Ping Pong' },
+  curl:   { icon:'🥌', name:'Snow Curling', btn:'Play Snow Curling! 🥌', amt:n => (isLong(n) ? 5 : 3) + ' curling stones' },
+  sled:   { icon:'🛷', name:'Sled Jump', btn:'Ride the Sled Jump! 🛷', amt:n => (isLong(n) ? 20 : 12) + '-second Sled Jump' },
+};
+function gameFor(who){ const p = S.players[who]; return GAMES[(p.gn || 0) % GAMES.length]; }
+function supMsg(id){ return id === 'throw' ? '🔥 3 in a row! Your last snowball is a ⭐ super snowball!' : '🔥 3 in a row! Double points in this game!'; }
+function startReward(who, n, sup){
+  const p = S.players[who], id = gameFor(who);
+  p.gn = (p.gn || 0) + 1;
+  if (id === 'throw') return startThrow(who, n, sup);
+  if (id === 'dodge') return startDodge(who, n, sup);
+  startMini(id, who, n, sup);
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const MINI = {};
+
+function startMini(id, who, n, sup){
+  const G = MINI[id], I = GAME_INFO[id], p = S.players[who];
+  T = { mode:'mini', id, G, who, n, sup:!!sup, kid:p.color, kidX:92, aim:{ a:-0.6, pw:.5 }, throwT:0, balls:0, used:0, targets:[], ball:null,
+        pts:0, t:0, fx:[], done:false, wait:1.5, shake:0, left:null, lives:null,
+        flakes:[...Array(60)].map(() => [rnd(0, WW), rnd(0, WH), rnd(1, 2.6), rnd(20, 50)]) };
+  G.init(T);
+  S.phase = 'mini';
+  show('throw');
+  $('bar2').innerHTML = barHTML();
+  $('thTitle').textContent = I.icon + ' ' + I.name + ', ' + p.name + '!';
+  $('thSub').textContent = G.how + (sup ? ' 🔥 Double points!' : '');
+  $('after').innerHTML = '<button class="btn alt" id="skipMini">Skip this game ⏭</button>';
+  $('skipMini').onclick = () => { cancelAnimationFrame(raf); S.phase = 'q'; $('tip').style.opacity = 0; nextQ(); };
+  $('tip').textContent = G.tip; $('tip').style.opacity = 1;
+  if (T.balls) miniBalls(); else { $('balls').innerHTML = ''; $('tpts').textContent = '+0'; }
+  T.fx.push({ kind:'combo', txt:I.icon + ' ' + I.name, t:0, life:1.6 });
+  sizeStage();
+  cancelAnimationFrame(raf); let last = performance.now();
+  const loop = now => { const dt = Math.min(0.04, (now - last) / 1000); last = now; stepMini(dt); drawMini(); if (S.phase === 'mini' || S.phase === 'miniEnd') raf = requestAnimationFrame(loop); };
+  raf = requestAnimationFrame(loop);
+}
+function stepMini(dt){
+  T.t += dt;
+  for (const f of T.flakes) { f[1] += f[3] * dt; f[0] += Math.sin(T.t + f[1] * .02) * 10 * dt; if (f[1] > WH) { f[1] = -5; f[0] = rnd(0, WW); } }
+  for (const f of T.fx) f.t += dt;
+  T.fx = T.fx.filter(f => f.t < f.life);
+  if (T.done) { T.G.step(dt, false); return; }
+  if (T.wait > 0) { T.wait -= dt; if (T.wait <= 0) { T.fx.push({ kind:'combo', txt:'GO!', t:0, life:.8 }); T.goT = T.t; } T.G.step(dt, false); return; }
+  if (!T.G.keepTip && T.t - T.goT > 3) $('tip').style.opacity = 0;
+  if (T.left != null) { T.left -= dt; if (T.left <= 0) { T.left = 0; return miniDone('Time!'); } }
+  T.G.step(dt, true);
+  if (T.pts < 0) T.pts = 0;
+  $('tpts').textContent = '+' + T.pts;
+}
+function miniDone(msg){
+  if (T.done) return;
+  T.done = true; S.phase = 'miniEnd';
+  const p = S.players[T.who];
+  if (T.sup && T.pts > 0) { T.pts *= 2; T.fx.push({ kind:'combo', txt:'🔥 Double points! +' + T.pts, t:0, life:2.2 }); }
+  else T.fx.push({ kind:'combo', txt:msg || 'Time!', t:0, life:2.2 });
+  sfx('big');
+  p.score += T.pts;
+  $('bar2').innerHTML = barHTML();
+  $('thTitle').textContent = (T.pts >= 600 ? 'Snow-tastic! ' : T.pts >= 250 ? 'Great job! ' : T.pts > 0 ? 'Nice! ' : 'Nice try! ') + '+' + T.pts;
+  $('thSub').textContent = (T.G.sum ? T.G.sum() + ' · ' : '') + p.name + ' now has ' + p.score + ' points';
+  $('tpts').textContent = '+' + T.pts; $('tip').style.opacity = 0;
+  $('after').innerHTML = '<button class="btn" id="nx4">' + (S.qi + 1 >= S.deck.length ? 'See results' : 'Next question') + '</button>';
+  $('nx4').onclick = () => { cancelAnimationFrame(raf); S.phase = 'q'; nextQ(); };
+  $('nx4').focus({ preventScroll:true });
+}
+function miniBalls(){ $('balls').innerHTML = [...Array(T.balls)].map((_, i) => '<i class="' + (i < T.used ? 'used' : '') + '"></i>').join(''); $('tpts').textContent = '+' + T.pts; }
+function pop(x, y, txt, big){ T.fx.push({ kind:'pop', x:clamp(x, 60, WW - 60), y:clamp(y, 70, WH - 20), txt, t:0, life:.9, big:!!big }); }
+function bigText(txt, x, y, size, fill){ ctx.font = '800 ' + size + 'px Bricolage Grotesque, system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = '#000'; ctx.fillStyle = fill || '#fff'; ctx.strokeText(txt, x, y); ctx.fillText(txt, x, y); }
+function drawMini(){
+  const s = T.scale * T.dpr;
+  T.shake = Math.max(0, (T.shake || 0) - 0.6);
+  const sx = T.shake ? rnd(-T.shake, T.shake) : 0, sy = T.shake ? rnd(-T.shake, T.shake) : 0;
+  ctx.setTransform(s, 0, 0, s, sx * s, sy * s);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  T.G.draw();
+  // effects (same look as the throwing game)
+  for (const f of T.fx) {
+    const k = f.t / f.life;
+    if (f.kind === 'chunk') { ctx.globalAlpha = 1 - k; ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(f.x + f.vx * f.t, f.y + f.vy * f.t + 400 * f.t * f.t, 4 * (1 - k) + 1, 0, 7); ctx.fill(); }
+    if (f.kind === 'pop') { ctx.globalAlpha = 1 - k * k; bigText(f.txt, f.x, f.y - 60 * k, f.big ? 40 : 30, f.big ? '#ffd23f' : '#fff'); }
+    if (f.kind === 'combo') { ctx.globalAlpha = 1 - k * k; ctx.font = '800 ' + Math.round(40 + 14 * Math.sin(Math.min(1, k * 3) * Math.PI)) + 'px Bricolage Grotesque, system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 7; ctx.strokeStyle = '#000'; ctx.fillStyle = '#ff4fa8'; ctx.strokeText(f.txt, WW / 2, 120 - 20 * k); ctx.fillText(f.txt, WW / 2, 120 - 20 * k); }
+  }
+  ctx.globalAlpha = 1;
+  if (!T.G.noSnow) { ctx.fillStyle = '#fff'; ctx.globalAlpha = .75; for (const [x, y, r] of T.flakes) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
+  if (T.lives != null) { ctx.font = '26px system-ui'; ctx.textAlign = 'left'; for (let i = 0; i < 3; i++) { ctx.globalAlpha = i < T.lives ? 1 : .25; ctx.fillText('❤️', 18 + i * 34, 40); } ctx.globalAlpha = 1; }
+  if (T.left != null && !T.done && T.wait <= 0) bigText(Math.ceil(T.left) + 's', WW / 2, 44, 30);
+  if (T.G.overlay) T.G.overlay();
+  if (T.hurt > 0 && Math.floor(T.hurt * 10) % 2) { ctx.fillStyle = 'rgba(255,77,94,.16)'; ctx.fillRect(0, 0, WW, WH); }
+}
+// pointer and keys for the mini games
+function miniPtr(e){
+  if (T.done || T.wait > 0) return;
+  if (e.type === 'pointerup' || e.type === 'mouseup') return; // handled on window
+  if (e.type === 'mousedown' && window.PointerEvent) return;   // the pointerdown already counted
+  if (e.type === 'click' && performance.now() - (T.lastDown || 0) < 700) return;
+  T.lastDown = performance.now();
+  const p = wpt(e), G = T.G;
+  if (G.move) G.move(p);
+  if (G.down) G.down(p, e);
+  if (e.type === 'click' && G.up) G.up(p, e);
+}
+function miniUp(e){
+  if (!T || T.mode !== 'mini' || S.phase !== 'mini') return;
+  if (e.type === 'mouseup' && window.PointerEvent) return;
+  if (T.G.up) T.G.up(wpt(e), e);
+}
+for (const ev of ['pointerup', 'mouseup', 'pointercancel']) window.addEventListener(ev, miniUp);
+function miniKey(e, down){
+  if (!T || T.mode !== 'mini' || T.done || T.wait > 0 || !T.G.key) return;
+  if ((e.key === ' ' || e.key === 'Enter') && document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+  if (T.G.key(e.key, down)) e.preventDefault();
+}
+document.addEventListener('keyup', e => { if (S.phase === 'mini') miniKey(e, false); });
+
+/* ---- 🎯 Ice Crystal Blast: throw snowballs at floating ice crystals ---- */
+MINI.target = {
+  how:'Click or tap the floating ice crystals and snow globes. ⭐ Gold crystals are worth the most. Don’t splash the hot cocoa!',
+  tip:'🎯 Click the ice crystals!',
+  init(T){
+    sceneSetup(T); T.left = T.total = isLong(T.n) ? 20 : 12; T.items = []; T.shots = []; T.spawn = 0; T.cool = 0; T.hits = 0; T.tgt = { x:600, y:250 };
+    for (let i = 0; i < 4; i++) { const c = this.make(); c.y = rnd(140, 380); c.x = rnd(320, 900); T.items.push(c); }
+  },
+  make(){
+    const r = Math.random(), kind = r < .1 ? 'gold' : r < .22 ? 'cocoa' : r < .44 ? 'small' : r < .62 ? 'globe' : 'crystal';
+    const R = { gold:26, cocoa:30, small:20, globe:32, crystal:30 }[kind], pts = { gold:200, cocoa:-50, small:100, globe:75, crystal:50 }[kind];
+    const prog = T.total ? 1 - T.left / T.total : 0, sp = (kind === 'small' || kind === 'gold' ? 1.45 : 1) * rnd(70, 110) * (1 + .6 * prog);
+    const side = Math.random() < .65 ? 0 : Math.random() < .5 ? -1 : 1;
+    const c = { kind, r:R, pts, rot:kind === 'cocoa' ? 0 : rnd(0, 6), spin:kind === 'cocoa' ? 0 : rnd(-1.2, 1.2), wob:rnd(0, 6), hit:false, ht:0 };
+    if (!side) Object.assign(c, { x:rnd(280, 960), y:WH + 40, vx:rnd(-30, 30), vy:-sp });
+    else Object.assign(c, { x:side < 0 ? -40 : WW + 40, y:rnd(60, 300), vx:-side * sp * 1.3, vy:rnd(-15, 15) });
+    return c;
+  },
+  move(p){ T.tgt = p; T.aim.a = Math.atan2(p.y - HAND.y, p.x - HAND.x); },
+  down(p){
+    if (T.cool > 0) return;
+    T.cool = .15; T.throwT = .25;
+    const d = Math.hypot(p.x - HAND.x, p.y - HAND.y);
+    T.shots.push({ x0:HAND.x, y0:HAND.y, x:HAND.x, y:HAND.y, tx:p.x, ty:p.y, t:0, ft:.1 + d / 2600 });
+    sfx('throw');
+  },
+  key(k, down){
+    if (!down) return false;
+    const mv = { ArrowUp:[0, -30], ArrowDown:[0, 30], ArrowLeft:[-30, 0], ArrowRight:[30, 0] }[k];
+    if (mv) { this.move({ x:clamp(T.tgt.x + mv[0], 150, WW - 10), y:clamp(T.tgt.y + mv[1], 10, WH - 20) }); return true; }
+    if (k === ' ' || k === 'Enter') { this.down(T.tgt); return true; }
+    return false;
+  },
+  step(dt, live){
+    if (T.throwT > 0) T.throwT -= dt;
+    T.cool -= dt;
+    if (live) { T.spawn -= dt; if (T.spawn <= 0 && T.items.length < 10) { T.spawn = rnd(.35, .6) * (1 - .35 * (1 - T.left / T.total)); T.items.push(this.make()); } }
+    for (const c of T.items) { if (!live && !T.done) continue; c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.spin * dt; if (c.hit) c.ht += dt; }
+    T.items = T.items.filter(c => !(c.hit && c.ht > .35) && c.y > -80 && c.x > -80 && c.x < WW + 80);
+    for (const s of T.shots) {
+      const k0 = Math.min(1, s.t / s.ft); s.t += dt; const k1 = Math.min(1, s.t / s.ft);
+      for (let i = 1; i <= 4 && !s.gone; i++) {
+        const k = k0 + (k1 - k0) * i / 4;
+        s.x = s.x0 + (s.tx - s.x0) * k; s.y = s.y0 + (s.ty - s.y0) * k - Math.sin(k * Math.PI) * 40;
+        for (const c of T.items) if (!c.hit && Math.hypot(c.x - s.x, c.y - s.y) < c.r + 10) { this.hit(c); s.gone = true; break; }
+      }
+      if (!s.gone && k1 >= 1) { s.gone = true; splat(s.x, s.y, '#fff'); sfx('poof'); }
+    }
+    T.shots = T.shots.filter(s => !s.gone);
+  },
+  hit(c){
+    if (T.done) return;
+    c.hit = true; T.pts += c.pts;
+    splat(c.x, c.y, { gold:'#ffd23f', cocoa:'#8b5a2b', globe:'#dff3ff', small:'#bfefff', crystal:'#bfefff' }[c.kind]);
+    if (c.pts > 0) { T.hits++; pop(c.x, c.y - 20, '+' + c.pts, c.kind === 'gold'); sfx(c.kind === 'gold' ? 'big' : 'hit'); }
+    else { pop(c.x, c.y - 20, 'Splash! −50'); sfx('wrong'); T.shake = 6; }
+  },
+  sum(){ return T.hits + ' crystals smashed'; },
+  draw(){
+    drawBG(); pile(52, GROUND); kid();
+    for (const c of T.items) crystalArt(c);
+    for (const s of T.shots) snowball(s.x, s.y, 9);
+    if (!T.done && T.tgt) { ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(T.tgt.x, T.tgt.y, 15, 0, 7); ctx.stroke(); }
+  },
+};
+function crystalArt(c){
+  ctx.save(); ctx.translate(c.x, c.y + Math.sin(T.t * 2 + c.wob) * 4);
+  if (c.hit) { const k = Math.min(1, c.ht / .35); ctx.globalAlpha = 1 - k; ctx.scale(1 + k * .6, 1 + k * .6); }
+  const r = c.r;
+  if (c.kind === 'cocoa') {
+    ctx.strokeStyle = '#ffffffaa'; ctx.lineWidth = 3;
+    for (const dx of [-8, 6]) { ctx.beginPath(); ctx.moveTo(dx, -r * .7); ctx.quadraticCurveTo(dx + 8, -r - 6, dx, -r - 16); ctx.stroke(); }
+    ctx.fillStyle = '#d94a4a'; rr(-r * .75, -r * .6, r * 1.5, r * 1.35, 8); ctx.fill();
+    ctx.strokeStyle = '#d94a4a'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(r * .78, 0, r * .35, -1.3, 1.3); ctx.stroke();
+    ctx.fillStyle = '#6b3a1e'; ctx.beginPath(); ctx.ellipse(0, -r * .6, r * .75, 6, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillRect(-10, -r * .6 - 6, 8, 7); ctx.fillRect(3, -r * .6 - 4, 8, 7);
+    ctx.fillStyle = '#ffffff'; ctx.font = '800 14px system-ui'; ctx.textAlign = 'center'; ctx.fillText('♥', 0, r * .3);
+  } else if (c.kind === 'globe') {
+    ctx.fillStyle = '#8a5a3a'; rr(-r * .7, r * .62, r * 1.4, r * .45, 6); ctx.fill();
+    const g = ctx.createRadialGradient(-r * .3, -r * .3, 2, 0, 0, r); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#bfe6ff');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = '#1f7a4d'; ctx.beginPath(); ctx.moveTo(0, -r * .55); ctx.lineTo(r * .4, r * .4); ctx.lineTo(-r * .4, r * .4); ctx.fill();
+    ctx.fillStyle = '#fff'; for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.arc(Math.cos(i * 2.3 + T.t) * r * .6, Math.sin(i * 1.7 + T.t * 1.3) * r * .6, 2, 0, 7); ctx.fill(); }
+    ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(-r * .4, -r * .45, r * .25, r * .14, -.6, 0, 7); ctx.fill();
+  } else {
+    ctx.rotate(c.rot * .3);
+    const gold = c.kind === 'gold', g = ctx.createLinearGradient(-r, -r, r, r);
+    if (gold) { g.addColorStop(0, '#fff6c8'); g.addColorStop(.5, '#ffd23f'); g.addColorStop(1, '#e09a00'); }
+    else { g.addColorStop(0, '#ffffff'); g.addColorStop(.5, '#a8e6ff'); g.addColorStop(1, '#4fb3f0'); }
+    if (gold) { ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 18; }
+    ctx.fillStyle = g; ctx.beginPath(); for (let i = 0; i < 6; i++) ctx.lineTo(Math.cos(i * Math.PI / 3) * r, Math.sin(i * Math.PI / 3) * r); ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.strokeStyle = gold ? '#fff8' : '#ffffffd0'; ctx.lineWidth = 2;
+    for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3 + Math.PI / 6, cx = Math.cos(a) * r * .62, cy = Math.sin(a) * r * .62; ctx.beginPath(); ctx.moveTo(-cx, -cy); ctx.lineTo(cx, cy); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.ellipse(-r * .35, -r * .4, r * .22, r * .12, -.6, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* ---- ⛷️ Ski Run: an old-school top-down ski run (our own art) ---- */
+const SKIY = 150;
+MINI.ski = {
+  how:'Steer with the mouse, your finger or the ← → keys. Ski through the flag gates, grab the ⭐ stars and hit the ramps. Watch out for trees, rocks and sliding penguins!',
+  tip:'⛷️ Move left and right to steer',
+  noSnow:true,
+  init(T){
+    T.left = T.total = isLong(T.n) ? 20 : 12; T.dist = 0; T.v = 0; T.sx = 500; T.tx = 500; T.vx = 0; T.items = []; T.next = 420; T.trail = [];
+    T.crash = 0; T.air = 0; T.gates = 0; T.stars = 0; T.kdir = 0; T.ev = 0; T.dots = [...Array(70)].map(() => [rnd(0, WW), rnd(0, 1400), rnd(1, 2.4)]);
+  },
+  move(p){ T.tx = p.x; },
+  key(k, down){
+    if (k === 'ArrowLeft') { T.kdir = down ? -1 : (T.kdir < 0 ? 0 : T.kdir); return true; }
+    if (k === 'ArrowRight') { T.kdir = down ? 1 : (T.kdir > 0 ? 0 : T.kdir); return true; }
+    return false;
+  },
+  row(y){
+    const r = Math.random();
+    if (r < .24) { T.items.push({ kind:'gate', x:rnd(200, 800), y, w:170, c:Math.random() < .5 ? '#e3122f' : '#2f6fe0' }); return; }
+    if (r < .34) { const x = rnd(150, 850); T.items.push({ kind:'ramp', x, y }); T.items.push({ kind:'star', x, y:y + 90 }); return; }
+    const k = 1 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < k; i++) {
+      const t = Math.random(), x = rnd(40, 960);
+      if (t < .5) T.items.push({ kind:'tree', x, y:y + rnd(-20, 20), r:16, s:rnd(.38, .5) });
+      else if (t < .7) T.items.push({ kind:'rock', x, y:y + rnd(-20, 20), r:15 });
+      else if (t < .88) T.items.push({ kind:'star', x, y:y + rnd(-20, 20) });
+      else T.items.push({ kind:'peng', x, y, r:15, vx:(Math.random() < .5 ? -1 : 1) * rnd(90, 150) });
+    }
+  },
+  step(dt, live){
+    if (!live) return;
+    if (T.kdir) T.tx = T.sx + T.kdir * 160;
+    T.tx = clamp(T.tx, 40, 960);
+    const prog = 1 - T.left / T.total;
+    if (T.crash > 0) { T.crash -= dt; T.v = 0; T.vx = 0; if (T.crash <= 0) T.v = 120; }
+    else {
+      T.vx = clamp((T.tx - T.sx) * 4, -520, 520); T.sx = clamp(T.sx + T.vx * dt, 30, 970);
+      const want = (270 + 250 * prog) * (1 - .3 * Math.abs(T.vx) / 520);
+      T.v += (want - T.v) * Math.min(1, dt * 1.6);
+    }
+    T.dist += T.v * dt;
+    if (T.air > 0) T.air -= dt;
+    T.trail.push([T.sx, T.dist + SKIY, T.air > 0]); if (T.trail.length > 120) T.trail.shift();
+    while (T.next < T.dist + WH + 80) { this.row(T.next); T.next += rnd(100, 155); }
+    const Y = T.dist + SKIY;
+    for (const o of T.items) {
+      if (o.kind === 'peng' && !o.hit) { o.x += o.vx * dt; if (o.x < 30 || o.x > 970) o.vx *= -1; }
+      if (o.done) continue;
+      const dx = T.sx - o.x, dy = Y - o.y;
+      if (o.kind === 'gate') { if (dy > 0) { o.done = true; if (Math.abs(dx) < o.w / 2 && T.crash <= 0) { T.ev += 50; T.gates++; o.good = true; pop(o.x, SKIY + 40, 'Gate! +50'); sfx('hit'); } } continue; }
+      if (o.kind === 'star') { if (Math.hypot(dx, dy) < 32) { o.done = true; T.ev += 25; T.stars++; pop(o.x, SKIY + 30, '+25'); sfx('tick'); } continue; }
+      if (o.kind === 'ramp') { if (Math.abs(dx) < 36 && Math.abs(dy) < 16 && T.air <= 0 && T.crash <= 0) { o.done = true; T.air = .9; T.ev += 100; pop(T.sx, SKIY + 60, 'Big air! +100', true); sfx('big'); } continue; }
+      if (T.air > 0 || T.crash > 0) continue;
+      if (Math.abs(dx) < o.r + 9 && Math.abs(dy) < 13) { o.done = true; o.hit = true; T.crash = 1.1; T.shake = 9; splat(T.sx, SKIY, '#fff'); sfx('wrong'); pop(T.sx, SKIY + 70, o.kind === 'peng' ? 'Oof! Penguin!' : 'Wipeout!'); }
+    }
+    T.items = T.items.filter(o => o.y > T.dist - 100);
+    T.pts = T.ev + Math.floor(T.dist / 40);
+  },
+  sum(){ return T.gates + ' gates · ' + T.stars + ' stars · ' + Math.round(T.dist / 10) + ' meters'; },
+  draw(){
+    const g = ctx.createLinearGradient(0, 0, 0, WH); g.addColorStop(0, '#f7fbff'); g.addColorStop(1, '#e4f0fc');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, WW, WH);
+    // speckles and little moguls in the snow
+    for (const [x, y, r] of T.dots) { const sy = ((y - T.dist) % 1400 + 1400) % 1400 - 100; if (sy > WH + 10) continue; ctx.fillStyle = '#cfe1f5'; ctx.beginPath(); ctx.arc(x, sy, r, 0, 7); ctx.fill(); if (r > 2.1) { ctx.strokeStyle = '#d6e6f7'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, sy + 8, 16, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); } }
+    // ski tracks
+    ctx.strokeStyle = '#bcd3ee'; ctx.lineWidth = 3;
+    for (const off of [-6, 6]) { ctx.beginPath(); let pen = false; for (const [x, y, air] of T.trail) { const sy = y - T.dist; if (air) { pen = false; continue; } if (!pen) { ctx.moveTo(x + off, sy); pen = true; } else ctx.lineTo(x + off, sy); } ctx.stroke(); }
+    const Y = T.dist + SKIY;
+    const items = T.items.slice().sort((a, b) => a.y - b.y);
+    let drawn = false;
+    for (const o of items) { if (!drawn && o.y > Y) { this.skier(); drawn = true; } this.item(o); }
+    if (!drawn) this.skier();
+  },
+  item(o){
+    const y = o.y - T.dist, x = o.x;
+    if (y < -60 || y > WH + 80) return;
+    if (o.kind === 'tree') { ctx.fillStyle = 'rgba(70,100,150,.18)'; ctx.beginPath(); ctx.ellipse(x + 6, y + 2, 22, 7, 0, 0, 7); ctx.fill(); tree(x, y + 6, o.s); }
+    else if (o.kind === 'rock') {
+      ctx.fillStyle = '#7d8794'; ctx.beginPath(); ctx.moveTo(x - 18, y + 6); ctx.lineTo(x - 12, y - 10); ctx.lineTo(x + 2, y - 16); ctx.lineTo(x + 16, y - 6); ctx.lineTo(x + 18, y + 6); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x - 12, y - 10); ctx.lineTo(x + 2, y - 16); ctx.lineTo(x + 12, y - 9); ctx.lineTo(x, y - 8); ctx.fill();
+    }
+    else if (o.kind === 'star') { if (o.done) return; ctx.fillStyle = '#ffd23f'; ctx.shadowColor = '#ffb000'; ctx.shadowBlur = 12; star(x, y + Math.sin(T.t * 4 + x) * 3, 14); ctx.shadowBlur = 0; }
+    else if (o.kind === 'gate') {
+      for (const s of [-1, 1]) { const px = x + s * o.w / 2; ctx.strokeStyle = '#555c66'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(px, y + 8); ctx.lineTo(px, y - 34); ctx.stroke(); ctx.fillStyle = o.good ? '#2fd27d' : o.c; ctx.beginPath(); ctx.moveTo(px, y - 34); ctx.lineTo(px - s * 24, y - 26); ctx.lineTo(px, y - 18); ctx.fill(); }
+      ctx.strokeStyle = 'rgba(80,110,160,.25)'; ctx.lineWidth = 2; ctx.setLineDash([8, 8]); ctx.beginPath(); ctx.moveTo(x - o.w / 2, y + 6); ctx.lineTo(x + o.w / 2, y + 6); ctx.stroke(); ctx.setLineDash([]);
+    }
+    else if (o.kind === 'ramp') {
+      ctx.fillStyle = '#9fd8ff'; ctx.beginPath(); ctx.moveTo(x - 36, y + 14); ctx.lineTo(x - 28, y - 14); ctx.lineTo(x + 28, y - 14); ctx.lineTo(x + 36, y + 14); ctx.fill();
+      ctx.strokeStyle = '#3d8bff'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.font = '800 16px system-ui'; ctx.textAlign = 'center'; ctx.fillText('▲', x, y + 6);
+    }
+    else if (o.kind === 'peng') { ctx.save(); ctx.translate(x, y); ctx.rotate(o.hit ? T.t * 8 : 0); pengArt(0, 0, .55, o.vx < 0 ? -1 : 1, true); ctx.restore(); }
+  },
+  skier(){
+    const x = T.sx, lift = T.air > 0 ? Math.sin((1 - T.air / .9) * Math.PI) * 30 : 0, lean = T.vx / 520;
+    ctx.fillStyle = 'rgba(70,100,150,.22)'; ctx.beginPath(); ctx.ellipse(x, SKIY + 22, 16 - lift * .2, 5, 0, 0, 7); ctx.fill();
+    ctx.save(); ctx.translate(x, SKIY - lift);
+    ctx.rotate(T.crash > 0 ? T.crash * 14 : -lean * .45);
+    ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-7, -10); ctx.lineTo(-7, 28); ctx.moveTo(7, -10); ctx.lineTo(7, 28); ctx.stroke();
+    ctx.strokeStyle = '#6b7380'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-14, -4); ctx.lineTo(-24, 18); ctx.moveTo(14, -4); ctx.lineTo(24, 18); ctx.stroke();
+    ctx.fillStyle = '#1f2a44'; rr(-10, 0, 20, 14, 5); ctx.fill();
+    ctx.fillStyle = T.kid; rr(-14, -22, 28, 26, 10); ctx.fill();
+    ctx.fillStyle = '#ffd23f'; ctx.fillRect(-11, -22, 22, 5);
+    ctx.fillStyle = '#f3c9a1'; ctx.beginPath(); ctx.arc(0, -30, 10, 0, 7); ctx.fill();
+    ctx.fillStyle = T.kid; ctx.beginPath(); ctx.arc(0, -32, 10, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -43, 4.5, 0, 7); ctx.fill();
+    ctx.restore();
+  },
+};
+function pengArt(x, y, s, face, belly){
+  ctx.save(); ctx.translate(x, y); ctx.scale(s * face, s);
+  if (belly) ctx.rotate(Math.PI / 2 * .9);
+  ctx.fillStyle = '#1d2a44'; ctx.beginPath(); ctx.ellipse(0, -30, 26, 36, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(5, -24, 17, 27, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ff9f1c'; ctx.beginPath(); ctx.moveTo(18, -48); ctx.lineTo(32, -44); ctx.lineTo(18, -40); ctx.fill();
+  ctx.fillRect(-12, 2, 12, 6); ctx.fillRect(4, 2, 12, 6);
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(10, -50, 6, 0, 7); ctx.fill(); ctx.fillStyle = '#1d2a44'; ctx.beginPath(); ctx.arc(12, -50, 3, 0, 7); ctx.fill();
+  ctx.fillStyle = '#e3122f'; ctx.fillRect(-20, -42, 40, 7);
+  ctx.restore();
+}
+
+/* ---- 🕹️ Snowball Pinball ---- */
+const PB = { L:{ px:408, py:468, rest:.52, up:-.42, len:80 }, R:{ px:592, py:468, rest:Math.PI - .52, up:Math.PI + .42, len:80 } };
+const PB_WALL = [[312, 395], [312, 150], [322, 105], [345, 70], [380, 47], [430, 32], [500, 27], [570, 32], [620, 47], [655, 70], [678, 105], [688, 150], [688, 395]];
+MINI.pinball = {
+  how:'Tap or click the left side for the left flipper and the right side for the right flipper (or use the ← → keys). Hit the snowman bumpers and light up all 3 stars!',
+  tip:'👈 left flipper · right flipper 👉',
+  keepTip:true, noSnow:true,
+  init(T){
+    T.left = T.total = isLong(T.n) ? 25 : 14;
+    T.walls = [];
+    for (let i = 0; i < PB_WALL.length - 1; i++) T.walls.push([...PB_WALL[i], ...PB_WALL[i + 1]]);
+    T.walls.push([312, 395, PB.L.px - 4, PB.L.py - 2], [688, 395, PB.R.px + 4, PB.R.py - 2]);
+    T.bump = [{ x:430, y:178, r:28 }, { x:570, y:178, r:28 }, { x:500, y:262, r:30 }].map(b => ({ ...b, fl:0 }));
+    T.posts = [{ x:356, y:318, r:11, fl:0 }, { x:644, y:318, r:11, fl:0 }];
+    T.lights = [{ x:420, y:96 }, { x:500, y:80 }, { x:580, y:96 }].map(l => ({ ...l, on:false }));
+    T.fl = { L:{ a:PB.L.rest, w:0, flick:0 }, R:{ a:PB.R.rest, w:0, flick:0 } };
+    T.hold = {}; T.keyL = false; T.keyR = false; T.pb = null; T.respawn = .3; T.lost = 0; T.nb = 0; T.sets = 0;
+  },
+  down(p, e){ const side = p.x < 500 ? 'L' : 'R'; T.hold[e && e.pointerId != null ? e.pointerId : 'm'] = side; T.fl[side].flick = .15; },
+  up(p, e){ delete T.hold[e && e.pointerId != null ? e.pointerId : 'm']; },
+  key(k, down){
+    if (['ArrowLeft', 'z', 'Z', 'a', 'A'].includes(k)) { T.keyL = down; if (down) T.fl.L.flick = .12; return true; }
+    if (['ArrowRight', '/', 'm', 'M', 'l', 'L'].includes(k)) { T.keyR = down; if (down) T.fl.R.flick = .12; return true; }
+    if (k === ' ') { T.keyL = T.keyR = down; return true; }
+    return false;
+  },
+  seg(b, ax, ay, bx, by, rad, e, vsFn){
+    const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+    const t = clamp(((b.x - ax) * dx + (b.y - ay) * dy) / L2, 0, 1), cx = ax + dx * t, cy = ay + dy * t;
+    let nx = b.x - cx, ny = b.y - cy; const d = Math.hypot(nx, ny), R = b.r + rad;
+    if (d >= R || d < 1e-6) return false;
+    nx /= d; ny /= d; b.x = cx + nx * R; b.y = cy + ny * R;
+    const vs = vsFn ? vsFn(cx, cy) : [0, 0], rx = b.vx - vs[0], ry = b.vy - vs[1], vn = rx * nx + ry * ny;
+    if (vn < 0) { b.vx = vs[0] + rx - (1 + e) * vn * nx; b.vy = vs[1] + ry - (1 + e) * vn * ny; }
+    return true;
+  },
+  step(dt, live){
+    for (const b of T.bump) b.fl = Math.max(0, b.fl - dt);
+    for (const b of T.posts) b.fl = Math.max(0, b.fl - dt);
+    if (!live) return;
+    if (!T.pb) { T.respawn -= dt; if (T.respawn <= 0) { T.pb = { x:500 + rnd(-50, 50), y:62, vx:rnd(-170, 170), vy:40, r:11 }; T.nb++; } }
+    const held = Object.values(T.hold), N = 10, h = dt / N;
+    for (let i = 0; i < N; i++) {
+      for (const sd of ['L', 'R']) {
+        const F = PB[sd], f = T.fl[sd];
+        f.flick -= h;
+        const on = (sd === 'L' ? T.keyL : T.keyR) || held.includes(sd) || f.flick > 0;
+        const tgt = on ? F.up : F.rest, st = clamp(tgt - f.a, -24 * h, 24 * h);
+        f.w = st / h; f.a += st;
+      }
+      const b = T.pb; if (!b) continue;
+      b.vy += 640 * h; b.x += b.vx * h; b.y += b.vy * h;
+      for (const w of T.walls) this.seg(b, w[0], w[1], w[2], w[3], 0, .5);
+      for (const sd of ['L', 'R']) {
+        const F = PB[sd], f = T.fl[sd], tx = F.px + Math.cos(f.a) * F.len, ty = F.py + Math.sin(f.a) * F.len;
+        this.seg(b, F.px, F.py, tx, ty, 8, .3, (cx, cy) => [-f.w * (cy - F.py), f.w * (cx - F.px)]);
+      }
+      for (const c of T.bump.concat(T.posts)) {
+        const dx = b.x - c.x, dy = b.y - c.y, d = Math.hypot(dx, dy), R = c.r + b.r;
+        if (d < R && d > 1e-6) {
+          const nx = dx / d, ny = dy / d; b.x = c.x + nx * R; b.y = c.y + ny * R;
+          const vn = b.vx * nx + b.vy * ny; if (vn < 0) { b.vx -= 2 * vn * nx; b.vy -= 2 * vn * ny; }
+          if (c.r > 20) { b.vx += nx * 260; b.vy += ny * 260; const sp = Math.hypot(b.vx, b.vy); if (sp < 480) { b.vx *= 480 / sp; b.vy *= 480 / sp; } }
+          if (c.fl <= 0) { const pts = c.r > 20 ? 50 : 25; T.pts += pts; pop(c.x, c.y - 30, '+' + pts); sfx('hit'); if (c.r > 20) T.sets++; }
+          c.fl = .18;
+        }
+      }
+      const sp = Math.hypot(b.vx, b.vy); if (sp > 1150) { b.vx *= 1150 / sp; b.vy *= 1150 / sp; }
+      for (const l of T.lights) if (!l.on && Math.hypot(b.x - l.x, b.y - l.y) < 22) { l.on = true; T.pts += 25; pop(l.x, l.y + 40, '+25'); sfx('tick'); }
+      if (T.lights.every(l => l.on)) { T.lights.forEach(l => l.on = false); T.pts += 200; T.fx.push({ kind:'combo', txt:'⭐ ALL 3 STARS! +200', t:0, life:1.6 }); sfx('big'); }
+      if (b.y > WH + 25) { T.pb = null; T.lost++; T.respawn = .9; pop(500, 420, 'Lost it! New ball…'); sfx('poof'); break; }
+    }
+  },
+  sum(){ return T.sets + ' bumper hits'; },
+  draw(){
+    // snowy sides with big tap hints
+    const g = ctx.createLinearGradient(0, 0, 0, WH); g.addColorStop(0, '#8fc8ff'); g.addColorStop(.7, '#d6ecff'); g.addColorStop(1, '#f4f9ff');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, WW, WH);
+    ctx.fillStyle = '#f7fbff'; ctx.beginPath(); ctx.moveTo(0, 470); for (let x = 0; x <= WW; x += 20) ctx.lineTo(x, 470 - Math.sin(x / 90) * 10); ctx.lineTo(WW, WH); ctx.lineTo(0, WH); ctx.fill();
+    for (const [x, s] of [[40, .7], [120, .9], [250, .6], [760, .65], [880, .95], [960, .7]]) tree(x, 476, s);
+    const on = s => (s === 'L' ? T.keyL : T.keyR) || Object.values(T.hold).includes(s);
+    for (const [s, x, lab] of [['L', 155, '◀ TAP HERE'], ['R', 845, 'TAP HERE ▶']]) {
+      ctx.globalAlpha = on(s) ? 1 : .8; bigText(lab, x, 230, 34, on(s) ? '#ffd23f' : '#fff');
+      ctx.font = '700 22px Bricolage Grotesque, system-ui'; ctx.fillStyle = '#1f3b66'; ctx.textAlign = 'center'; ctx.fillText(s === 'L' ? 'left flipper' : 'right flipper', x, 264); ctx.globalAlpha = 1;
+    }
+    if (T.lost) { ctx.font = '700 20px system-ui'; ctx.fillStyle = '#1f3b66'; ctx.textAlign = 'center'; ctx.fillText('Lost balls: ' + T.lost, 155, 310); }
+    // the table
+    ctx.save();
+    ctx.beginPath(); ctx.moveTo(PB_WALL[0][0], WH); for (const [x, y] of PB_WALL) ctx.lineTo(x, y); ctx.lineTo(688, WH); ctx.closePath();
+    const tg = ctx.createLinearGradient(0, 0, 0, WH); tg.addColorStop(0, '#eaf7ff'); tg.addColorStop(1, '#bfe0fb'); ctx.fillStyle = tg; ctx.fill();
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 2; for (let x = 330; x < 680; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x - 60, WH); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(61,139,255,.12)'; ctx.beginPath(); ctx.moveTo(312, 395); ctx.lineTo(PB.L.px, PB.L.py); ctx.lineTo(312, WH); ctx.fill(); ctx.beginPath(); ctx.moveTo(688, 395); ctx.lineTo(PB.R.px, PB.R.py); ctx.lineTo(688, WH); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = '#2f5d9a'; ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.moveTo(312, WH + 10); for (const [x, y] of PB_WALL) ctx.lineTo(x, y); ctx.lineTo(688, WH + 10); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(312, 395); ctx.lineTo(PB.L.px - 4, PB.L.py - 2); ctx.moveTo(688, 395); ctx.lineTo(PB.R.px + 4, PB.R.py - 2); ctx.stroke();
+    for (const l of T.lights) { ctx.fillStyle = l.on ? '#ffd23f' : '#ffffff'; ctx.strokeStyle = '#2f5d9a'; ctx.lineWidth = 2; if (l.on) { ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 16; } star(l.x, l.y, 14); ctx.shadowBlur = 0; ctx.stroke(); }
+    for (const c of T.posts) { ctx.fillStyle = c.fl > 0 ? '#ffd23f' : '#ff4d5e'; ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke(); }
+    for (const c of T.bump) {
+      const k = c.fl > 0 ? 1.12 : 1, r = c.r * k;
+      ctx.strokeStyle = c.fl > 0 ? '#ffd23f' : '#ff4d5e'; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(c.x, c.y, r + 4, 0, 7); ctx.stroke();
+      snowball(c.x, c.y, r);
+      ctx.fillStyle = '#1d2a44'; ctx.beginPath(); ctx.arc(c.x - r * .3, c.y - r * .2, 3.5, 0, 7); ctx.arc(c.x + r * .3, c.y - r * .2, 3.5, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ff8c1a'; ctx.beginPath(); ctx.moveTo(c.x, c.y - 2); ctx.lineTo(c.x + r * .55, c.y + 3); ctx.lineTo(c.x, c.y + 6); ctx.fill();
+      ctx.strokeStyle = '#1d2a44'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(c.x, c.y + r * .2, r * .38, .4, Math.PI - .4); ctx.stroke();
+    }
+    for (const sd of ['L', 'R']) {
+      const F = PB[sd], f = T.fl[sd], tx = F.px + Math.cos(f.a) * F.len, ty = F.py + Math.sin(f.a) * F.len;
+      ctx.strokeStyle = '#1f3b66'; ctx.lineWidth = 22; ctx.beginPath(); ctx.moveTo(F.px, F.py); ctx.lineTo(tx, ty); ctx.stroke();
+      ctx.strokeStyle = T.kid; ctx.lineWidth = 16; ctx.beginPath(); ctx.moveTo(F.px, F.py); ctx.lineTo(tx, ty); ctx.stroke();
+      ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(F.px, F.py, 6, 0, 7); ctx.fill();
+    }
+    if (T.pb) snowball(T.pb.x, T.pb.y, T.pb.r);
+  },
+};
+
+/* ---- ⛄ Snowman Stack ---- */
+MINI.stack = {
+  how:'A snowball slides back and forth at the top. Tap, click or press Space to drop it onto your snowman. Line it up for a PERFECT bonus!',
+  tip:'⛄ Tap to drop the snowball',
+  init(T){ sceneSetup(T); T.balls = T.n; T.used = 0; T.st = []; T.cur = null; T.fall = null; T.drops = []; T.oy = 0; T.next = .1; T.perfect = 0; T.endT = 0; },
+  rad(i){ return Math.max(24, 52 - i * 3.2); },
+  down(){
+    if (!T.cur || T.fall) return;
+    T.fall = { x:T.cur.x, y:70 - T.oy, vy:0, r:T.cur.r }; T.cur = null; T.used++; miniBalls(); sfx('throw');
+  },
+  key(k, down){ if (down && (k === ' ' || k === 'Enter' || k === 'ArrowDown')) { this.down(); return true; } return false; },
+  step(dt, live){
+    const top = T.st.length ? T.st[T.st.length - 1] : null, topY = top ? top.y - top.r : GROUND;
+    T.oy += (Math.max(0, 300 - topY) - T.oy) * Math.min(1, dt * 3);
+    for (const d of T.drops) { d.vy += 1400 * dt; d.x += d.vx * dt; d.y += d.vy * dt; if (d.y > GROUND - d.r) { d.y = GROUND - d.r; d.vy = 0; d.vx *= .985; } d.rot += d.vx * dt / d.r; }
+    T.drops = T.drops.filter(d => d.x > -80 && d.x < WW + 80);
+    if (!live) return;
+    if (T.endT > 0) { T.endT -= dt; if (T.endT <= 0) miniDone('Snowman built!'); return; }
+    if (!T.cur && !T.fall) {
+      if (T.used >= T.n) {
+        if (T.st.length) { T.face = true; const b = 10 * T.st.length; T.pts += b; T.fx.push({ kind:'combo', txt:'⛄ ' + T.st.length + ' tall! +' + b, t:0, life:1.6 }); }
+        T.endT = 1.4; return;
+      }
+      T.next -= dt;
+      if (T.next <= 0) T.cur = { x:rnd(220, 780), r:this.rad(T.st.length), dir:Math.random() < .5 ? -1 : 1, sp:250 + T.used * 26 };
+    }
+    if (T.cur) { const c = T.cur; c.x += c.dir * c.sp * dt; if (c.x > 800) { c.x = 800; c.dir = -1; } if (c.x < 200) { c.x = 200; c.dir = 1; } }
+    if (T.fall) {
+      const f = T.fall; f.vy += 1500 * dt; f.y += f.vy * dt;
+      const land = top ? top.y - top.r * .85 - f.r * .85 : GROUND - f.r;
+      if (f.y >= land) {
+        const dx = top ? f.x - top.x : 0;
+        if (!top || Math.abs(dx) < top.r * .7) {
+          f.y = land; T.st.push({ x:f.x, y:f.y, r:f.r });
+          const perfect = top && Math.abs(dx) < 7, pts = perfect ? 80 : 40;
+          if (perfect) T.perfect++;
+          T.pts += pts; pop(f.x, f.y + T.oy - f.r - 10, (perfect ? 'PERFECT! +' : '+') + pts, perfect); sfx(perfect ? 'big' : 'hit');
+          splat(f.x, f.y + T.oy - f.r * .2, '#fff');
+        } else {
+          T.drops.push({ x:f.x, y:f.y, vx:Math.sign(dx) * 260, vy:-120, r:f.r, rot:0 });
+          pop(f.x, f.y + T.oy - 40, 'Oops!'); sfx('poof');
+        }
+        T.fall = null; T.next = .35;
+      }
+    }
+  },
+  sum(){ return T.st.length + ' snowballs tall · ' + T.perfect + ' perfect'; },
+  draw(){
+    ctx.fillStyle = T.sc.sky[0]; ctx.fillRect(0, 0, WW, WH);
+    ctx.save(); ctx.translate(0, T.oy);
+    drawBG();
+    for (const d of T.drops) snowball(d.x, d.y, d.r);
+    T.st.forEach((b, i) => { snowball(b.x, b.y, b.r); if (i > 0 && i < T.st.length - 1 || (i > 0 && !T.face)) { ctx.fillStyle = '#1d2a44'; ctx.beginPath(); ctx.arc(b.x, b.y - b.r * .1, 3, 0, 7); ctx.fill(); } });
+    if (T.face && T.st.length) {
+      const b = T.st[T.st.length - 1], r = b.r;
+      ctx.fillStyle = '#1d2a44'; ctx.beginPath(); ctx.arc(b.x - r * .32, b.y - r * .15, 3.5, 0, 7); ctx.arc(b.x + r * .32, b.y - r * .15, 3.5, 0, 7); ctx.fill();
+      ctx.fillStyle = '#ff8c1a'; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x + r * .7, b.y + 4); ctx.lineTo(b.x, b.y + 8); ctx.fill();
+      ctx.save(); ctx.translate(b.x, b.y - r - 12); ctx.scale(r / 30, r / 30); hat(0, -6); ctx.restore();
+      if (T.st.length > 1) { const s = T.st[1]; ctx.strokeStyle = '#7a4a24'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(s.x - s.r, s.y); ctx.lineTo(s.x - s.r - 34, s.y - 26); ctx.moveTo(s.x + s.r, s.y); ctx.lineTo(s.x + s.r + 34, s.y - 26); ctx.stroke(); }
+    }
+    if (T.fall) snowball(T.fall.x, T.fall.y, T.fall.r);
+    ctx.restore();
+    if (T.cur) {
+      ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 3; ctx.setLineDash([8, 10]); ctx.beginPath(); ctx.moveTo(T.cur.x, 70 + T.cur.r); ctx.lineTo(T.cur.x, WH); ctx.stroke(); ctx.setLineDash([]);
+      snowball(T.cur.x, 70, T.cur.r);
+    }
+  },
+};
+
+/* ---- 🏓 Snowball Ping Pong: you against a penguin ---- */
+const PP = { X0:70, X1:930, Y0:96, Y1:520, PX:120, AX:880, H:54 };
+MINI.pong = {
+  how:'Move the mouse, slide your finger or use the ↑ ↓ keys to move your paddle. Hit the snowball back and sneak it past the penguin!',
+  tip:'🏓 Move up and down to hit it back',
+  noSnow:true,
+  init(T){ sceneSetup(T); T.left = T.total = isLong(T.n) ? 25 : 14; T.py = 308; T.ty = 308; T.ay = 308; T.b = null; T.serve = .2; T.me = 0; T.them = 0; T.rets = 0; T.kdir = 0; T.aisp = 300; T.err = 0; },
+  move(p){ T.ty = p.y; },
+  key(k, down){
+    if (k === 'ArrowUp') { T.kdir = down ? -1 : (T.kdir < 0 ? 0 : T.kdir); return true; }
+    if (k === 'ArrowDown') { T.kdir = down ? 1 : (T.kdir > 0 ? 0 : T.kdir); return true; }
+    return false;
+  },
+  step(dt, live){
+    if (T.kdir) T.ty = T.py + T.kdir * 200;
+    T.py += clamp(clamp(T.ty, PP.Y0 + PP.H, PP.Y1 - PP.H) - T.py, -1000 * dt, 1000 * dt);
+    if (!live) return;
+    const b = T.b;
+    const aim = b && b.vx > 0 ? b.y + T.err : (PP.Y0 + PP.Y1) / 2;
+    T.ay += clamp(clamp(aim, PP.Y0 + PP.H, PP.Y1 - PP.H) - T.ay, -T.aisp * dt, T.aisp * dt);
+    if (!b) { T.serve -= dt; if (T.serve <= 0) { const a = rnd(-.45, .45); T.b = { x:520, y:rnd(220, 400), vx:-Math.cos(a) * 430, vy:Math.sin(a) * 430, r:12 }; } return; }
+    for (let i = 0; i < 4 && T.b; i++) {
+      const h = dt / 4; b.x += b.vx * h; b.y += b.vy * h;
+      if (b.y < PP.Y0 + b.r) { b.y = PP.Y0 + b.r; b.vy = Math.abs(b.vy); }
+      if (b.y > PP.Y1 - b.r) { b.y = PP.Y1 - b.r; b.vy = -Math.abs(b.vy); }
+      if (b.vx < 0 && b.x - b.r <= PP.PX + 9 && b.x - b.r > PP.PX - 22 && Math.abs(b.y - T.py) < PP.H + b.r) {
+        b.x = PP.PX + 9 + b.r; const off = clamp((b.y - T.py) / PP.H, -1, 1), sp = Math.min(950, Math.hypot(b.vx, b.vy) * 1.07), a = off * .85;
+        b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp; T.rets++; T.pts += 20; pop(b.x + 40, b.y - 20, '+20'); sfx('hit');
+        T.err = rnd(-1, 1) * (30 + T.rets * 3);
+      }
+      if (b.vx > 0 && b.x + b.r >= PP.AX - 9 && b.x + b.r < PP.AX + 22 && Math.abs(b.y - T.ay) < PP.H + b.r) {
+        b.x = PP.AX - 9 - b.r; const sp = Math.min(950, Math.hypot(b.vx, b.vy) * 1.03), a = rnd(-.6, .6);
+        b.vx = -Math.cos(a) * sp; b.vy = Math.sin(a) * sp; sfx('poof');
+      }
+      if (b.x < PP.X0 - 30) { T.them++; T.b = null; T.serve = 1; pop(260, 300, 'Penguin scores!'); sfx('wrong'); }
+      else if (b.x > PP.X1 + 30) { T.me++; T.pts += 150; T.b = null; T.serve = 1; T.aisp += 30; pop(740, 300, 'Point! +150', true); sfx('big'); }
+    }
+  },
+  sum(){ return 'You ' + T.me + ', penguin ' + T.them + ' · ' + T.rets + ' returns'; },
+  draw(){
+    drawBG();
+    ctx.fillStyle = 'rgba(40,70,120,.25)'; rr(PP.X0 + 10, PP.Y0 + 14, PP.X1 - PP.X0, PP.Y1 - PP.Y0, 14); ctx.fill();
+    const g = ctx.createLinearGradient(0, PP.Y0, 0, PP.Y1); g.addColorStop(0, '#d8f1ff'); g.addColorStop(1, '#9fd2f5');
+    ctx.fillStyle = g; rr(PP.X0, PP.Y0, PP.X1 - PP.X0, PP.Y1 - PP.Y0, 14); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6; ctx.stroke();
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(PP.X0, (PP.Y0 + PP.Y1) / 2); ctx.lineTo(PP.X1, (PP.Y0 + PP.Y1) / 2); ctx.stroke();
+    ctx.strokeStyle = '#3d6aa3'; ctx.lineWidth = 5; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.moveTo(500, PP.Y0 - 6); ctx.lineTo(500, PP.Y1 + 6); ctx.stroke(); ctx.setLineDash([]);
+    // your paddle
+    ctx.fillStyle = '#1f3b66'; rr(PP.PX - 12, T.py - PP.H - 3, 24, PP.H * 2 + 6, 12); ctx.fill();
+    ctx.fillStyle = T.kid; rr(PP.PX - 9, T.py - PP.H, 18, PP.H * 2, 9); ctx.fill();
+    ctx.fillStyle = '#ffffff88'; ctx.fillRect(PP.PX - 2, T.py - PP.H + 8, 4, PP.H * 2 - 16);
+    // the penguin and its paddle
+    pengArt(PP.AX + 34, T.ay + 40, .9, -1, false);
+    ctx.fillStyle = '#1f3b66'; rr(PP.AX - 12, T.ay - PP.H - 3, 24, PP.H * 2 + 6, 12); ctx.fill();
+    ctx.fillStyle = '#3d8bff'; rr(PP.AX - 9, T.ay - PP.H, 18, PP.H * 2, 9); ctx.fill();
+    if (T.b) { ctx.fillStyle = 'rgba(40,70,120,.25)'; ctx.beginPath(); ctx.ellipse(T.b.x + 6, T.b.y + 10, 11, 5, 0, 0, 7); ctx.fill(); snowball(T.b.x, T.b.y, T.b.r); }
+  },
+  overlay(){ ctx.font = '800 24px Bricolage Grotesque, system-ui'; ctx.textAlign = 'left'; ctx.lineWidth = 5; ctx.strokeStyle = '#000'; ctx.fillStyle = '#fff'; const s = 'You ' + T.me + '  ·  🐧 ' + T.them; ctx.strokeText(s, 18, 80); ctx.fillText(s, 18, 80); },
+};
+
+/* ---- 🥌 Snow Curling ---- */
+const CU = { HX:830, HY:300, Y0:150, Y1:450, SX:110 };
+MINI.curl = {
+  how:'Tap once to aim, tap again to set the power, then tap fast to sweep the ice while it slides. Get your stones close to the middle of the target!',
+  tip:'🥌 Tap to aim',
+  keepTip:true,
+  init(T){ sceneSetup(T); T.balls = isLong(T.n) ? 5 : 3; T.used = 0; T.stones = []; T.ph = 'aim'; T.ang = 0; T.pow = 0; T.sweep = 0; T.pt = 0; T.endT = 0; T.best = 0; },
+  ringPts(s){ const d = Math.hypot(s.x - CU.HX, s.y - CU.HY); return d < 18 ? 300 : d < 44 ? 200 : d < 74 ? 100 : d < 106 ? 50 : 0; },
+  down(){
+    if (T.ph === 'aim') { T.ph = 'power'; T.pt = 0; sfx('tick'); $('tip').textContent = '🥌 Tap to set the power'; }
+    else if (T.ph === 'power') {
+      const v = 380 + 560 * T.pow;
+      T.stones.push({ x:CU.SX, y:CU.HY, vx:Math.cos(T.ang) * v, vy:Math.sin(T.ang) * v, r:22 });
+      T.used++; miniBalls(); T.ph = 'slide'; T.pt = 0; sfx('throw'); $('tip').textContent = '🧹 Tap fast to sweep!';
+    }
+    else if (T.ph === 'slide') { T.sweep = .3; sfx('poof'); }
+  },
+  key(k, down){ if (down && (k === ' ' || k === 'Enter')) { this.down(); return true; } return false; },
+  step(dt, live){
+    T.pt += dt;
+    if (!live) return;
+    if (T.ph === 'aim') T.ang = Math.sin(T.pt * 1.8) * .2;
+    if (T.ph === 'power') T.pow = (1 - Math.cos(T.pt * 2.8)) / 2;
+    T.sweep -= dt;
+    for (let i = 0; i < 4; i++) {
+      const h = dt / 4;
+      for (const s of T.stones) {
+        if (s.out) continue;
+        const sp = Math.hypot(s.vx, s.vy);
+        if (sp > 0) { const dec = 300 * (T.sweep > 0 && s === T.stones[T.stones.length - 1] ? .4 : 1) * h, k = Math.max(0, sp - dec) / sp; s.vx *= k; s.vy *= k; }
+        s.x += s.vx * h; s.y += s.vy * h;
+        if (s.y < CU.Y0 + s.r || s.y > CU.Y1 - s.r || s.x > 975) { s.out = true; s.vx = s.vy = 0; pop(clamp(s.x, 100, 900), s.y, 'Out!'); sfx('poof'); }
+      }
+      for (let a = 0; a < T.stones.length; a++) for (let b = a + 1; b < T.stones.length; b++) {
+        const p = T.stones[a], q = T.stones[b]; if (p.out || q.out) continue;
+        const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy);
+        if (d < p.r + q.r && d > 1e-6) {
+          const nx = dx / d, ny = dy / d, ov = (p.r + q.r - d) / 2; p.x -= nx * ov; p.y -= ny * ov; q.x += nx * ov; q.y += ny * ov;
+          const rv = (q.vx - p.vx) * nx + (q.vy - p.vy) * ny;
+          if (rv < 0) { const j = -rv * .95; p.vx -= j * nx; p.vy -= j * ny; q.vx += j * nx; q.vy += j * ny; sfx('hit'); }
+        }
+      }
+    }
+    if (T.ph === 'slide' && T.stones.every(s => s.out || Math.hypot(s.vx, s.vy) < 4)) {
+      T.stones.forEach(s => { s.vx = s.vy = 0; });
+      const last = T.stones[T.stones.length - 1], lp = last.out ? 0 : this.ringPts(last);
+      T.pts = T.stones.reduce((a, s) => a + (s.out ? 0 : this.ringPts(s)), 0);
+      if (!last.out) pop(last.x, last.y - 30, lp === 300 ? 'BULLSEYE! +300' : lp ? '+' + lp : 'Short!', lp === 300);
+      if (lp === 300) sfx('big');
+      if (T.used < T.balls) { T.ph = 'aim'; T.pt = 0; $('tip').textContent = '🥌 Tap to aim'; }
+      else { T.ph = 'end'; T.endT = 1.4; $('tip').style.opacity = 0; }
+    }
+    if (T.ph === 'end') { T.endT -= dt; if (T.endT <= 0) miniDone('All stones thrown!'); }
+  },
+  sum(){ return T.stones.filter(s => !s.out && this.ringPts(s)).length + ' of ' + T.balls + ' stones on the target'; },
+  draw(){
+    drawBG();
+    ctx.fillStyle = 'rgba(40,70,120,.25)'; rr(36, CU.Y0 + 10, 950, CU.Y1 - CU.Y0, 16); ctx.fill();
+    const g = ctx.createLinearGradient(0, CU.Y0, 0, CU.Y1); g.addColorStop(0, '#f4fcff'); g.addColorStop(1, '#d2ecff');
+    ctx.fillStyle = g; rr(26, CU.Y0, 954, CU.Y1 - CU.Y0, 16); ctx.fill(); ctx.strokeStyle = '#3d6aa3'; ctx.lineWidth = 6; ctx.stroke();
+    for (const [r, c] of [[106, '#3d8bff'], [74, '#ffffff'], [44, '#ff4d5e'], [18, '#ffffff']]) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(CU.HX, CU.HY, r, 0, 7); ctx.fill(); }
+    ctx.strokeStyle = 'rgba(61,106,163,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(40, CU.HY); ctx.lineTo(970, CU.HY); ctx.moveTo(CU.HX, CU.Y0); ctx.lineTo(CU.HX, CU.Y1); ctx.moveTo(560, CU.Y0); ctx.lineTo(560, CU.Y1); ctx.stroke();
+    bigText('Middle = 300', CU.HX, CU.Y0 - 12, 20, '#ffd23f');
+    if (T.ph === 'aim' || T.ph === 'power') {
+      ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(CU.SX, CU.HY); const ex = CU.SX + Math.cos(T.ang) * 170, ey = CU.HY + Math.sin(T.ang) * 170; ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(ex, ey, 9, 0, 7); ctx.fill();
+      stoneArt(CU.SX, CU.HY, 22, T.kid);
+    }
+    if (T.ph === 'power') {
+      ctx.fillStyle = '#1f3b66'; rr(40, CU.Y0 + 20, 26, CU.Y1 - CU.Y0 - 40, 10); ctx.fill();
+      const H = (CU.Y1 - CU.Y0 - 48) * T.pow; ctx.fillStyle = T.pow > .8 ? '#ff4d5e' : T.pow > .35 ? '#2fd27d' : '#ffd23f'; rr(44, CU.Y1 - 24 - H, 18, H, 8); ctx.fill();
+    }
+    for (const s of T.stones) { if (s.out) ctx.globalAlpha = .35; stoneArt(s.x, s.y, s.r, T.kid); ctx.globalAlpha = 1; }
+    const cur = T.stones[T.stones.length - 1];
+    if (T.ph === 'slide' && T.sweep > 0 && cur) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; for (let i = 0; i < 5; i++) { const x = cur.x + 40 + i * 8, y = cur.y - 18 + Math.sin(T.t * 40 + i) * 18; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 6, y + 10); ctx.stroke(); } }
+  },
+};
+function stoneArt(x, y, r, c){
+  ctx.fillStyle = 'rgba(40,70,120,.25)'; ctx.beginPath(); ctx.ellipse(x + 3, y + 5, r, r * .8, 0, 0, 7); ctx.fill();
+  const g = ctx.createRadialGradient(x - r * .3, y - r * .3, 2, x, y, r); g.addColorStop(0, '#d7dde4'); g.addColorStop(1, '#7d8794');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r * .55, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ffffffaa'; rr(x - r * .45, y - 4, r * .9, 8, 4); ctx.fill();
+}
+
+/* ---- 🛷 Sled Jump ---- */
+const SLX = 220;
+MINI.sled = {
+  how:'Tap, click or press Space to jump. Tap again in the air for a double jump. Hop over the snow piles and logs and grab the ⭐ stars!',
+  tip:'🛷 Tap to jump (tap twice for a double jump)',
+  init(T){ sceneSetup(T); T.left = T.total = isLong(T.n) ? 20 : 12; T.lives = 3; T.hurt = 0; T.h = 0; T.vh = 0; T.jumps = 0; T.sp = 330; T.obs = []; T.next = .8; T.posts = [...Array(9)].map((_, i) => i * 130); T.cleared = 0; T.got = 0; },
+  down(){ if (T.jumps < 2) { T.vh = T.jumps ? 560 : 660; T.jumps++; sfx('throw'); } },
+  key(k, down){ if (down && (k === ' ' || k === 'ArrowUp' || k === 'Enter')) { this.down(); return true; } return false; },
+  step(dt, live){
+    T.hurt -= dt;
+    if (!live) return;
+    T.sp = 330 + 220 * (1 - T.left / T.total);
+    T.vh -= 1750 * dt; T.h += T.vh * dt; if (T.h <= 0) { T.h = 0; T.vh = 0; T.jumps = 0; }
+    T.next -= dt;
+    if (T.next <= 0) {
+      T.next = rnd(.85, 1.5) * 330 / T.sp;
+      if (Math.random() < .2) for (let i = 0; i < 3; i++) T.obs.push({ kind:'star', x:WW + 40 + i * 50, h:rnd(60, 90) + i * 18 });
+      else {
+        const k = ['drift', 'log', 'snowman', 'ice'][Math.floor(Math.random() * 4)], w = { drift:80, log:62, snowman:44, ice:48 }[k], hh = { drift:28, log:28, snowman:66, ice:46 }[k];
+        T.obs.push({ kind:k, x:WW + 60, w, h:hh });
+        if (Math.random() < .5) T.obs.push({ kind:'star', x:WW + 60, h:hh + rnd(60, 110) });
+      }
+    }
+    for (const o of T.obs) {
+      o.x -= T.sp * dt;
+      if (o.kind === 'star') { if (!o.got && Math.abs(o.x - SLX) < 36 && Math.abs(T.h + 40 - o.h) < 42) { o.got = true; T.got++; T.pts += 25; pop(o.x, groundAt(o.x) - o.h - 20, '+25'); sfx('tick'); } continue; }
+      if (!o.hit && !o.passed && Math.abs(o.x - SLX) < o.w / 2 + 32 && T.h < o.h - 6 && T.hurt <= 0) {
+        o.hit = true; T.lives--; T.hurt = 1.2; T.shake = 9; splat(SLX + 30, groundAt(SLX) - 30, '#fff'); sfx('wrong'); pop(SLX, groundAt(SLX) - 130, 'Bonk!');
+        if (T.lives <= 0) return miniDone('Out of hearts!');
+      }
+      if (!o.hit && !o.passed && o.x < SLX - o.w / 2 - 32) { o.passed = true; T.cleared++; T.pts += 25; pop(SLX, groundAt(SLX) - T.h - 120, '+25'); }
+    }
+    T.obs = T.obs.filter(o => o.x > -100 && !(o.kind === 'star' && o.got));
+    T.posts = T.posts.map(x => (x - T.sp * dt < -40 ? x - T.sp * dt + 9 * 130 : x - T.sp * dt));
+  },
+  sum(){ return 'Jumped ' + T.cleared + ' · ' + T.got + ' stars'; },
+  draw(){
+    drawBG();
+    for (const x of T.posts) { const y = groundAt(x) + 34; ctx.fillStyle = '#8a5a3a'; ctx.fillRect(x - 4, y - 40, 8, 40); ctx.fillStyle = '#fff'; ctx.fillRect(x - 6, y - 44, 12, 6); }
+    ctx.strokeStyle = '#8a5a3a'; ctx.lineWidth = 3; ctx.beginPath(); for (const x of T.posts.slice().sort((a, b) => a - b)) { const y = groundAt(x) + 34; ctx.lineTo(x, y - 30); } ctx.stroke();
+    for (const o of T.obs) {
+      const g = groundAt(o.x), x = o.x;
+      if (o.kind === 'star') { ctx.fillStyle = '#ffd23f'; ctx.shadowColor = '#ffb000'; ctx.shadowBlur = 14; star(x, g - o.h + Math.sin(T.t * 5 + x) * 3, 15); ctx.shadowBlur = 0; }
+      else if (o.kind === 'drift') { ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(x, g, o.w / 2 + 6, o.h, 0, Math.PI, 0); ctx.fill(); ctx.fillStyle = '#d6e6f7'; ctx.beginPath(); ctx.ellipse(x + 8, g, o.w / 2 - 6, o.h * .55, 0, Math.PI, 0); ctx.fill(); }
+      else if (o.kind === 'log') { ctx.fillStyle = '#8a5a3a'; rr(x - o.w / 2, g - o.h, o.w, o.h, 12); ctx.fill(); ctx.fillStyle = '#c99a6a'; ctx.beginPath(); ctx.ellipse(x + o.w / 2 - 6, g - o.h / 2, 8, o.h / 2 - 1, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#fff'; rr(x - o.w / 2 + 4, g - o.h - 4, o.w - 12, 8, 4); ctx.fill(); }
+      else if (o.kind === 'snowman') { snowball(x, g - 18, 20); snowball(x, g - 48, 14); ctx.fillStyle = '#1d2a44'; ctx.beginPath(); ctx.arc(x - 5, g - 51, 2, 0, 7); ctx.arc(x + 4, g - 51, 2, 0, 7); ctx.fill(); ctx.fillStyle = '#ff8c1a'; ctx.beginPath(); ctx.moveTo(x - 2, g - 47); ctx.lineTo(x - 14, g - 45); ctx.lineTo(x - 2, g - 43); ctx.fill(); }
+      else if (o.kind === 'ice') { ctx.fillStyle = 'rgba(127,216,255,.85)'; rr(x - o.w / 2, g - o.h, o.w, o.h, 6); ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - o.w / 2 + 8, g - o.h + 10); ctx.lineTo(x - 4, g - o.h + 10); ctx.stroke(); }
+    }
+    sledArt(SLX, groundAt(SLX) - T.h, T.kid, T.h > 0 ? clamp(-T.vh / 2500, -.3, .3) : 0);
+  },
+};
+function sledArt(x, y, c, tilt){
+  ctx.fillStyle = 'rgba(40,70,120,.22)'; ctx.beginPath(); ctx.ellipse(x, groundAt(x) + 2, 44, 6, 0, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(x, y); ctx.rotate(tilt);
+  ctx.strokeStyle = '#6b7380'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-42, -2); ctx.lineTo(34, -2); ctx.quadraticCurveTo(48, -2, 46, -16); ctx.stroke();
+  ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-26, -2); ctx.lineTo(-26, -10); ctx.moveTo(18, -2); ctx.lineTo(18, -10); ctx.stroke();
+  ctx.fillStyle = '#c0392b'; rr(-40, -18, 78, 10, 4); ctx.fill();
+  ctx.strokeStyle = '#1f2a44'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(-6, -26); ctx.lineTo(24, -26); ctx.stroke();
+  ctx.fillStyle = '#2b2b2b'; ctx.beginPath(); ctx.ellipse(28, -28, 6, 5, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = c; rr(-24, -62, 28, 42, 11); ctx.fill();
+  ctx.strokeStyle = c; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(-4, -50); ctx.lineTo(20, -36); ctx.stroke();
+  ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(22, -36); ctx.lineTo(44, -16); ctx.stroke();
+  ctx.fillStyle = '#ffd23f'; ctx.fillRect(-21, -64, 24, 7); ctx.fillRect(-22, -60, 7, 18);
+  ctx.fillStyle = '#f3c9a1'; ctx.beginPath(); ctx.arc(-8, -76, 15, 0, 7); ctx.fill();
+  ctx.fillStyle = '#1b1b22'; ctx.beginPath(); ctx.arc(-2, -78, 2.2, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#a0522d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(-3, -71, 4.5, .2, 1.4); ctx.stroke();
+  ctx.fillStyle = c; ctx.beginPath(); ctx.arc(-8, -81, 16, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.fillRect(-25, -84, 34, 6); ctx.beginPath(); ctx.arc(-8, -100, 6, 0, 7); ctx.fill();
+  ctx.restore();
+}
 
 /* ---------------- results ---------------- */
 function finish(){
