@@ -56,6 +56,13 @@ button{font:inherit;color:inherit}
 .ctrls{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin-top:10px}
 .btn{min-height:64px;min-width:150px;padding:8px 26px;border-radius:18px;border:0;cursor:pointer;font:400 clamp(1.3rem,4vw,1.6rem) var(--fun);color:#fff;background:var(--green);box-shadow:0 6px 0 #179a62}
 .btn:active{transform:translateY(4px);box-shadow:0 2px 0 #179a62}
+.btn.red{background:var(--red);box-shadow:0 6px 0 #c73c31}
+.btn.red:active{box-shadow:0 2px 0 #c73c31}
+.opts{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:18px}
+.opt{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:6px 16px;border-radius:999px;border:2px solid var(--line);background:#fff;font:600 1rem var(--body);color:var(--ink);cursor:pointer}
+.opt[aria-pressed=false]{color:var(--mute);background:#f6efe2}
+.opt select{font:600 1rem var(--body);border:2px solid var(--line);border-radius:10px;padding:4px 6px;background:#fffdf7;color:var(--ink)}
+.opt:focus-visible,.opt select:focus-visible{outline:4px solid var(--blue);outline-offset:2px}
 .btn.blue{background:var(--blue);box-shadow:0 6px 0 #2a64bf}
 .btn.ghost{background:#fff;color:var(--mute);border:3px solid var(--line);box-shadow:0 5px 0 var(--line)}
 .btn:focus-visible,.pk:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
@@ -105,8 +112,21 @@ body.flash{animation:flash .5s steps(2) 6}
     <div class="ctrls">
       <button class="btn" id="goBtn" type="button">▶ Start</button>
       <button class="btn ghost" id="resetBtn" type="button">↺ Reset</button>
+      <button class="btn red" id="nowBtn" type="button">🔔 Rotate now</button>
     </div>
-    <p class="note">When time runs out, a buzzer sounds and the screen says to rotate. Tap anywhere to close it, then Start the next round.</p>
+
+    <div class="opts">
+      <button class="opt" id="musicBtn" type="button" aria-pressed="true">🎵 Carousel music: On</button>
+      <label class="opt sel">🔔 Time's up sound:
+        <select id="sndSel">
+          <option value="both">Ding ding + "Rotate!"</option>
+          <option value="ding">Ding ding only</option>
+          <option value="voice">"Rotate!" voice only</option>
+          <option value="buzz">Buzzer</option>
+        </select>
+      </label>
+    </div>
+    <p class="note">Music plays while the timer runs. At 10 seconds left, a warning chime plays. When time runs out (or you tap Rotate now), the sound plays and the screen says ROTATE. Tap anywhere to close it, then start the next round.</p>
   </section>
 </main>
 
@@ -149,15 +169,18 @@ function draw(){
 function start(){
   unlockAudio();
   running = true; ends = Date.now() + left; pickUI();
+  warned = left <= 10000;
+  musicOn();
   clearInterval(tick);
   tick = setInterval(() => {
     left = Math.max(0, ends - Date.now()); draw();
+    if (!warned && left <= 10000) { warned = true; warning(); }
     if (left <= 0) { clearInterval(tick); running = false; pickUI(); timesUp(); }
   }, 100);
   draw();
 }
-function pause(){ clearInterval(tick); left = Math.max(0, ends - Date.now()); running = false; pickUI(); draw(); }
-function reset(){ clearInterval(tick); running = false; left = total * 1000; pickUI(); draw(); }
+function pause(){ musicOff(); clearInterval(tick); left = Math.max(0, ends - Date.now()); running = false; pickUI(); draw(); }
+function reset(){ musicOff(); clearInterval(tick); running = false; left = total * 1000; pickUI(); draw(); }
 
 $('goBtn').addEventListener('click', () => running ? pause() : start());
 $('resetBtn').addEventListener('click', reset);
@@ -167,8 +190,11 @@ $('picks').addEventListener('click', e => {
   reset();
 });
 
+let warned = false;
+$('nowBtn').addEventListener('click', () => { unlockAudio(); clearInterval(tick); running = false; left = 0; pickUI(); draw(); timesUp(); });
 function timesUp(){
-  buzzer();
+  musicOff();
+  rotateSound();
   document.body.classList.remove('flash'); void document.body.offsetWidth; document.body.classList.add('flash');
   $('up').hidden = false;
 }
@@ -181,7 +207,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'Escape') closeUp();
 });
 
-/* buzzer: a loud game-show style buzz, made in the browser (no sound file) */
+/* ---------- sounds (all made in the browser, no sound files) ---------- */
 let ac = null;
 function unlockAudio(){ try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) {} }
 function buzzer(){
@@ -199,6 +225,87 @@ function buzzer(){
     });
   } catch (e) {}
 }
+
+// bell: a bright struck-bell "ding" (a few sine partials that ring out)
+function bell(t, f, vol){
+  [[1, 1], [2.76, .45], [5.4, .2], [8.9, .08]].forEach(([m, a]) => {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.value = f * m;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * a, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.6 / Math.sqrt(m));
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 1.7);
+  });
+}
+// 10 seconds left: three quick, lighter chimes
+function warning(){
+  try { unlockAudio(); const t = ac.currentTime; [0, .18, .36].forEach(d => bell(t + d, 1320, .18)); } catch (e) {}
+}
+function dingDing(){ try { unlockAudio(); const t = ac.currentTime; [0, .45, .9].forEach(d => bell(t + d, 880, .5)); } catch (e) {} }
+function sayRotate(delay){
+  try {
+    if (!('speechSynthesis' in window)) return;
+    setTimeout(() => {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance('Rotate! Move to the next station.');
+      u.rate = 1; u.pitch = 1.1; u.volume = 1;
+      speechSynthesis.speak(u);
+    }, delay);
+  } catch (e) {}
+}
+function rotateSound(){
+  const k = $('sndSel').value;
+  if (k === 'buzz') return buzzer();
+  if (k === 'ding' || k === 'both') dingDing();
+  if (k === 'voice' || k === 'both') sayRotate(k === 'both' ? 1400 : 0);
+}
+try { const v = localStorage.getItem('cg-l7-sound'); if (v && $('sndSel').querySelector('option[value="' + v + '"]')) $('sndSel').value = v; } catch (e) {}
+$('sndSel').addEventListener('change', () => { try { localStorage.setItem('cg-l7-sound', $('sndSel').value); } catch (e) {} });
+
+// light carousel music: an original little waltz (3/4) on a soft "calliope" sound, looped while the timer runs
+let musicWanted = true, musicTimer = null, musicGain = null, nextBeat = 0, step = 0;
+try { musicWanted = localStorage.getItem('cg-l7-music') !== 'off'; } catch (e) {}
+const N = n => 440 * Math.pow(2, (n - 69) / 12);  // MIDI note to Hz
+// melody: one note per beat (0 = rest), 16 bars of 3 beats; bass: root on beat 1, chord on 2 and 3
+const MEL = [72,76,79, 77,76,74, 72,74,76, 74,0,0,  71,74,77, 76,74,72, 71,72,74, 72,0,0,
+             76,79,84, 83,81,79, 77,79,81, 79,0,76, 74,77,81, 79,77,74, 71,74,76, 72,0,0];
+const CH = [[48,64,67],[53,65,69],[48,64,67],[55,62,65],[55,62,65],[48,64,67],[55,62,65],[48,64,67],
+            [48,64,67],[53,65,69],[53,65,69],[48,64,67],[50,65,69],[55,62,65],[55,62,65],[48,64,67]];
+function note(t, f, len, vol, type){
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g).connect(musicGain); o.start(t); o.stop(t + len + 0.05);
+}
+function scheduleMusic(){
+  const beat = 60 / 168;    // a bouncy waltz
+  while (nextBeat < ac.currentTime + 0.3) {
+    const i = step % MEL.length, bar = Math.floor(i / 3) % CH.length, b = i % 3, ch = CH[bar];
+    if (MEL[i]) { note(nextBeat, N(MEL[i]), beat * .9, .16, 'square'); note(nextBeat, N(MEL[i] + 12), beat * .6, .05, 'triangle'); }
+    if (b === 0) note(nextBeat, N(ch[0] - 12 + 12), beat * .8, .22, 'triangle');
+    else { note(nextBeat, N(ch[1]), beat * .4, .07, 'triangle'); note(nextBeat, N(ch[2]), beat * .4, .07, 'triangle'); }
+    nextBeat += beat; step++;
+  }
+}
+function musicOn(){
+  if (!musicWanted || musicTimer) return;
+  try {
+    unlockAudio();
+    musicGain = ac.createGain(); musicGain.gain.value = 0.5; musicGain.connect(ac.destination);
+    nextBeat = ac.currentTime + 0.05;
+    scheduleMusic(); musicTimer = setInterval(scheduleMusic, 100);
+  } catch (e) {}
+}
+function musicOff(){
+  clearInterval(musicTimer); musicTimer = null;
+  if (musicGain) { try { const g = musicGain; g.gain.setTargetAtTime(0.0001, ac.currentTime, 0.05); setTimeout(() => g.disconnect(), 400); } catch (e) {} musicGain = null; }
+}
+function musicUI(){ $('musicBtn').setAttribute('aria-pressed', musicWanted); $('musicBtn').textContent = '🎵 Carousel music: ' + (musicWanted ? 'On' : 'Off'); }
+$('musicBtn').addEventListener('click', () => {
+  musicWanted = !musicWanted; try { localStorage.setItem('cg-l7-music', musicWanted ? 'on' : 'off'); } catch (e) {}
+  musicUI(); if (musicWanted && running) musicOn(); else musicOff();
+});
+musicUI();
 
 pickUI(); draw();
 </script>
