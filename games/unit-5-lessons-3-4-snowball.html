@@ -90,6 +90,9 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
 .hintbtn:hover{background:#ffd23f14}
 .hint{margin-top:12px;border-radius:14px;padding:12px 16px;border:2px solid var(--gold);background:#2a240c;animation:rise .3s ease both}
 .hint b.h{display:block;color:var(--gold);font-family:var(--display);font-size:1.1rem;margin-bottom:4px}
+.hint .hstep+.hstep{margin-top:10px;padding-top:10px;border-top:1px dashed #ffd23f55}
+.hint .hn{display:block;color:var(--gold);font-size:.9rem;margin-bottom:2px}
+.hint .hmore{margin-top:10px}
 .ch{display:flex;align-items:center;gap:14px;text-align:left;background:var(--panel2);border:2px solid var(--line);border-radius:14px;padding:12px 16px;font:600 1.2rem var(--body);min-height:56px;transition:border-color .12s,background .12s,transform .12s}
 .ch:hover:not(:disabled){border-color:var(--ice);transform:translateX(3px)}
 .ch .n{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:800 1rem var(--display);background:#26304a;color:#cfe3ff}
@@ -601,6 +604,18 @@ function askTurn(){
   } else renderQ();
 }
 
+/* hint = one string, or a list of hints shown one at a time (Next hint button) */
+function hintHTML(h){
+  const H = Array.isArray(h) ? h : [h];
+  return H.map((x, i) => '<div class="hstep"' + (i ? ' hidden' : '') + '>' + (H.length > 1 ? '<b class="hn">Hint ' + (i + 1) + ' of ' + H.length + '</b>' : '') + x.split('\n').map(prose).join('<br>') + '</div>').join('') +
+    (H.length > 1 ? '<button class="hintbtn hmore" id="hintMore">💡 Next hint (2 of ' + H.length + ')</button>' : '');
+}
+function nextHint(){
+  const hs = [...$('hint').querySelectorAll('.hstep')], n = hs.findIndex(x => x.hidden);
+  if (n < 0) return;
+  hs[n].hidden = false; sfx('tick');
+  if (n + 1 >= hs.length) $('hintMore').hidden = true; else $('hintMore').textContent = '💡 Next hint (' + (n + 2) + ' of ' + hs.length + ')';
+}
 function renderQ(){
   const q = S.deck[S.qi], p = S.players[S.turn];
   S.cur = { q, order: shuffle([0,1,2,3]), stealing:false, firstPick:null };
@@ -613,9 +628,10 @@ function renderQ(){
     '<div><span class="whose" id="whose" style="--pc:' + p.color + '">❄ ' + esc(p.name) + '</span>' +
     '<p class="qtext">' + (q.ctx ? '<span class="ctx">' + prose(q.ctx) + '</span>' : '') + prose(q.q) + '</p>' +
     '<div class="choices" id="choices">' + S.cur.order.map((k, i) => '<button class="ch" data-k="' + k + '"><span class="n">' + (i + 1) + '</span><span>' + (q.txt ? prose(q.c[k]) : mth(q.c[k])) + '</span></button>').join('') + '</div>' +
-    '<button class="hintbtn" id="hintBtn">💡 Hint: how do I solve this?</button><div class="hint" id="hint" hidden><b class="h">💡 Hint</b>' + prose(q.hint) + '</div>' +
+    '<button class="hintbtn" id="hintBtn">💡 Hint: how do I solve this?</button><div class="hint" id="hint" hidden><b class="h">💡 Hint</b>' + hintHTML(q.hint) + '</div>' +
     '<div id="fb"></div></div></div>';
   $('hintBtn').onclick = () => { $('hint').hidden = false; $('hintBtn').hidden = true; sfx('tick'); };
+  if ($('hintMore')) $('hintMore').onclick = nextHint;
   $('choices').onclick = e => { const b = e.target.closest('.ch'); if (b && !b.disabled) pick(+b.dataset.k, b); };
 }
 

@@ -47,6 +47,9 @@ i.v{font-family:'Times New Roman',Georgia,serif;font-style:italic;font-size:1.08
 .hintbtn:hover{background:#ffd23f14}
 .hint{margin-top:12px;border-radius:14px;padding:12px 16px;border:2px solid var(--gold);background:#2a240c;animation:rise .3s ease both}
 .hint b.h{display:block;color:var(--gold);font-family:var(--display);font-size:1.1rem;margin-bottom:4px}
+.hint .hstep+.hstep{margin-top:10px;padding-top:10px;border-top:1px dashed #ffd23f55}
+.hint .hn{display:block;color:var(--gold);font-size:.9rem;margin-bottom:2px}
+.hint .hmore{margin-top:10px}
 
 /* falling snow */
 .snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
@@ -528,41 +531,75 @@ const QB = [
     why:'!Step 1: Look for `x` in the bottom (denominator) of a fraction.\n`y = 3/x + 1`\nThe `x` is in the denominator.\n!Step 2: Decide.\n`x` in the denominator makes a curve, not a line.\n**`y = 3/x + 1`**' },
   // ---- equation from a table (test question 4)
   { t:6, tbl:[[-4,-11],[-1,-2],[0,1],[3,10]], q:'Which equation is modeled by the data in the table?', c:['y = 3x + 1','y = -3x + 1','y = x + 3','y = 1/3x + 1'],
-    hint:'Find the row where `x = 0`. That y-value is `b`. Then use any two rows to find the slope, or test each choice with a row.',
-    why:'!Step 1: Find b (the y-value when `x = 0`).\n`b = 1`\n!Step 2: Find the slope with two rows.\n`m = {10 - 1}/{3 - 0}`\n`m = {9}/{3} = 3`\n!Step 3: Write the equation.\n**`y = 3x + 1`**' },
+    hint:['Write down slope-intercept form.\n`y = mx + b`',
+      'In the table, `y = 1` when `x = 0`, so `b = 1`. Use the row (3, 10). Plug in `x = 3`, `y = 10` and `b = 1` to find `m`.\n`10 = m(3) + 1`\n`10 = 3m + 1`',
+      'Solve for `m`. Subtract 1 from both sides.\n@10&=&3m&+ 1\n@- 1&&&- 1\n@---\n@9&=&3m&\nDivide every term by 3.\n`{9}/{3} = {3m}/{3}`\n`3 = m`',
+      'Plug `m = 3` and `b = 1` into `y = mx + b`.\n`y = 3x + 1`'],
+    why:'!Step 1: Write down slope-intercept form.\n`y = mx + b`\n!Step 2: In the table, `y = 1` when `x = 0`, so `b = 1`. Use the row (3, 10). Plug in `x = 3`, `y = 10` and `b = 1`.\n`10 = m(3) + 1`\n`10 = 3m + 1`\n!Step 3: Solve for m. Subtract 1 from both sides.\n@10&=&3m&+ 1\n@- 1&&&- 1\n@---\n@9&=&3m&\nDivide every term by 3.\n`{9}/{3} = {3m}/{3}`\n`3 = m`\n!Step 4: Plug m and b into `y = mx + b`.\n**`y = 3x + 1`**' },
   { t:6, tbl:[[-3,10],[0,4],[2,0],[5,-6]], q:'Which equation is modeled by the data in the table?', c:['y = -2x + 4','y = 2x + 4','y = 4x - 2','y = -1/2x + 4'],
-    hint:'The y-value next to `x = 0` is the y-intercept. As `x` goes up, does `y` go up or down?',
-    why:'!Step 1: Find b (the y-value when `x = 0`).\n`b = 4`\n!Step 2: Find the slope with two rows.\n`m = {0 - 4}/{2 - 0}`\n`m = {-4}/{2} = -2`\n!Step 3: Write the equation.\n**`y = -2x + 4`**' },
+    hint:['Write down slope-intercept form.\n`y = mx + b`',
+      'In the table, `y = 4` when `x = 0`, so `b = 4`. Use the row (2, 0). Plug in `x = 2`, `y = 0` and `b = 4` to find `m`.\n`0 = m(2) + 4`\n`0 = 2m + 4`',
+      'Solve for `m`. Subtract 4 from both sides.\n@0&=&2m&+ 4\n@- 4&&&- 4\n@---\n@-4&=&2m&\nDivide every term by 2.\n`{-4}/{2} = {2m}/{2}`\n`-2 = m`',
+      'Plug `m = -2` and `b = 4` into `y = mx + b`.\n`y = -2x + 4`'],
+    why:'!Step 1: Write down slope-intercept form.\n`y = mx + b`\n!Step 2: In the table, `y = 4` when `x = 0`, so `b = 4`. Use the row (2, 0). Plug in `x = 2`, `y = 0` and `b = 4`.\n`0 = m(2) + 4`\n`0 = 2m + 4`\n!Step 3: Solve for m. Subtract 4 from both sides.\n@0&=&2m&+ 4\n@- 4&&&- 4\n@---\n@-4&=&2m&\nDivide every term by 2.\n`{-4}/{2} = {2m}/{2}`\n`-2 = m`\n!Step 4: Plug m and b into `y = mx + b`.\n**`y = -2x + 4`**' },
 
   // ---- equation from two points where one is the y-intercept (test question 5)
   { t:7, q:'A line contains the points (6, 1) and (0, −3). What is the equation of the line?', c:['y = 2/3x - 3','y = 3/2x - 3','y = 2/3x + 1','y = -2/3x - 3'],
-    hint:'One of the points has `x = 0`, so it is the y-intercept. Use the slope formula with both points to find `m`.',
-    why:'!Step 1: Find b.\n(0, −3) is on the y-axis.\n`b = -3`\n!Step 2: Find the slope.\n`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {1 - (-3)}/{6 - 0}`\n`m = {4}/{6} = 2/3`\n!Step 3: Write the equation.\n`y = mx + b`\n**`y = 2/3x - 3`**' },
+    hint:['Write down slope-intercept form.\n`y = mx + b`',
+      '(0, −3) is on the y-axis, so `b = -3`. Use the other point (6, 1). Plug in `x = 6`, `y = 1` and `b = -3` to find `m`.\n`1 = m(6) + (-3)`\n`1 = 6m - 3`',
+      'Solve for `m`. Add 3 to both sides.\n@1&=&6m&- 3\n@+ 3&&&+ 3\n@---\n@4&=&6m&\nDivide every term by 6.\n`{4}/{6} = {6m}/{6}`\n`2/3 = m`',
+      'Plug `m = 2/3` and `b = -3` into `y = mx + b`.\n`y = 2/3x - 3`'],
+    why:'!Step 1: Write down slope-intercept form.\n`y = mx + b`\n!Step 2: (0, −3) is on the y-axis, so `b = -3`. Use the other point (6, 1). Plug in `x = 6`, `y = 1` and `b = -3`.\n`1 = m(6) + (-3)`\n`1 = 6m - 3`\n!Step 3: Solve for m. Add 3 to both sides.\n@1&=&6m&- 3\n@+ 3&&&+ 3\n@---\n@4&=&6m&\nDivide every term by 6.\n`{4}/{6} = {6m}/{6}`\n`2/3 = m`\n!Step 4: Plug m and b into `y = mx + b`.\n**`y = 2/3x - 3`**' },
   { t:7, q:'A line contains the points (0, 5) and (2, −1). What is the equation of the line?', c:['y = -3x + 5','y = 3x + 5','y = -1/3x + 5','y = -3x - 1'],
-    hint:'Which point is on the y-axis? That is `b`. Then use the slope formula.',
-    why:'!Step 1: Find b.\n(0, 5) is on the y-axis.\n`b = 5`\n!Step 2: Find the slope.\n`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {-1 - 5}/{2 - 0}`\n`m = {-6}/{2} = -3`\n!Step 3: Write the equation.\n`y = mx + b`\n**`y = -3x + 5`**' },
+    hint:['Write down slope-intercept form.\n`y = mx + b`',
+      '(0, 5) is on the y-axis, so `b = 5`. Use the other point (2, −1). Plug in `x = 2`, `y = -1` and `b = 5` to find `m`.\n`-1 = m(2) + 5`\n`-1 = 2m + 5`',
+      'Solve for `m`. Subtract 5 from both sides.\n@-1&=&2m&+ 5\n@- 5&&&- 5\n@---\n@-6&=&2m&\nDivide every term by 2.\n`{-6}/{2} = {2m}/{2}`\n`-3 = m`',
+      'Plug `m = -3` and `b = 5` into `y = mx + b`.\n`y = -3x + 5`'],
+    why:'!Step 1: Write down slope-intercept form.\n`y = mx + b`\n!Step 2: (0, 5) is on the y-axis, so `b = 5`. Use the other point (2, −1). Plug in `x = 2`, `y = -1` and `b = 5`.\n`-1 = m(2) + 5`\n`-1 = 2m + 5`\n!Step 3: Solve for m. Subtract 5 from both sides.\n@-1&=&2m&+ 5\n@- 5&&&- 5\n@---\n@-6&=&2m&\nDivide every term by 2.\n`{-6}/{2} = {2m}/{2}`\n`-3 = m`\n!Step 4: Plug m and b into `y = mx + b`.\n**`y = -3x + 5`**' },
 
   // ---- equation from two points (test question 15)
   { t:8, q:'What is the equation, in slope-intercept form, of the line through (−2, 1) and (2, 9)?', c:['y = 2x + 5','y = 2x + 1','y = 1/2x + 5','y = 4x + 9'],
-    hint:'Step 1: find the slope with `m = {y₂ - y₁}/{x₂ - x₁}`. Step 2: ' + HB,
-    why:'!Step 1: Find the slope.\n`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {9 - 1}/{2 - (-2)}`\n`m = {8}/{4} = 2`\n!Step 2: Plug the slope and a point into `y = mx + b`.\nUse `m = 2` and (2, 9).\n`9 = 2(2) + b`\n!Step 3: Solve for b. Subtract 4 from both sides.\n@9&=&4&+ b\n@- 4&&- 4&\n@---\n@5&=&&b\n`b = 5`\n!Step 4: Write the equation.\n**`y = 2x + 5`**' },
+    hint:['Find the slope with the slope formula.\n`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {9 - 1}/{2 - (-2)}`\n`m = {8}/{4} = 2`',
+      'Write down slope-intercept form.\n`y = mx + b`',
+      'Plug in `x = 2`, `y = 9` and `m = 2` to find `b`.\n`9 = (2)(2) + b`\n`9 = 4 + b`',
+      'Solve for `b`. Subtract 4 from both sides.\n@9&=&4&+ b\n@- 4&&- 4&\n@---\n@5&=&&b',
+      'Plug `m = 2` and `b = 5` into `y = mx + b`.\n`y = 2x + 5`'],
+    why:'!Step 1: Find the slope.\n`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {9 - 1}/{2 - (-2)}`\n`m = {8}/{4} = 2`\n!Step 2: Write down slope-intercept form.\n`y = mx + b`\n!Step 3: Plug in `x = 2`, `y = 9` and `m = 2`.\n`9 = (2)(2) + b`\n`9 = 4 + b`\n!Step 4: Solve for b. Subtract 4 from both sides.\n@9&=&4&+ b\n@- 4&&- 4&\n@---\n@5&=&&b\n!Step 5: Plug m and b into `y = mx + b`.\n**`y = 2x + 5`**' },
   { t:8, q:'What is the equation, in slope-intercept form, of the line through (1, 4) and (3, −2)?', c:['y = -3x + 7','y = 3x + 1','y = -3x + 4','y = -1/3x + 7'],
-    hint:'Step 1: find the slope. Step 2: ' + HB,
-    why:'!Step 1: Find the slope.\n`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {-2 - 4}/{3 - 1}`\n`m = {-6}/{2} = -3`\n!Step 2: Plug the slope and a point into `y = mx + b`.\nUse `m = -3` and (1, 4).\n`4 = -3(1) + b`\n!Step 3: Solve for b. Add 3 to both sides.\n@4&=&-3&+ b\n@+ 3&&+ 3&\n@---\n@7&=&&b\n`b = 7`\n!Step 4: Write the equation.\n**`y = -3x + 7`**' },
+    hint:['Find the slope with the slope formula.\n`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {-2 - 4}/{3 - 1}`\n`m = {-6}/{2} = -3`',
+      'Write down slope-intercept form.\n`y = mx + b`',
+      'Plug in `x = 1`, `y = 4` and `m = -3` to find `b`.\n`4 = (-3)(1) + b`\n`4 = -3 + b`',
+      'Solve for `b`. Add 3 to both sides.\n@4&=&-3&+ b\n@+ 3&&+ 3&\n@---\n@7&=&&b',
+      'Plug `m = -3` and `b = 7` into `y = mx + b`.\n`y = -3x + 7`'],
+    why:'!Step 1: Find the slope.\n`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {-2 - 4}/{3 - 1}`\n`m = {-6}/{2} = -3`\n!Step 2: Write down slope-intercept form.\n`y = mx + b`\n!Step 3: Plug in `x = 1`, `y = 4` and `m = -3`.\n`4 = (-3)(1) + b`\n`4 = -3 + b`\n!Step 4: Solve for b. Add 3 to both sides.\n@4&=&-3&+ b\n@+ 3&&+ 3&\n@---\n@7&=&&b\n!Step 5: Plug m and b into `y = mx + b`.\n**`y = -3x + 7`**' },
 
   // ---- through a point with a given y-intercept (test question 6)
   { t:9, q:'What is the equation of a line that passes through the point (3, 10) and has a y-intercept of −2?', c:['y = 4x - 2','y = 10/3x - 2','y = 8/3x - 2','y = 12x - 2'],
-    hint:'A y-intercept of −2 is the point (0, −2). Now you have two points. Find the slope between them.',
-    why:'!Step 1: Find b.\nA y-intercept of −2 is the point (0, −2).\n`b = -2`\n!Step 2: Find the slope.\n`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {10 - (-2)}/{3 - 0}`\n`m = {12}/{3} = 4`\n!Step 3: Write the equation.\n`y = mx + b`\n**`y = 4x - 2`**' },
+    hint:['Write down slope-intercept form.\n`y = mx + b`',
+      'Plug in `x = 3`, `y = 10` and `b = -2` to find `m`.\n`10 = m(3) + (-2)`\n`10 = 3m - 2`',
+      'Solve for `m`. Add 2 to both sides.\n@10&=&3m&- 2\n@+ 2&&&+ 2\n@---\n@12&=&3m&\nDivide every term by 3.\n`{12}/{3} = {3m}/{3}`\n`4 = m`',
+      'Plug `m = 4` and `b = -2` into `y = mx + b`.\n`y = 4x - 2`'],
+    why:'!Step 1: Write down slope-intercept form.\n`y = mx + b`\n!Step 2: Plug in `x = 3`, `y = 10` and `b = -2`.\n`10 = m(3) + (-2)`\n`10 = 3m - 2`\n!Step 3: Solve for m. Add 2 to both sides.\n@10&=&3m&- 2\n@+ 2&&&+ 2\n@---\n@12&=&3m&\nDivide every term by 3.\n`{12}/{3} = {3m}/{3}`\n`4 = m`\n!Step 4: Plug m and b into `y = mx + b`.\n**`y = 4x - 2`**' },
   { t:9, q:'What is the equation of a line that passes through the point (6, 1) and has a y-intercept of 4?', c:['y = -1/2x + 4','y = 1/2x + 4','y = -2x + 4','y = 5/6x + 4'],
-    hint:'Write the y-intercept as a point: (0, 4). Find the slope between (0, 4) and (6, 1).',
-    why:'!Step 1: Find b.\nA y-intercept of 4 is the point (0, 4).\n`b = 4`\n!Step 2: Find the slope.\n`m = {y₂ - y₁}/{x₂ - x₁}`\n`m = {1 - 4}/{6 - 0}`\n`m = {-3}/{6} = -1/2`\n!Step 3: Write the equation.\n`y = mx + b`\n**`y = -1/2x + 4`**' },
+    hint:['Write down slope-intercept form.\n`y = mx + b`',
+      'Plug in `x = 6`, `y = 1` and `b = 4` to find `m`.\n`1 = m(6) + 4`\n`1 = 6m + 4`',
+      'Solve for `m`. Subtract 4 from both sides.\n@1&=&6m&+ 4\n@- 4&&&- 4\n@---\n@-3&=&6m&\nDivide every term by 6.\n`{-3}/{6} = {6m}/{6}`\n`-1/2 = m`',
+      'Plug `m = -1/2` and `b = 4` into `y = mx + b`.\n`y = -1/2x + 4`'],
+    why:'!Step 1: Write down slope-intercept form.\n`y = mx + b`\n!Step 2: Plug in `x = 6`, `y = 1` and `b = 4`.\n`1 = m(6) + 4`\n`1 = 6m + 4`\n!Step 3: Solve for m. Subtract 4 from both sides.\n@1&=&6m&+ 4\n@- 4&&&- 4\n@---\n@-3&=&6m&\nDivide every term by 6.\n`{-3}/{6} = {6m}/{6}`\n`-1/2 = m`\n!Step 4: Plug m and b into `y = mx + b`.\n**`y = -1/2x + 4`**' },
 
   // ---- slope and a point (test question 13)
-  { t:10, q:'Write an equation of a line that has a slope of `2/3` and passes through the point (6, 5).', c:['y = 2/3x + 1','y = 2/3x + 5','y = 2/3x - 1','y = 2/3x + 9'], hint:HB,
-    why:'!Step 1: Start with `y = mx + b`.\n`y = mx + b`\n!Step 2: Plug in `m = 2/3` and the point (6, 5).\n`5 = 2/3(6) + b`\n!Step 3: Solve for b. Subtract 4 from both sides.\n@5&=&4&+ b\n@- 4&&- 4&\n@---\n@1&=&&b\n`b = 1`\n!Step 4: Write the equation.\n**`y = 2/3x + 1`**' },
-  { t:10, q:'Write an equation of a line that has a slope of `1/2` and passes through the point (4, −3).', c:['y = 1/2x - 5','y = 1/2x - 1','y = 1/2x - 3','y = 1/2x + 5'], hint:HB,
-    why:'!Step 1: Start with `y = mx + b`.\n`y = mx + b`\n!Step 2: Plug in `m = 1/2` and the point (4, −3).\n`-3 = 1/2(4) + b`\n!Step 3: Solve for b. Subtract 2 from both sides.\n@-3&=&2&+ b\n@- 2&&- 2&\n@---\n@-5&=&&b\n`b = -5`\n!Step 4: Write the equation.\n**`y = 1/2x - 5`**' },
+  { t:10, q:'Write an equation of a line that has a slope of `2/3` and passes through the point (6, 5).', c:['y = 2/3x + 1','y = 2/3x + 5','y = 2/3x - 1','y = 2/3x + 9'],
+    hint:['Write down slope-intercept form.\n`y = mx + b`',
+      'Plug in `x = 6`, `y = 5` and `m = 2/3` to find `b`.\n`5 = (2/3)(6) + b`',
+      'Solve for `b`. Multiply first: `(2/3)(6) = 4`. Then subtract 4 from both sides.\n@5&=&4&+ b\n@- 4&&- 4&\n@---\n@1&=&&b',
+      'Plug `m = 2/3` and `b = 1` into `y = mx + b`.\n`y = 2/3x + 1`'],
+    why:'!Step 1: Start with `y = mx + b`.\n`y = mx + b`\n!Step 2: Plug in `m = 2/3` and the point (6, 5).\n`5 = (2/3)(6) + b`\n!Step 3: Solve for b. Subtract 4 from both sides.\n@5&=&4&+ b\n@- 4&&- 4&\n@---\n@1&=&&b\n`b = 1`\n!Step 4: Write the equation.\n**`y = 2/3x + 1`**' },
+  { t:10, q:'Write an equation of a line that has a slope of `1/2` and passes through the point (4, −3).', c:['y = 1/2x - 5','y = 1/2x - 1','y = 1/2x - 3','y = 1/2x + 5'],
+    hint:['Write down slope-intercept form.\n`y = mx + b`',
+      'Plug in `x = 4`, `y = -3` and `m = 1/2` to find `b`.\n`-3 = (1/2)(4) + b`',
+      'Solve for `b`. Multiply first: `(1/2)(4) = 2`. Then subtract 2 from both sides.\n@-3&=&2&+ b\n@- 2&&- 2&\n@---\n@-5&=&&b',
+      'Plug `m = 1/2` and `b = -5` into `y = mx + b`.\n`y = 1/2x - 5`'],
+    why:'!Step 1: Start with `y = mx + b`.\n`y = mx + b`\n!Step 2: Plug in `m = 1/2` and the point (4, −3).\n`-3 = (1/2)(4) + b`\n!Step 3: Solve for b. Subtract 2 from both sides.\n@-3&=&2&+ b\n@- 2&&- 2&\n@---\n@-5&=&&b\n`b = -5`\n!Step 4: Write the equation.\n**`y = 1/2x - 5`**' },
 
   // ---- standard form to slope-intercept form (test question 9)
   { t:11, q:'Write `-6x + 3y = 12` in slope-intercept form.', c:['y = 2x + 4','y = -2x + 4','y = 6x + 12','y = 2x + 12'], hint:HSF,
@@ -650,6 +687,18 @@ function askTurn(){
   } else renderQ();
 }
 
+/* hint = one string, or a list of hints shown one at a time (Next hint button) */
+function hintHTML(h){
+  const H = Array.isArray(h) ? h : [h];
+  return H.map((x, i) => '<div class="hstep"' + (i ? ' hidden' : '') + '>' + (H.length > 1 ? '<b class="hn">Hint ' + (i + 1) + ' of ' + H.length + '</b>' : '') + (Array.isArray(h) ? steps(x) : prose(x)) + '</div>').join('') +
+    (H.length > 1 ? '<button class="hintbtn hmore" id="hintMore">💡 Next hint (2 of ' + H.length + ')</button>' : '');
+}
+function nextHint(){
+  const hs = [...$('hint').querySelectorAll('.hstep')], n = hs.findIndex(x => x.hidden);
+  if (n < 0) return;
+  hs[n].hidden = false; sfx('tick');
+  if (n + 1 >= hs.length) $('hintMore').hidden = true; else $('hintMore').textContent = '💡 Next hint (' + (n + 2) + ' of ' + hs.length + ')';
+}
 function renderQ(){
   const q = S.deck[S.qi], p = S.players[S.turn];
   S.cur = { q, order: shuffle([0,1,2,3]), stealing:false, firstPick:null };
@@ -663,9 +712,10 @@ function renderQ(){
     '<p class="qtext">' + (q.ctx ? '<span class="ctx">' + prose(q.ctx) + '</span>' : '') + prose(q.q) + '</p>' +
     (q.plot ? '<p class="plotstep" id="plotStep">👆 Step 1: Click the <b>y-intercept</b> on the graph.</p>' : '') +
     '<div class="choices" id="choices"' + (q.plot ? ' hidden' : '') + '>' + (q.plot ? [] : S.cur.order).map((k, i) => '<button class="ch" data-k="' + k + '"><span class="n">' + (i + 1) + '</span><span>' + (q.txt ? prose(q.c[k]) : mth(q.c[k])) + '</span></button>').join('') + '</div>' +
-    '<button class="hintbtn" id="hintBtn">💡 Hint: how do I solve this?</button><div class="hint" id="hint" hidden><b class="h">💡 Hint</b>' + prose(q.hint) + '</div>' +
+    '<button class="hintbtn" id="hintBtn">💡 Hint: how do I solve this?</button><div class="hint" id="hint" hidden><b class="h">💡 Hint</b>' + hintHTML(q.hint) + '</div>' +
     '<div id="fb"></div></div></div>';
   $('hintBtn').onclick = () => { $('hint').hidden = false; $('hintBtn').hidden = true; sfx('tick'); };
+  if ($('hintMore')) $('hintMore').onclick = nextHint;
   $('choices').onclick = e => { const b = e.target.closest('.ch'); if (b && !b.disabled) pick(+b.dataset.k, b); };
   if (q.plot) { S.cur.pp = []; $('gbox').classList.add('plot'); $('gbox').onclick = plotClick; }
 }

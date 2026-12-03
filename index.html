@@ -223,7 +223,8 @@ const SUBJECTS = [
         about: '24 problems like the Lesson 5 practice: plug in to find f(a), or solve for x when f(x) equals a number. Every student gets a different 5 by 5 card with a FREE center.',
         cards: 'unit-5-lesson-5-bingo-cards.html' },
       { title: 'Patterns Carousel', lesson: 'Lesson 7: Arithmetic and geometric sequences', kind: 'Carousel', mode: 'Rotate stations', color: 'orange', file: 'unit-5-lesson-7-carousel.html',
-        about: 'Rotate through printed stations A to L. At each one, pick arithmetic, geometric or neither, then type the common difference or ratio. 60 seconds per station, with a fast forward button if you finish early.' },
+        about: 'Rotate through printed stations A to L. At each one, pick arithmetic, geometric or neither, then type the common difference or ratio. A clue pops up after a wrong first try. Rotate when your teacher says to.',
+        home: 'unit-5-lesson-7-carousel.html?home', timer: 'unit-5-lesson-7-teacher-timer.html' },
       { title: 'Review #2 Stations', lesson: 'Review #2', kind: 'Stations', mode: 'Partners, 1 device', color: 'violet', file: 'unit-5-review-2-stations.html',
         about: 'Partners work as a team at 16 printed stations on functions and sequences, play carnival games for points, and cash in at the Prize Counter.',
         practice: 'unit-5-review-2-practice.html' }
@@ -272,10 +273,14 @@ function render(){
         // a game with its own extra practice: two buttons in the card (the whole card still opens the game)
         // (or its own printable cards)
         // (or a Blooket homework link, which opens on blooket.com in a new tab)
-        const extra = g.practice ? ['📝 Additional Practice', 'games/' + g.practice] : g.cards ? ['🖨️ Print Cards', 'games/' + g.cards]
-                    : g.blooket ? ['🏠 Blooket Homework', g.blooket, ' target="_blank" rel="noopener"'] : null;
-        if (extra && g.file && !g.soon) return '<div class="card two"' + st + '>' + inner.replace('<span class="play">Play</span>',
-          '<div class="acts"><a class="play" href="games/' + esc(g.file) + '">Play</a><a class="xprac" href="' + esc(extra[1]) + '"' + (extra[2] || '') + '>' + extra[0] + '</a></div>') + '</div>';
+        // (or a teacher timer page for a carousel)
+        // (or a link to practice the same problems at home)
+        const extras = [g.practice && ['📝 Additional Practice', 'games/' + g.practice], g.cards && ['🖨️ Print Cards', 'games/' + g.cards],
+                        g.blooket && ['🏠 Blooket Homework', g.blooket, ' target="_blank" rel="noopener"'], g.home && ['🏠 Practice at Home', 'games/' + g.home],
+                        g.timer && ['⏱️ Teacher Timer', 'games/' + g.timer]].filter(Boolean);
+        if (extras.length && g.file && !g.soon) return '<div class="card two"' + st + '>' + inner.replace('<span class="play">Play</span>',
+          '<div class="acts"><a class="play" href="games/' + esc(g.file) + '">Play</a>' +
+          extras.map(x => '<a class="xprac" href="' + esc(x[1]) + '"' + (x[2] || '') + '>' + x[0] + '</a>').join('') + '</div>') + '</div>';
         return g.soon || !g.file ? '<div class="card soon"' + st + '>' + inner + '</div>'
                                  : '<a class="card" href="games/' + esc(g.file) + '"' + st + '>' + inner + '</a>';
       }).join('') + '</div>' : '<p class="empty">No games for this unit yet.</p>') +
