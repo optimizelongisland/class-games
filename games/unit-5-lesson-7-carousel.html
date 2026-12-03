@@ -69,20 +69,12 @@ button,input{font:inherit;color:inherit}
 .badge .lab{font:600 .8rem var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin:0}
 .badge .nm{font:800 clamp(1.3rem,4.6vw,2.2rem)/1.05 var(--disp);margin:2px 0 0}
 .badge .of{color:var(--mute);margin:2px 0 0;font-size:.95rem}
-.timer{flex:none;position:relative;width:clamp(78px,20vw,120px);aspect-ratio:1}
-.timer svg{width:100%;height:100%;transform:rotate(-90deg)}
-.timer .tr{fill:none;stroke:#ffe8c2;stroke-width:10}
-.timer .tf{fill:none;stroke:var(--green);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .25s linear,stroke .3s}
-.timer b{position:absolute;inset:0;display:grid;place-items:center;font:600 clamp(1.4rem,5vw,2.1rem) var(--mono)}
-.timer small{position:absolute;left:0;right:0;bottom:16%;text-align:center;font:600 .62rem var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
-.timer.low .tf{stroke:var(--red)} .timer.low b{color:var(--red);animation:beat 1s ease-in-out infinite}
-@keyframes beat{50%{transform:scale(1.12)}}
 
 .step{margin-top:22px}
 .q{font:800 clamp(1.2rem,3.6vw,1.6rem)/1.2 var(--disp);margin:0 0 4px}
 .qs{color:var(--mute);margin:0 0 14px}
 .choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-@media (max-width:560px){.choices{grid-template-columns:1fr}.timer small{display:none}.badge{gap:10px}}
+@media (max-width:560px){.choices{grid-template-columns:1fr}.badge{gap:10px}}
 .ch{min-height:68px;border-radius:18px;border:0;cursor:pointer;color:#fff;font:400 clamp(1.25rem,3.6vw,1.6rem)/1 var(--fun);letter-spacing:.02em;
   background:var(--c);box-shadow:0 6px 0 var(--d);transition:transform .08s,filter .15s,opacity .2s;text-shadow:0 2px 0 rgba(0,0,0,.2)}
 .ch:hover{filter:brightness(1.06)}
@@ -118,16 +110,12 @@ button,input{font:inherit;color:inherit}
 .donebox{margin-top:18px;padding:16px;border-radius:18px;background:#e9fbf2;border:3px dashed var(--green);text-align:center}
 .donebox b{font:400 1.5rem var(--fun);color:#14935c}
 .donebox p{margin:4px 0 0;color:#2c6b4e}
+.donebox .stay{margin-top:10px;font:800 clamp(1.1rem,3.6vw,1.45rem)/1.25 var(--disp);color:#d8382c;letter-spacing:.01em}
 
 .ffbar{display:flex;justify-content:center;margin-top:22px}
 /* Show station problem: backup for a student who can't see the printed card (same idea as the Review #2 carnival stations) */
 .tools{margin-top:16px}
 .toolrow{display:flex;flex-wrap:wrap;gap:10px}
-.pill2.pause{color:#2a64bf;border-color:var(--blue)}
-.pill2.pause:hover{background:#eef4ff}
-.timer.paused .tf{stroke:#b9b0a4}
-.timer.paused b{color:var(--mute);animation:none}
-.timer.paused small{display:block;color:var(--blue);letter-spacing:.02em;font-size:.5rem;bottom:24%}
 .pill2{cursor:pointer;font:600 .95rem var(--body);color:#b0701a;background:#fff;border:2px solid var(--orange);border-radius:999px;padding:6px 14px;min-height:40px}
 .pill2:hover{background:#fff4e3}
 .pill2.on{background:#fff1d6}
@@ -190,16 +178,11 @@ button,input{font:inherit;color:inherit}
           <p class="of" id="sOf">Station 1 of 12</p>
         </div>
       </div>
-      <div class="timer" id="timer" role="timer" aria-live="off">
-        <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="tr" cx="60" cy="60" r="52"/><circle class="tf" id="tf" cx="60" cy="60" r="52"/></svg>
-        <b id="tNum">60</b><small>seconds</small>
-      </div>
     </div>
 
     <div class="tools">
       <div class="toolrow">
         <button class="pill2" id="probBtn" type="button" aria-expanded="false" aria-controls="probBox">📄 Show station problem</button>
-        <button class="pill2 pause" id="pauseBtn" type="button" aria-pressed="false">⏸ Pause timer</button>
       </div>
       <div class="sprob" id="probBox" hidden>
         <p>Determine whether the sequence is arithmetic, geometric, or neither. Explain your reasoning.</p>
@@ -231,22 +214,22 @@ button,input{font:inherit;color:inherit}
     </div>
 
     <div class="donebox" id="doneBox" hidden>
-      <b>🎉 Station complete!</b>
-      <p id="doneMsg">Wait for the timer, or tap fast forward to move on.</p>
+      <b>🎉 Good job!</b>
+      <p class="stay" id="doneMsg">DO NOT MOVE TO THE NEXT STATION UNTIL YOUR TEACHER TELLS YOU TO DO SO.</p>
     </div>
 
     <div class="ffbar">
-      <button class="ff" id="ffBtn" type="button"><span class="ic" aria-hidden="true">⏩</span><span id="ffTxt">Done early? Go to Station B</span></button>
+      <button class="ff" id="ffBtn" type="button"><span class="ic" aria-hidden="true">⏩</span><span id="ffTxt">Teacher said to rotate? Go to Station B</span></button>
     </div>
   </section>
 
   <!-- MOVE -->
   <section id="move" class="card move" hidden>
-    <p class="big" id="mTitle">Time's up!</p>
+    <p class="big" id="mTitle">Next stop!</p>
     <p class="sub" id="mSub">Rotate to the next station.</p>
     <div class="arrow" aria-hidden="true">🎠</div>
     <div class="letter" id="mLetter">B</div>
-    <button class="btn gold" id="goBtn" type="button">I'm at Station B, start the timer</button>
+    <button class="btn gold" id="goBtn" type="button">I'm at Station B</button>
   </section>
 
   <!-- END -->
@@ -276,19 +259,18 @@ button,input{font:inherit;color:inherit}
 const ST = {
   A: { seq: '4, 12, 36, 108', type: 'geo',     val: [3, 1] },     // 4, 12, 36, 108
   B: { seq: '3, 4, 9, 15, 23', type: 'neither' },                  // 3, 4, 9, 15, 23
-  C: { seq: '1/2, 3/4, 1, 5/4, 3/2', type: 'arith',   val: [1, 4] },     // 1/2, 3/4, 1, 5/4, 3/2
+  C: { seq: '6, 4, 8/3, 16/9, 32/27', type: 'geo', val: [2, 3] },      // 6, 4, 8/3, 16/9, 32/27
   D: { seq: '54, 37, 20, 3, -14', type: 'arith',   val: [-17, 1] },   // 54, 37, 20, 3, -14
   E: { seq: '3, 3, 6, 9, 15', type: 'neither' },                  // 3, 3, 6, 9, 15
   F: { seq: '36, 6, 1, 1/6', type: 'geo',     val: [1, 6] },     // 36, 6, 1, 1/6
   G: { seq: '128, 96, 72, 54', type: 'geo',     val: [3, 4] },     // 128, 96, 72, 54
-  H: { seq: '-161, 55, -17, 6', type: 'neither' },                  // -161, 55, -17, 6
-  I: { seq: '-162, 54, -18, 6', type: 'geo',     val: [-1, 3] },    // -162, 54, -18, 6
+  H: { seq: '-26, 10, -2, 2', type: 'neither' },                       // -26, 10, -2, 2
+  I: { seq: '-54, 18, -6, 2', type: 'geo',     val: [-1, 3] },        // -54, 18, -6, 2
   J: { seq: '1, -1, -3, -5, -7', type: 'arith',   val: [-2, 1] },    // 1, -1, -3, -5, -7
   K: { seq: '5, 8, 13, 20, 29', type: 'neither' },                  // 5, 8, 13, 20, 29
   L: { seq: '-15, -12, -9, -6', type: 'arith',   val: [3, 1] }      // -15, -12, -9, -6
 };
 const LETTERS = Object.keys(ST);
-const SECONDS = 60;
 const COLORS = ['var(--red)','var(--orange)','var(--gold)','var(--green)','var(--cyan)','var(--blue)','var(--violet)','var(--pink)'];
 const NAMES = { arith: 'Arithmetic', geo: 'Geometric', neither: 'Neither' };
 
@@ -297,7 +279,7 @@ const show = id => ['start','station','move','end'].forEach(s => $(s).hidden = s
 
 /* ---------- state (kept in sessionStorage so a refresh doesn't lose the ride) ---------- */
 let S = { start: null, idx: 0, done: {}, seen: {} };   // done[L] = true when the station is fully right
-let phase = 'start', timeLeft = SECONDS, tick = null, st1 = false, st2 = false, ends = 0;
+let phase = 'start', st1 = false, st2 = false;
 function save(){ try { sessionStorage.setItem('cg-l7-carousel', JSON.stringify({ S, phase })); } catch (e) {} }
 function load(){ try { const v = JSON.parse(sessionStorage.getItem('cg-l7-carousel')); if (v && v.S && v.S.start) { S = v.S; phase = v.phase; } } catch (e) {} }
 
@@ -364,9 +346,9 @@ function enterStation(){
   $('probSeq').innerHTML = q.seq.split(', ').map(t => { const m = t.match(/^(-?)(\d+)\/(\d+)$/); return m ? fracHTML((m[1] ? -1 : 1) * m[2], +m[3]) : t.replace('-', '&minus;'); }).join(',&nbsp;') + ', &hellip;';
   $('ans').value = ''; $('preview').innerHTML = ''; $('fb2').textContent = ''; $('fb2').className = 'fb';
   const last = S.idx >= 11;
-  $('ffTxt').textContent = last ? 'Done early? Finish the carousel' : 'Done early? Go to Station ' + nextLetter();
+  $('ffTxt').textContent = last ? 'Teacher said you\'re done? Finish the carousel' : 'Teacher said to rotate? Go to Station ' + nextLetter();
   show('station'); drawTrack();
-  startTimer(); save();
+  save();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -379,7 +361,7 @@ $('choices').addEventListener('click', e => {
     beep('good');
     if (q.type === 'neither') {
       say('fb1', 'good', 'Good job! It is Neither, so there is no common difference or ratio.');
-      finishStation('There is no common difference or ratio to type for Neither.');
+      finishStation();
     } else {
       say('fb1', 'good', 'Good job! It is ' + NAMES[q.type] + '.');
       const ar = q.type === 'arith';
@@ -421,10 +403,9 @@ $('ansForm').addEventListener('submit', e => {
   }
 });
 
-function finishStation(extra){
+function finishStation(){
   S.done[curLetter()] = true;
   const last = S.idx >= 11;
-  $('doneMsg').textContent = (extra ? extra + ' ' : '') + (last ? 'That was your last station. Tap fast forward to finish.' : 'Wait for the timer, or tap fast forward to go to Station ' + nextLetter() + '.');
   $('doneBox').hidden = false;
   drawTrack(); save();
 }
@@ -442,50 +423,17 @@ function setProb(open){
 }
 $('probBtn').addEventListener('click', () => setProb($('probBox').hidden));
 
-/* ---------- timer ---------- */
-const CIRC = 2 * Math.PI * 52;
-$('tf').style.strokeDasharray = CIRC;
-let pausedLeft = null;   // ms left while the timer is paused, null when running
-function startTimer(){
-  pausedLeft = null; setPauseUI();
-  runTimer(SECONDS * 1000);
-}
-function runTimer(ms){
-  clearInterval(tick);
-  ends = Date.now() + ms;
-  drawTimer();
-  tick = setInterval(() => { drawTimer(); if (timeLeft <= 0) { clearInterval(tick); leave(true); } }, 250);
-}
-function setPauseUI(){
-  const p = pausedLeft !== null;
-  $('timer').classList.toggle('paused', p);
-  $('timer').querySelector('small').textContent = p ? 'paused' : 'seconds';
-  $('pauseBtn').textContent = p ? '▶ Resume timer' : '⏸ Pause timer';
-  $('pauseBtn').setAttribute('aria-pressed', p);
-}
-$('pauseBtn').addEventListener('click', () => {
-  if (pausedLeft === null) { clearInterval(tick); pausedLeft = Math.max(0, ends - Date.now()); }
-  else { const ms = pausedLeft; pausedLeft = null; runTimer(ms); }
-  setPauseUI();
-});
-function drawTimer(){
-  timeLeft = Math.max(0, Math.ceil((ends - Date.now()) / 1000));
-  $('tNum').textContent = timeLeft;
-  $('tf').style.strokeDashoffset = CIRC * (1 - timeLeft / SECONDS);
-  $('timer').classList.toggle('low', timeLeft <= 10);
-}
 
 /* ---------- moving on ---------- */
-$('ffBtn').addEventListener('click', () => { clearInterval(tick); leave(false); });
-function leave(timeUp){
-  if (S.idx >= 11) { beep(timeUp ? 'time' : 'go'); return finish(); }
+$('ffBtn').addEventListener('click', () => leave());
+function leave(){
+  beep('go');
+  if (S.idx >= 11) return finish();
   const N = nextLetter();
-  beep(timeUp ? 'time' : 'go');
   phase = 'move';
-  $('mTitle').textContent = timeUp ? '⏰ Time\'s up!' : 'Nice and quick!';
   $('mSub').textContent = 'Rotate to the next station: Station ' + N + '.';
   $('mLetter').textContent = N;
-  $('goBtn').textContent = 'I\'m at Station ' + N + ', start the timer';
+  $('goBtn').textContent = 'I\'m at Station ' + N;
   show('move'); drawTrack(); save();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -503,7 +451,6 @@ function finish(){
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 $('again').addEventListener('click', () => {
-  clearInterval(tick);
   S = { start: null, idx: 0, done: {}, seen: {} }; phase = 'start';
   try { sessionStorage.removeItem('cg-l7-carousel'); } catch (e) {}
   $('trackCard').hidden = true; show('start'); sizeRing();
@@ -548,8 +495,8 @@ function confetti(){
 /* ---------- boot ---------- */
 load();
 sizeRing();
-if (phase === 'station') enterStation();          // refresh mid-station: restart that station's minute
-else if (phase === 'move') leave(false);
+if (phase === 'station') enterStation();          // refresh mid-station: start that station over
+else if (phase === 'move') leave();
 else if (phase === 'end') finish();
 else show('start');
 </script>
