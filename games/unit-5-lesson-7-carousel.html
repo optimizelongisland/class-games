@@ -86,6 +86,9 @@ button,input{font:inherit;color:inherit}
 
 .fb{min-height:1.6em;margin:14px 0 0;font:800 clamp(1.15rem,3.4vw,1.45rem)/1.25 var(--disp);text-align:center}
 .fb.good{color:#14935c} .fb.bad{color:#d8382c}
+.clue{margin:12px auto 0;max-width:620px;padding:12px 16px 12px 52px;position:relative;border-radius:16px;background:#fff6d9;border:2px dashed #e0ae2a;color:#5c4300;font-weight:500;text-align:left}
+.clue::before{content:"💡";position:absolute;left:14px;top:10px;font-size:1.4rem}
+.clue b{font-family:var(--fun);font-weight:400;letter-spacing:.02em;margin-right:.3em;color:#a86f00}
 .shake{animation:shake .35s}
 @keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
 
@@ -199,6 +202,7 @@ button,input{font:inherit;color:inherit}
         <button class="ch" data-k="neither" style="--c:var(--orange);--d:#d07c08">Neither</button>
       </div>
       <p class="fb" id="fb1" aria-live="polite"></p>
+      <p class="clue" id="clue1" hidden></p>
     </div>
 
     <div class="step" id="step2" hidden>
@@ -211,6 +215,7 @@ button,input{font:inherit;color:inherit}
       </form>
       <div class="preview" id="preview" aria-hidden="true"></div>
       <p class="fb" id="fb2" aria-live="polite"></p>
+      <p class="clue" id="clue2" hidden></p>
     </div>
 
     <div class="donebox" id="doneBox" hidden>
@@ -257,21 +262,27 @@ button,input{font:inherit;color:inherit}
    students have to read them off the printed card at each station.
    seq: the terms on the printed card (only shown if a student taps Show station problem). type: arith | geo | neither. val: common difference or ratio as [numerator, denominator]. */
 const ST = {
-  A: { seq: '4, 12, 36, 108', type: 'geo',     val: [3, 1] },     // 4, 12, 36, 108
+  A: { clue: 'Divide: 2nd term ÷ 1st term. Check that 3rd ÷ 2nd gives the same number.', seq: '4, 12, 36, 108', type: 'geo',     val: [3, 1] },     // 4, 12, 36, 108
   B: { seq: '3, 4, 9, 15, 23', type: 'neither' },                  // 3, 4, 9, 15, 23
-  C: { seq: '6, 4, 8/3, 16/9, 32/27', type: 'geo', val: [2, 3] },      // 6, 4, 8/3, 16/9, 32/27
-  D: { seq: '54, 37, 20, 3, -14', type: 'arith',   val: [-17, 1] },   // 54, 37, 20, 3, -14
+  C: { clue: 'Divide: 2nd term ÷ 1st term, then simplify. Your answer will be a fraction.', seq: '6, 4, 8/3, 16/9, 32/27', type: 'geo', val: [2, 3] },      // 6, 4, 8/3, 16/9, 32/27
+  D: { clue: 'Subtract: 2nd term − 1st term. The terms are going down, so the difference is negative.', seq: '54, 37, 20, 3, -14', type: 'arith',   val: [-17, 1] },   // 54, 37, 20, 3, -14
   E: { seq: '3, 3, 6, 9, 15', type: 'neither' },                  // 3, 3, 6, 9, 15
-  F: { seq: '36, 6, 1, 1/6', type: 'geo',     val: [1, 6] },     // 36, 6, 1, 1/6
-  G: { seq: '128, 96, 72, 54', type: 'geo',     val: [3, 4] },     // 128, 96, 72, 54
+  F: { clue: 'Divide: 2nd term ÷ 1st term. The terms are getting smaller, so the ratio is a fraction less than 1.', seq: '36, 6, 1, 1/6', type: 'geo',     val: [1, 6] },     // 36, 6, 1, 1/6
+  G: { clue: 'Divide: 2nd term ÷ 1st term, then simplify the fraction.', seq: '128, 96, 72, 54', type: 'geo',     val: [3, 4] },     // 128, 96, 72, 54
   H: { seq: '-26, 10, -2, 2', type: 'neither' },                       // -26, 10, -2, 2
-  I: { seq: '-54, 18, -6, 2', type: 'geo',     val: [-1, 3] },        // -54, 18, -6, 2
-  J: { seq: '1, -1, -3, -5, -7', type: 'arith',   val: [-2, 1] },    // 1, -1, -3, -5, -7
+  I: { clue: 'Divide: 2nd term ÷ 1st term. The signs flip back and forth, so the ratio is negative.', seq: '-54, 18, -6, 2', type: 'geo',     val: [-1, 3] },        // -54, 18, -6, 2
+  J: { clue: 'Subtract: 2nd term − 1st term. The terms are going down, so the difference is negative.', seq: '1, -1, -3, -5, -7', type: 'arith',   val: [-2, 1] },    // 1, -1, -3, -5, -7
   K: { seq: '5, 8, 13, 20, 29', type: 'neither' },                  // 5, 8, 13, 20, 29
-  L: { seq: '-15, -12, -9, -6', type: 'arith',   val: [3, 1] }      // -15, -12, -9, -6
+  L: { clue: 'Subtract: 2nd term − 1st term. Remember, subtracting a negative is the same as adding.', seq: '-15, -12, -9, -6', type: 'arith',   val: [3, 1] }      // -15, -12, -9, -6
 };
 const LETTERS = Object.keys(ST);
 const COLORS = ['var(--red)','var(--orange)','var(--gold)','var(--green)','var(--cyan)','var(--blue)','var(--violet)','var(--pink)'];
+// clue after the first wrong pick on step 1, by the right answer's type
+const CLUE1 = {
+  arith: 'Subtract each term minus the term before it. If you get the same number every time, what kind is it?',
+  geo: 'Subtracting does not give the same number each time. Try dividing each term by the term before it.',
+  neither: 'Check both: subtract each pair of terms, then divide each pair. Does either one give the same number every time?'
+};
 const NAMES = { arith: 'Arithmetic', geo: 'Geometric', neither: 'Neither' };
 
 const $ = id => document.getElementById(id);
@@ -340,7 +351,7 @@ function enterStation(){
   st1 = false; st2 = false;
   $('sLetter').textContent = L; $('sName').textContent = 'Station ' + L; $('sOf').textContent = 'Station ' + (S.idx + 1) + ' of 12';
   document.querySelectorAll('.ch').forEach(b => { b.disabled = false; b.classList.remove('no', 'yes'); });
-  $('fb1').textContent = ''; $('fb1').className = 'fb';
+  $('fb1').textContent = ''; $('fb1').className = 'fb'; $('clue1').hidden = true; $('clue2').hidden = true;
   $('step2').hidden = true; $('doneBox').hidden = true;
   setProb(false);
   $('probSeq').innerHTML = q.seq.split(', ').map(t => { const m = t.match(/^(-?)(\d+)\/(\d+)$/); return m ? fracHTML((m[1] ? -1 : 1) * m[2], +m[3]) : t.replace('-', '&minus;'); }).join(',&nbsp;') + ', &hellip;';
@@ -356,7 +367,7 @@ $('choices').addEventListener('click', e => {
   const b = e.target.closest('.ch'); if (!b || b.disabled || st1) return;
   const L = curLetter(), q = ST[L];
   if (b.dataset.k === q.type) {
-    st1 = true; b.classList.add('yes');
+    st1 = true; b.classList.add('yes'); $('clue1').hidden = true;
     document.querySelectorAll('.ch').forEach(x => { x.disabled = true; if (x !== b) x.classList.add('no'); });
     beep('good');
     if (q.type === 'neither') {
@@ -375,6 +386,7 @@ $('choices').addEventListener('click', e => {
     b.disabled = true; b.classList.add('no');
     beep('bad');
     say('fb1', 'bad', 'Try again! It is not ' + NAMES[b.dataset.k] + '.');
+    showClue('clue1', CLUE1[q.type]);
   }
 });
 
@@ -388,7 +400,7 @@ $('ansForm').addEventListener('submit', e => {
   const L = curLetter(), q = ST[L], p = parseAns($('ans').value);
   if (!p) { say('fb2', 'bad', 'Type a number, like 5, -4 or 2/3.'); return; }
   if (matches(p, q.val)) {
-    st2 = true; beep('good');
+    st2 = true; beep('good'); $('clue2').hidden = true;
     $('fb2').innerHTML = 'Good job! The common ' + (q.type === 'arith' ? 'difference' : 'ratio') + ' is ' + fracHTML(q.val[0], q.val[1]) + '.';
     $('fb2').className = 'fb good';
     finishStation();
@@ -399,6 +411,7 @@ $('ansForm').addEventListener('submit', e => {
     if (Math.abs(got + want) < 1e-6) msg = 'Try again! Check the sign.';
     else if (q.type === 'geo' && Math.abs(got * want - 1) < 1e-6) msg = 'Try again! Divide a term by the term BEFORE it.';
     say('fb2', 'bad', msg);
+    showClue('clue2', q.clue);
     $('ans').select();
   }
 });
@@ -410,6 +423,7 @@ function finishStation(){
   drawTrack(); save();
 }
 
+function showClue(id, txt){ $(id).innerHTML = '<b>Clue:</b>' + txt; $(id).hidden = false; }
 function say(id, cls, txt){
   const el = $(id); el.textContent = txt; el.className = 'fb ' + cls;
   if (cls === 'bad') { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
