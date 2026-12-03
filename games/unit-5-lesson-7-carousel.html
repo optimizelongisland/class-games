@@ -122,6 +122,12 @@ button,input{font:inherit;color:inherit}
 .ffbar{display:flex;justify-content:center;margin-top:22px}
 /* Show station problem: backup for a student who can't see the printed card (same idea as the Review #2 carnival stations) */
 .tools{margin-top:16px}
+.toolrow{display:flex;flex-wrap:wrap;gap:10px}
+.pill2.pause{color:#2a64bf;border-color:var(--blue)}
+.pill2.pause:hover{background:#eef4ff}
+.timer.paused .tf{stroke:#b9b0a4}
+.timer.paused b{color:var(--mute);animation:none}
+.timer.paused small{display:block;color:var(--blue);letter-spacing:.02em;font-size:.56rem;bottom:14%}
 .pill2{cursor:pointer;font:600 .95rem var(--body);color:#b0701a;background:#fff;border:2px solid var(--orange);border-radius:999px;padding:6px 14px;min-height:40px}
 .pill2:hover{background:#fff4e3}
 .pill2.on{background:#fff1d6}
@@ -189,7 +195,10 @@ button,input{font:inherit;color:inherit}
     </div>
 
     <div class="tools">
-      <button class="pill2" id="probBtn" type="button" aria-expanded="false" aria-controls="probBox">📄 Show station problem</button>
+      <div class="toolrow">
+        <button class="pill2" id="probBtn" type="button" aria-expanded="false" aria-controls="probBox">📄 Show station problem</button>
+        <button class="pill2 pause" id="pauseBtn" type="button" aria-pressed="false">⏸ Pause timer</button>
+      </div>
       <div class="sprob" id="probBox" hidden>
         <p>Determine whether the sequence is arithmetic, geometric, or neither. Explain your reasoning.</p>
         <p class="seq" id="probSeq"></p>
@@ -433,12 +442,29 @@ $('probBtn').addEventListener('click', () => setProb($('probBox').hidden));
 /* ---------- timer ---------- */
 const CIRC = 2 * Math.PI * 52;
 $('tf').style.strokeDasharray = CIRC;
+let pausedLeft = null;   // ms left while the timer is paused, null when running
 function startTimer(){
+  pausedLeft = null; setPauseUI();
+  runTimer(SECONDS * 1000);
+}
+function runTimer(ms){
   clearInterval(tick);
-  ends = Date.now() + SECONDS * 1000;
+  ends = Date.now() + ms;
   drawTimer();
   tick = setInterval(() => { drawTimer(); if (timeLeft <= 0) { clearInterval(tick); leave(true); } }, 250);
 }
+function setPauseUI(){
+  const p = pausedLeft !== null;
+  $('timer').classList.toggle('paused', p);
+  $('timer').querySelector('small').textContent = p ? 'paused' : 'seconds';
+  $('pauseBtn').textContent = p ? '▶ Resume timer' : '⏸ Pause timer';
+  $('pauseBtn').setAttribute('aria-pressed', p);
+}
+$('pauseBtn').addEventListener('click', () => {
+  if (pausedLeft === null) { clearInterval(tick); pausedLeft = Math.max(0, ends - Date.now()); }
+  else { const ms = pausedLeft; pausedLeft = null; runTimer(ms); }
+  setPauseUI();
+});
 function drawTimer(){
   timeLeft = Math.max(0, Math.ceil((ends - Date.now()) / 1000));
   $('tNum').textContent = timeLeft;
