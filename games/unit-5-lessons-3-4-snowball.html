@@ -127,7 +127,17 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
 .tip{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#000a;border:1px solid #fff3;border-radius:999px;padding:6px 16px;font-weight:600;font-size:.95rem;pointer-events:none;white-space:nowrap;transition:opacity .3s}
 @media (max-width:560px){.tip{font-size:.8rem;padding:4px 10px}}
 .after{display:flex;justify-content:center;gap:10px;margin-top:14px;min-height:50px}
-.after{flex-wrap:wrap}.btn.flip{white-space:nowrap;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;min-width:170px;min-height:56px}
+.after{flex-wrap:wrap}
+/* quick directions pop-up at the start of each snow game */
+.howpop{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:10px;background:rgba(20,45,90,.35);z-index:3}
+.howpop[hidden]{display:none}
+.howcard{background:#f4faff;color:#10223f;border:3px solid #7fd8ff;border-radius:18px;padding:14px 20px 12px;max-width:min(460px,94%);text-align:center;box-shadow:0 12px 30px -10px rgba(0,0,0,.5);animation:rise .25s ease both}
+.howcard h3{margin:0 0 6px;font:800 clamp(1.05rem,3.2vw,1.5rem) var(--display);color:#10223f}
+.howcard p{margin:0 0 4px;font-weight:600;font-size:clamp(.82rem,2.4vw,1.05rem);line-height:1.35}
+.howcard .btn{margin-top:8px;min-height:40px;padding:8px 22px;font-size:clamp(.9rem,2.6vw,1.1rem)}
+.howcard .bar{height:4px;background:#d7ebfb;border-radius:4px;margin-top:8px;overflow:hidden}
+.howcard .bar i{display:block;height:100%;background:#3d8bff;animation:howbar 7s linear both}
+@keyframes howbar{from{width:100%}to{width:0}}.btn.flip{white-space:nowrap;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;min-width:170px;min-height:56px}
 @media (max-width:560px){.after .flip{flex:1 1 40%;min-width:0}.after #skipMini{order:2}}
 .throwhead{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 14px;margin-bottom:10px}
 .throwhead h2{margin:0;font:800 clamp(1.3rem,3vw,1.8rem) var(--display)}
@@ -209,6 +219,7 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
       <canvas id="cv"></canvas>
       <div class="hud"><div class="balls" id="balls"></div><div class="tpts" id="tpts">+0</div></div>
       <div class="tip" id="tip">❄️ Click where you want the snowball to go</div>
+      <div class="howpop" id="howpop" hidden></div>
     </div>
     <div class="after" id="after"></div>
   </section>
@@ -583,7 +594,7 @@ $('start').onclick = () => {
 // avoid back-to-back questions on the same graph
 function spread(a){ for (let i = 1; i < a.length; i++) if (a[i].g && a[i].g === a[i-1].g) { const j = a.findIndex((q, k) => k > i && q.g !== a[i-1].g && (!a[k+1] || q.g !== a[i+1]?.g)); if (j > 0) [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
-function show(id){ for (const s of ['setup','game','throw','results']) $(s).hidden = s !== id; window.scrollTo({ top:0 }); }
+function show(id){ for (const s of ['setup','game','throw','results']) $(s).hidden = s !== id; clearTimeout(howTimer); $('howpop').hidden = true; window.scrollTo({ top:0 }); }
 
 function barHTML(){
   const P = S.players;
@@ -945,6 +956,7 @@ function startThrow(who, balls, sup){
   sizeStage(); hud();
   cancelAnimationFrame(raf); let last = performance.now();
   const loop = now => { const dt = Math.min(0.04, (now - last) / 1000); last = now; step(dt); draw(); if (S.phase === 'throw') raf = requestAnimationFrame(loop); };
+  showHow('throw');
   raf = requestAnimationFrame(loop);
 }
 function hud(){
@@ -969,7 +981,7 @@ function velTo(p){
   const dx = p.x - HAND.x, dy = p.y - HAND.y, t = 0.3 + dx / 2000 + Math.max(0, -dy) / 1600;
   return { vx:dx / t, vy:(dy - 0.5 * GRAV * t * t) / t };
 }
-const canThrow = () => T && !T.ball && T.used < T.balls && !T.done && S.phase === 'throw';
+const canThrow = () => T && !T.paused && !T.ball && T.used < T.balls && !T.done && S.phase === 'throw';
 const throwNow = () => { if (canThrow()) { const v = velTo(T.tgt || { x:600, y:300 }); launch(v.vx, v.vy); } };
 cv.addEventListener('pointermove', e => { if (T && !T.done) aimAt(e); });
 cv.addEventListener('mousemove', e => { if (T && !T.done) aimAt(e); });
@@ -1118,20 +1130,21 @@ document.addEventListener('keyup', e => { if (T && T.mode === 'dodge' && (e.key 
 function startDodge(who, n, sup){
   const p = S.players[who];
   T = sceneSetup({ mode:'dodge', who, kid:p.color, kidX:WW / 2, kdir:0, aim:{ a:-0.6, pw:.5 }, throwT:0, balls:0, used:0, targets:[], ball:null, fx:[], t:0,
-        sup:!!sup, total:n ? playTime(n) : DODGE_TIME, lives:5, pts:0, dodged:0, wait:2.4, left:n ? playTime(n) : DODGE_TIME, spawn:0, sb:[], hurt:0, done:false });
+        sup:!!sup, total:n ? playTime(n) : DODGE_TIME, lives:5, pts:0, dodged:0, wait:2.4, left:n ? playTime(n) : DODGE_TIME, spawn:0, sb:[], hurt:0, done:false, gifts:[], gspawn:1.2, caught:0 });
   S.phase = 'dodge';
   show('throw');
   $('bar2').innerHTML = barHTML();
   $('thTitle').textContent = '🏃 Dodge Round, ' + p.name + '!';
-  $('thSub').textContent = 'Move left and right to dodge the snowballs!';
+  $('thSub').textContent = 'Dodge the snowballs. Catch the presents!';
   $('after').innerHTML = '<button class="btn alt" id="skipDodge">Skip the dodge round ⏭</button>';
   $('skipDodge').onclick = () => { cancelAnimationFrame(raf); S.phase = 'q'; $('tip').textContent = '❄️ Click where you want the snowball to go'; S.qi++; askTurn(); };
   $('balls').innerHTML = ''; $('tpts').textContent = '+0';
-  $('tip').textContent = '↔ Move the mouse to dodge the snowballs'; $('tip').style.opacity = 1;
+  $('tip').textContent = '↔ Move to dodge snowballs and catch presents 🎁'; $('tip').style.opacity = 1;
   T.fx.push({ kind:'combo', txt:'Get ready…', t:0, life:2.2 });
   sizeStage();
   cancelAnimationFrame(raf); let last = performance.now();
   const loop = now => { const dt = Math.min(0.04, (now - last) / 1000); last = now; stepDodge(dt); draw(); if (S.phase === 'dodge' || S.phase === 'dodgeEnd') raf = requestAnimationFrame(loop); };
+  showHow('dodge');
   raf = requestAnimationFrame(loop);
 }
 function stepDodge(dt){
@@ -1139,6 +1152,7 @@ function stepDodge(dt){
   for (const f of T.flakes) { f[1] += f[3] * dt; f[0] += Math.sin(T.t + f[1] * .02) * 10 * dt; if (f[1] > WH) { f[1] = -5; f[0] = rnd(0, WW); } }
   for (const f of T.fx) f.t += dt;
   T.fx = T.fx.filter(f => f.t < f.life);
+  if (T.paused) return;
   if (T.kdir) T.kidX = Math.max(50, Math.min(WW - 50, T.kidX + T.kdir * 520 * dt));
   if (T.hurt > 0) T.hurt -= dt;
   if (T.done) return;
@@ -1172,6 +1186,22 @@ function stepDodge(dt){
     }
   }
   T.sb = T.sb.filter(b => !b.gone && b.x > -80 && b.x < WW + 80);
+  // presents float down: catch them for +50
+  T.gspawn -= dt;
+  if (T.gspawn <= 0) {
+    T.gspawn = rnd(1.3, 2.1);
+    const gx = Math.random() < .5 ? rnd(70, WW - 70) : Math.max(70, Math.min(WW - 70, T.kidX + (Math.random() < .5 ? -1 : 1) * rnd(180, 380)));
+    T.gifts.push({ x:gx, y:-30, vy:rnd(115, 160) + 60 * prog, sw:rnd(0, 6), c:[['#e3122f', '#ffd23f'], ['#1f8f4a', '#fff'], ['#2f6bff', '#ff8ad8']][Math.floor(Math.random() * 3)] });
+  }
+  for (const g of T.gifts) {
+    g.y += g.vy * dt; g.sw += dt * 2;
+    const gx = g.x + Math.sin(g.sw) * 14;
+    if (Math.abs(gx - T.kidX) < 50 && g.y > GROUND - 170 && g.y < GROUND - 20) {
+      g.gone = true; T.caught++; T.pts += 50; sfx('hit');
+      T.fx.push({ kind:'pop', x:Math.max(40, Math.min(WW - 40, gx)), y:GROUND - 170, txt:'+50 🎁', t:0, life:1, big:false });
+    } else if (g.y > groundAt(gx) - 10) { g.gone = true; T.fx.push({ kind:'pop', x:Math.max(40, Math.min(WW - 40, gx)), y:groundAt(gx) - 24, txt:'missed', t:0, life:.7, big:false }); }
+  }
+  T.gifts = T.gifts.filter(g => !g.gone);
   $('tpts').textContent = '+' + T.pts;
   if (T.lives <= 0 || T.left <= 0) dodgeDone(T.lives > 0);
 }
@@ -1181,18 +1211,24 @@ function dodgeDone(survived){
   T.done = true; S.phase = 'dodgeEnd';
   if (survived) { T.pts += 200; T.fx.push({ kind:'combo', txt:'YOU SURVIVED! +200', t:0, life:2 }); sfx('big'); }
   else T.fx.push({ kind:'combo', txt:'Out of hearts!', t:0, life:2 });
-  T.sb = [];
+  T.sb = []; T.gifts = [];
   if (T.sup && T.pts > 0) { T.pts *= 2; T.fx.push({ kind:'combo', txt:'🔥 Double points! +' + T.pts, t:0, life:2 }); }
   const p = S.players[T.who]; p.score += T.pts;
   $('bar2').innerHTML = barHTML();
   $('thTitle').textContent = (survived ? 'You made it! ' : 'Nice try! ') + '+' + T.pts;
-  $('thSub').textContent = 'Dodged ' + T.dodged + ' snowballs · ' + p.name + ' now has ' + p.score + ' points';
+  $('thSub').textContent = 'Dodged ' + T.dodged + ' snowballs · Caught ' + T.caught + (T.caught === 1 ? ' present · ' : ' presents · ') + p.name + ' now has ' + p.score + ' points';
   $('tpts').textContent = '+' + T.pts;
   $('after').innerHTML = '<button class="btn" id="nx3">' + (S.qi + 1 >= S.deck.length ? 'See results' : 'Next question') + '</button>';
   $('nx3').onclick = () => { cancelAnimationFrame(raf); S.phase = 'q'; $('tip').textContent = '❄️ Click where you want the snowball to go'; S.qi++; askTurn(); };
   $('nx3').focus({ preventScroll:true });
 }
 function drawDodge(){
+  // falling presents with a gold glow so they read as "catch me"
+  for (const g of T.gifts) {
+    const gx = g.x + Math.sin(g.sw) * 14;
+    ctx.fillStyle = 'rgba(255,236,150,.7)'; ctx.beginPath(); ctx.arc(gx, g.y, 31, 0, 7); ctx.fill();
+    gift({ x:gx, y:g.y + 17, w:38, h:34, c:g.c, hit:false });
+  }
   for (const b of T.sb) {
     if (b.warn && b.y < 0) continue;
     ctx.fillStyle = 'rgba(40,70,120,.25)'; ctx.beginPath(); ctx.ellipse(b.x, groundAt(b.x) + 2, 12, 4, 0, 0, 7); ctx.fill();
@@ -1585,6 +1621,30 @@ function startReward(who, n, sup){
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const MINI = {};
+// quick directions pop-up at the start of each snow game: 1 or 2 short lines. Tap "Go!" (or wait 7 seconds) to start.
+const HOW = {
+  throw:  () => ['Click where you want each snowball to go.', 'Knock down targets to earn points!'],
+  target: () => ['Hit the ice crystals to earn points. ⭐ Gold ones earn the most.', '☕ Hit a cocoa mug and you lose points!'],
+  ski:    () => ['Steer left and right. Ski between the flags and grab ⭐ stars.', '💥 Crash into a tree and you wipe out (−25). 🐧 Hit a penguin: −50!'],
+  pinball:() => [PB_MOUSE ? 'Left click = left flipper. Right click = right flipper.' : 'Tap the left or right side to flip.', 'Keep the snowball up and hit the snowmen for points!'],
+  stack:  () => ['Tap to drop the snowball onto your stack. Line it up!', 'Every 3 snowballs makes a snowman. Build it tall!'],
+  dodge:  () => ['Dodge the snowballs ❄️ You have 5 hearts.', 'Catch the presents 🎁 for +50!'],
+  pong:   () => ['Move up and down to hit the snowball back.', 'Get it past the penguin for big points!'],
+  curl:   () => ['Tap to aim, tap to set the power, then tap fast to sweep.', 'Get your stones close to the bullseye!'],
+  sled:   () => ['Tap to jump over snow piles and logs (tap again to jump higher).', 'Grab the ⭐ stars. You have 5 hearts!'],
+};
+let howTimer = 0;
+function showHow(id){
+  const I = GAME_INFO[id], el = $('howpop');
+  T.paused = true; clearTimeout(howTimer);
+  el.innerHTML = '<div class="howcard"><h3>' + I.icon + ' ' + I.name + '</h3>' + HOW[id]().map(t => '<p>' + t + '</p>').join('') +
+    '<button class="btn gold" id="howGo">Go! ▶</button><div class="bar"><i></i></div></div>';
+  el.hidden = false; $('tip').style.opacity = 0;
+  const go = () => { clearTimeout(howTimer); if (el.hidden) return; el.hidden = true; if (T) T.paused = false; audio(); $('tip').style.opacity = 1; };
+  $('howGo').onclick = go; el.onclick = e => { if (e.target === el) go(); };
+  $('howGo').focus({ preventScroll:true });
+  howTimer = setTimeout(go, 7000);
+}
 
 function startMini(id, who, n, sup){
   const G = MINI[id], I = GAME_INFO[id], p = S.players[who];
@@ -1603,10 +1663,10 @@ function startMini(id, who, n, sup){
   if (G.buttons) G.buttons();
   $('tip').textContent = G.tip; $('tip').style.opacity = 1;
   if (T.balls) miniBalls(); else { $('balls').innerHTML = ''; $('tpts').textContent = '+0'; }
-  T.fx.push({ kind:'combo', txt:I.icon + ' ' + I.name, t:0, life:1.6 });
   sizeStage();
   cancelAnimationFrame(raf); let last = performance.now();
   const loop = now => { const dt = Math.min(0.04, (now - last) / 1000); last = now; stepMini(dt); drawMini(); if (S.phase === 'mini' || S.phase === 'miniEnd') raf = requestAnimationFrame(loop); };
+  showHow(id);
   raf = requestAnimationFrame(loop);
 }
 function stepMini(dt){
@@ -1614,7 +1674,7 @@ function stepMini(dt){
   for (const f of T.flakes) { f[1] += f[3] * dt; f[0] += Math.sin(T.t + f[1] * .02) * 10 * dt; if (f[1] > WH) { f[1] = -5; f[0] = rnd(0, WW); } }
   for (const f of T.fx) f.t += dt;
   T.fx = T.fx.filter(f => f.t < f.life);
-  if (T.done) { T.G.step(dt, false); return; }
+  if (T.paused || T.done) { T.G.step(dt, false); return; }
   if (T.wait > 0) { T.wait -= dt; if (T.wait <= 0) { T.fx.push({ kind:'combo', txt:'GO!', t:0, life:.8 }); T.goT = T.t; } T.G.step(dt, false); return; }
   if (!T.G.keepTip && T.t - T.goT > 3) $('tip').style.opacity = 0;
   if (T.left != null) { T.left -= dt; if (T.left <= 0) { T.left = 0; return miniDone('Time!'); } }
@@ -1803,7 +1863,7 @@ function crystalArt(c){
 /* ---- ⛷️ Ski Run: an old-school top-down ski run (our own art) ---- */
 const SKIY = 150;
 MINI.ski = {
-  how:'Move left and right to steer. Go through the flags, grab stars, dodge trees.',
+  how:'Steer through the flags and grab stars. Crashes and penguins cost points!',
   tip:'⛷️ Move left and right to steer',
   noSnow:true,
   init(T){
@@ -1853,12 +1913,16 @@ MINI.ski = {
       if (o.kind === 'star') { if (Math.hypot(dx, dy) < 32) { o.done = true; T.ev += 25; T.stars++; pop(o.x, SKIY + 30, '+25'); sfx('tick'); } continue; }
       if (o.kind === 'ramp') { if (Math.abs(dx) < 36 && Math.abs(dy) < 16 && T.air <= 0 && T.crash <= 0) { o.done = true; T.air = .9; T.ev += 100; pop(T.sx, SKIY + 60, 'Big air! +100', true); sfx('big'); } continue; }
       if (T.air > 0 || T.crash > 0) continue;
-      if (Math.abs(dx) < o.r + 9 && Math.abs(dy) < 13) { o.done = true; o.hit = true; T.crash = 1.1; T.shake = 9; splat(T.sx, SKIY, '#fff'); sfx('wrong'); pop(T.sx, SKIY + 70, o.kind === 'peng' ? 'Oof! Penguin!' : 'Wipeout!'); }
+      if (Math.abs(dx) < o.r + 9 && Math.abs(dy) < 13) { // wipeout! trees and rocks cost 25 points, a penguin costs 50
+        const pen = o.kind === 'peng'; o.done = true; o.hit = true; T.crash = 1.3; T.shake = 12; T.ev -= pen ? 50 : 25; T.wipes = (T.wipes || 0) + 1;
+        splat(T.sx, SKIY, '#fff'); splat(T.sx + 10, SKIY + 10, '#fff'); sfx('wrong');
+        T.fx.push({ kind:'combo', txt:pen ? '🐧 You hit a penguin!' : '💥 WIPEOUT!', t:0, life:1.2 });
+        pop(T.sx, SKIY + 80, pen ? '−50' : '−25'); }
     }
     T.items = T.items.filter(o => o.y > T.dist - 100);
     T.pts = T.ev + Math.floor(T.dist / 40);
   },
-  sum(){ return T.gates + ' gates · ' + T.stars + ' stars · ' + Math.round(T.dist / 10) + ' meters'; },
+  sum(){ return T.gates + ' gates · ' + T.stars + ' stars · ' + (T.wipes || 0) + ' wipeouts'; },
   draw(){
     const g = ctx.createLinearGradient(0, 0, 0, WH); g.addColorStop(0, '#f7fbff'); g.addColorStop(1, '#e4f0fc');
     ctx.fillStyle = g; ctx.fillRect(0, 0, WW, WH);
@@ -1897,8 +1961,9 @@ MINI.ski = {
     const x = T.sx, lift = T.air > 0 ? Math.sin((1 - T.air / .9) * Math.PI) * 30 : 0, lean = T.vx / 520;
     ctx.fillStyle = 'rgba(70,100,150,.22)'; ctx.beginPath(); ctx.ellipse(x, SKIY + 22, 16 - lift * .2, 5, 0, 0, 7); ctx.fill();
     ctx.save(); ctx.translate(x, SKIY - lift);
+    if (T.crash > 0) { const k = 1.3 - T.crash; ctx.save(); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 5; for (const sd of [-1, 1]) { ctx.save(); ctx.translate(sd * (18 + k * 60), -k * 40 + k * k * 50); ctx.rotate(sd * k * 9); ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(0, 18); ctx.stroke(); ctx.restore(); } ctx.restore(); }
     ctx.rotate(T.crash > 0 ? T.crash * 14 : -lean * .45);
-    ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-7, -10); ctx.lineTo(-7, 28); ctx.moveTo(7, -10); ctx.lineTo(7, 28); ctx.stroke();
+    if (T.crash <= 0) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-7, -10); ctx.lineTo(-7, 28); ctx.moveTo(7, -10); ctx.lineTo(7, 28); ctx.stroke(); }
     ctx.strokeStyle = '#6b7380'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-14, -4); ctx.lineTo(-24, 18); ctx.moveTo(14, -4); ctx.lineTo(24, 18); ctx.stroke();
     ctx.fillStyle = '#1f2a44'; rr(-10, 0, 20, 14, 5); ctx.fill();
     ctx.fillStyle = T.kid; rr(-14, -22, 28, 26, 10); ctx.fill();
