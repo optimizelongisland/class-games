@@ -1250,16 +1250,16 @@ document.addEventListener('keyup', e => { if (T && T.mode === 'dodge' && (e.key 
 function startDodge(who, n, sup){
   const p = S.players[who];
   T = sceneSetup({ mode:'dodge', who, kid:p.color, kidX:WW / 2, kdir:0, aim:{ a:-0.6, pw:.5 }, throwT:0, balls:0, used:0, targets:[], ball:null, fx:[], t:0,
-        sup:!!sup, total:n ? playTime(n) : DODGE_TIME, lives:5, pts:0, dodged:0, wait:2.4, left:n ? playTime(n) : DODGE_TIME, spawn:0, sb:[], hurt:0, done:false });
+        sup:!!sup, total:n ? playTime(n) : DODGE_TIME, lives:5, pts:0, dodged:0, wait:2.4, left:n ? playTime(n) : DODGE_TIME, spawn:0, sb:[], hurt:0, done:false, gifts:[], gspawn:1.2, caught:0 });
   S.phase = 'dodge';
   show('throw');
   $('bar2').innerHTML = barHTML();
   $('thTitle').textContent = '🏃 Dodge Round, ' + p.name + '!';
-  $('thSub').textContent = 'Move left and right to dodge the snowballs!';
+  $('thSub').textContent = 'Dodge the snowballs. Catch the presents!';
   $('after').innerHTML = '<button class="btn alt" id="skipDodge">Skip the dodge round ⏭</button>';
   $('skipDodge').onclick = () => { cancelAnimationFrame(raf); S.phase = 'q'; $('tip').textContent = '❄️ Click where you want the snowball to go'; S.qi++; askTurn(); };
   $('balls').innerHTML = ''; $('tpts').textContent = '+0';
-  $('tip').textContent = '↔ Move the mouse to dodge the snowballs'; $('tip').style.opacity = 1;
+  $('tip').textContent = '↔ Move to dodge snowballs and catch presents 🎁'; $('tip').style.opacity = 1;
   T.fx.push({ kind:'combo', txt:'Get ready…', t:0, life:2.2 });
   sizeStage();
   cancelAnimationFrame(raf); let last = performance.now();
@@ -1306,6 +1306,22 @@ function stepDodge(dt){
     }
   }
   T.sb = T.sb.filter(b => !b.gone && b.x > -80 && b.x < WW + 80);
+  // presents float down: catch them for +50
+  T.gspawn -= dt;
+  if (T.gspawn <= 0) {
+    T.gspawn = rnd(1.3, 2.1);
+    const gx = Math.random() < .5 ? rnd(70, WW - 70) : Math.max(70, Math.min(WW - 70, T.kidX + (Math.random() < .5 ? -1 : 1) * rnd(180, 380)));
+    T.gifts.push({ x:gx, y:-30, vy:rnd(115, 160) + 60 * prog, sw:rnd(0, 6), c:[['#e3122f', '#ffd23f'], ['#1f8f4a', '#fff'], ['#2f6bff', '#ff8ad8']][Math.floor(Math.random() * 3)] });
+  }
+  for (const g of T.gifts) {
+    g.y += g.vy * dt; g.sw += dt * 2;
+    const gx = g.x + Math.sin(g.sw) * 14;
+    if (Math.abs(gx - T.kidX) < 50 && g.y > GROUND - 170 && g.y < GROUND - 20) {
+      g.gone = true; T.caught++; T.pts += 50; sfx('hit');
+      T.fx.push({ kind:'pop', x:Math.max(40, Math.min(WW - 40, gx)), y:GROUND - 170, txt:'+50 🎁', t:0, life:1, big:false });
+    } else if (g.y > groundAt(gx) - 10) { g.gone = true; T.fx.push({ kind:'pop', x:Math.max(40, Math.min(WW - 40, gx)), y:groundAt(gx) - 24, txt:'missed', t:0, life:.7, big:false }); }
+  }
+  T.gifts = T.gifts.filter(g => !g.gone);
   $('tpts').textContent = '+' + T.pts;
   if (T.lives <= 0 || T.left <= 0) dodgeDone(T.lives > 0);
 }
@@ -1315,18 +1331,24 @@ function dodgeDone(survived){
   T.done = true; S.phase = 'dodgeEnd';
   if (survived) { T.pts += 200; T.fx.push({ kind:'combo', txt:'YOU SURVIVED! +200', t:0, life:2 }); sfx('big'); }
   else T.fx.push({ kind:'combo', txt:'Out of hearts!', t:0, life:2 });
-  T.sb = [];
+  T.sb = []; T.gifts = [];
   if (T.sup && T.pts > 0) { T.pts *= 2; T.fx.push({ kind:'combo', txt:'🔥 Double points! +' + T.pts, t:0, life:2 }); }
   const p = S.players[T.who]; p.score += T.pts;
   $('bar2').innerHTML = barHTML();
   $('thTitle').textContent = (survived ? 'You made it! ' : 'Nice try! ') + '+' + T.pts;
-  $('thSub').textContent = 'Dodged ' + T.dodged + ' snowballs · ' + p.name + ' now has ' + p.score + ' points';
+  $('thSub').textContent = 'Dodged ' + T.dodged + ' snowballs · Caught ' + T.caught + (T.caught === 1 ? ' present · ' : ' presents · ') + p.name + ' now has ' + p.score + ' points';
   $('tpts').textContent = '+' + T.pts;
   $('after').innerHTML = '<button class="btn" id="nx3">' + (S.qi + 1 >= S.deck.length ? 'See results' : 'Next question') + '</button>';
   $('nx3').onclick = () => { cancelAnimationFrame(raf); S.phase = 'q'; $('tip').textContent = '❄️ Click where you want the snowball to go'; S.qi++; askTurn(); };
   $('nx3').focus({ preventScroll:true });
 }
 function drawDodge(){
+  // falling presents with a gold glow so they read as "catch me"
+  for (const g of T.gifts) {
+    const gx = g.x + Math.sin(g.sw) * 14;
+    ctx.fillStyle = 'rgba(255,236,150,.7)'; ctx.beginPath(); ctx.arc(gx, g.y, 31, 0, 7); ctx.fill();
+    gift({ x:gx, y:g.y + 17, w:38, h:34, c:g.c, hit:false });
+  }
   for (const b of T.sb) {
     if (b.warn && b.y < 0) continue;
     ctx.fillStyle = 'rgba(40,70,120,.25)'; ctx.beginPath(); ctx.ellipse(b.x, groundAt(b.x) + 2, 12, 4, 0, 0, 7); ctx.fill();
@@ -1726,7 +1748,7 @@ const HOW = {
   ski:    () => ['Steer left and right. Ski between the flags and grab ⭐ stars.', '💥 Crash into a tree and you wipe out (−25). 🐧 Hit a penguin: −50!'],
   pinball:() => [PB_MOUSE ? 'Left click = left flipper. Right click = right flipper.' : 'Tap the left or right side to flip.', 'Keep the snowball up and hit the snowmen for points!'],
   stack:  () => ['Tap to drop the snowball onto your stack. Line it up!', 'Every 3 snowballs makes a snowman. Build it tall!'],
-  dodge:  () => ['Move left and right to dodge the snowballs.', 'You have 5 hearts. Every snowball you dodge earns points!'],
+  dodge:  () => ['Dodge the snowballs ❄️ You have 5 hearts.', 'Catch the presents 🎁 for +50!'],
   pong:   () => ['Move up and down to hit the snowball back.', 'Get it past the penguin for big points!'],
   curl:   () => ['Tap to aim, tap to set the power, then tap fast to sweep.', 'Get your stones close to the bullseye!'],
   sled:   () => ['Tap to jump over snow piles and logs (tap again to jump higher).', 'Grab the ⭐ stars. You have 5 hearts!'],
