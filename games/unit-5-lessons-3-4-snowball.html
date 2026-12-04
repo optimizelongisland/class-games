@@ -127,6 +127,8 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
 .tip{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#000a;border:1px solid #fff3;border-radius:999px;padding:6px 16px;font-weight:600;font-size:.95rem;pointer-events:none;white-space:nowrap;transition:opacity .3s}
 @media (max-width:560px){.tip{font-size:.8rem;padding:4px 10px}}
 .after{display:flex;justify-content:center;gap:10px;margin-top:14px;min-height:50px}
+.after{flex-wrap:wrap}.btn.flip{white-space:nowrap;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;min-width:170px;min-height:56px}
+@media (max-width:560px){.after .flip{flex:1 1 40%;min-width:0}.after #skipMini{order:2}}
 .throwhead{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 14px;margin-bottom:10px}
 .throwhead h2{margin:0;font:800 clamp(1.3rem,3vw,1.8rem) var(--display)}
 .throwhead span{color:var(--muted)}
@@ -1598,6 +1600,7 @@ function startMini(id, who, n, sup){
   $('thSub').textContent = G.how + (sup ? ' 🔥 Double points!' : '');
   $('after').innerHTML = '<button class="btn alt" id="skipMini">Skip this game ⏭</button>';
   $('skipMini').onclick = () => { cancelAnimationFrame(raf); S.phase = 'q'; $('tip').style.opacity = 0; nextQ(); };
+  if (G.buttons) G.buttons();
   $('tip').textContent = G.tip; $('tip').style.opacity = 1;
   if (T.balls) miniBalls(); else { $('balls').innerHTML = ''; $('tpts').textContent = '+0'; }
   T.fx.push({ kind:'combo', txt:I.icon + ' ' + I.name, t:0, life:1.6 });
@@ -1687,7 +1690,7 @@ cv.addEventListener('mousedown', e => {
   if (performance.now() - pbTouch < 1000) return;
   if (!pbOn() || T.done || T.wait > 0 || (e.button !== 0 && e.button !== 2)) return;
   e.preventDefault(); audio();
-  const sd = e.button === 2 ? 'R' : 'L'; T.hold['mb' + e.button] = sd; T.fl[sd].flick = .15; T.lastDown = performance.now();
+  const x = wpt(e).x, sd = e.button === 2 || x > 700 ? 'R' : 'L'; T.hold['mb' + e.button] = sd; T.fl[sd].flick = .15; T.lastDown = performance.now();
 });
 window.addEventListener('mouseup', e => { if (pbOn()) delete T.hold['mb' + e.button]; });
 cv.addEventListener('contextmenu', e => { if (pbOn() || (T && T.id === 'pinball')) e.preventDefault(); });
@@ -1922,10 +1925,22 @@ function pengArt(x, y, s, face, belly){
 const PB = { L:{ px:408, py:468, rest:.52, up:-.42, len:80 }, R:{ px:592, py:468, rest:Math.PI - .52, up:Math.PI + .42, len:80 } };
 const PB_WALL = [[312, 395], [312, 150], [322, 105], [345, 70], [380, 47], [430, 32], [500, 27], [570, 32], [620, 47], [655, 70], [678, 105], [688, 150], [688, 395]];
 MINI.pinball = {
-  how:'Tap or click the left side for the left flipper and the right side for the right flipper (or use the ← → keys). Hit the snowman bumpers and light up all 3 stars!',
+  how:'Tap or click the left side for the left flipper and the right side for the right flipper, or use the big flipper buttons (or the ← → keys). Hit the snowman bumpers and light up all 3 stars!',
   tip:'👈 left flipper · right flipper 👉',
-  init0(){ if (PB_MOUSE) { this.tip = '🖱 Left click = left flipper · right click = right flipper'; this.how = 'Left click for the left flipper and right click for the right flipper (or use the ← → keys). On a touchscreen, tap the left or right side. Hit the snowman bumpers and light up all 3 stars!'; } },
-  keepTip:true, noSnow:true,
+  // big Left flipper / Right flipper buttons under the table: hold to keep the flipper up
+  buttons(){
+    $('after').insertAdjacentHTML('afterbegin', '<button class="btn gold flip" id="flipL">◀ Left flipper</button>');
+    $('after').insertAdjacentHTML('beforeend', '<button class="btn gold flip" id="flipR">Right flipper ▶</button>');
+    for (const sd of ['L', 'R']) {
+      const b = $('flip' + sd), on = e => { e.preventDefault(); audio(); if (!T || T.done || T.wait > 0) return; T.hold['b' + sd] = sd; T.fl[sd].flick = .15; }, off = () => { if (T && T.hold) delete T.hold['b' + sd]; };
+      b.style.touchAction = 'none';
+      b.addEventListener('pointerdown', on);
+      for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, off);
+      b.addEventListener('contextmenu', e => e.preventDefault());
+    }
+  },
+  init0(){ if (PB_MOUSE) { this.tip = '🖱 Left click = left flipper · right click = right flipper'; this.how = 'Left click for the left flipper and right click for the right flipper, or use the big flipper buttons or the ← → keys. On a touchscreen, tap the left or right side. Hit the snowman bumpers and light up all 3 stars!'; } },
+  noSnow:true,
   init(T){
     T.left = T.total = playTime(T.n);
     T.walls = [];
@@ -1958,6 +1973,7 @@ MINI.pinball = {
   step(dt, live){
     for (const b of T.bump) b.fl = Math.max(0, b.fl - dt);
     for (const b of T.posts) b.fl = Math.max(0, b.fl - dt);
+    if (T.done) { T.hold = {}; T.keyL = T.keyR = false; for (const sd of ['L', 'R']) T.fl[sd].a += clamp(PB[sd].rest - T.fl[sd].a, -24 * dt, 24 * dt); }
     if (!live) return;
     if (!T.pb) { T.respawn -= dt; if (T.respawn <= 0) { T.pb = { x:500 + rnd(-50, 50), y:62, vx:rnd(-170, 170), vy:40, r:11 }; T.nb++; } }
     const held = Object.values(T.hold), N = 10, h = dt / N;
