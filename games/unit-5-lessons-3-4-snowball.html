@@ -127,6 +127,8 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
 .tip{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#000a;border:1px solid #fff3;border-radius:999px;padding:6px 16px;font-weight:600;font-size:.95rem;pointer-events:none;white-space:nowrap;transition:opacity .3s}
 @media (max-width:560px){.tip{font-size:.8rem;padding:4px 10px}}
 .after{display:flex;justify-content:center;gap:10px;margin-top:14px;min-height:50px}
+.after{flex-wrap:wrap}.btn.flip{white-space:nowrap;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;min-width:170px;min-height:56px}
+@media (max-width:560px){.after .flip{flex:1 1 40%;min-width:0}.after #skipMini{order:2}}
 .throwhead{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 14px;margin-bottom:10px}
 .throwhead h2{margin:0;font:800 clamp(1.3rem,3vw,1.8rem) var(--display)}
 .throwhead span{color:var(--muted)}
@@ -185,9 +187,9 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
         <p class="lbl">How to play</p>
         <ol>
           <li>Pick an answer. Stuck? Tap <b>💡 Hint</b>.</li>
-          <li id="soloRule">Right on the 1st try: <b>10 snowballs</b>. 2nd try: <b>5</b>.</li>
-          <li id="duoRule" hidden>Right answer: <b>5 snowballs</b>. Miss it and your partner can <b>steal</b> it.</li>
-          <li>Every right answer unlocks the next <b>snow game</b>: Snowball Throw, Ice Crystal Blast, Ski Run, Snowball Pinball, Snowman Stack, Dodge Round, Snowball Ping Pong, Snow Curling and Sled Jump.</li>
+          <li id="soloRule">Get it right to play a <b>snow game</b>. 1st try = a longer game.</li>
+          <li id="duoRule" hidden>Get it right to play a <b>snow game</b>. Miss it and your partner can <b>steal</b> it.</li>
+          <li>9 different snow games take turns. Have fun! ⛄</li>
         </ol>
       </div>
     </div>
@@ -663,7 +665,7 @@ function pick(k, btn){
       S.cur.retried = true;
       $('bar').innerHTML = barHTML();
       $('hint').hidden = false; $('hintBtn').hidden = true;
-      $('fb').innerHTML = '<div class="fb steal"><h3>Not quite. Try again!</h3><p>Read the hint, then pick another answer. Get it right on this try for 5 snowballs.</p></div>';
+      $('fb').innerHTML = '<div class="fb steal"><h3>Not quite. Try again!</h3><p>Read the hint, then pick another answer. Get it right on this try to play a snow game.</p></div>';
       $('hint').scrollIntoView({ behavior:'smooth', block:'nearest' });
       return;
     }
@@ -682,7 +684,7 @@ function pick(k, btn){
       S.cur.stealing = true; btn.classList.add('out');
       const o = S.players[1 - S.turn];
       $('whose').style.setProperty('--pc', o.color); $('whose').textContent = '🧤 ' + o.name + ' can steal!';
-      $('fb').innerHTML = '<div class="fb steal"><h3>Not quite, ' + esc(p.name) + '.</h3><p><b style="background:none;padding:0;color:' + o.color + '">' + esc(o.name) + '</b>, pick the right answer to steal it for 5 snowballs.</p><div class="acts"><button class="btn alt" id="noSteal">Skip the steal</button></div></div>';
+      $('fb').innerHTML = '<div class="fb steal"><h3>Not quite, ' + esc(p.name) + '.</h3><p><b style="background:none;padding:0;color:' + o.color + '">' + esc(o.name) + '</b>, pick the right answer to steal it.</p><div class="acts"><button class="btn alt" id="noSteal">Skip the steal</button></div></div>';
       $('noSteal').onclick = () => { for (const b of all) b.disabled = true; markRight(); explain(false, 'Nobody got this one', '', nextQ); };
       return;
     }
@@ -929,7 +931,7 @@ function makeTargets(kinds){
 }
 function startThrow(who, balls, sup){
   const p = S.players[who];
-  T = sceneSetup({ who, balls, sup:!!sup, used:0, pts:0, targets:makeTargets(SCENES[sceneNum()].targets), ball:null, drag:null, tgt:{ x:470, y:320 }, aim:{ a:-0.75, pw:0.62 }, fx:[], t:0, done:false, kid:p.color });
+  T = sceneSetup({ who, balls, sup:!!sup, used:0, pts:0, targets:makeTargets([...new Set(SCENES[sceneNum()].targets.concat(['ginger', 'bear', 'penguin', 'snowman']))]), ball:null, drag:null, tgt:{ x:470, y:320 }, aim:{ a:-0.75, pw:0.62 }, fx:[], t:0, done:false, kid:p.color });
   T.fx.push({ kind:'combo', txt:'Scene ' + (sceneNum() + 1) + ': ' + T.sc.name, t:0, life:1.8 });
   S.phase = 'throw';
   show('throw');
@@ -1088,7 +1090,7 @@ function superSplat(b){
 }
 // a knocked-down target pops back up somewhere new
 function respawn(g){
-  const n = makeTargets().find(t => t.kind === g.kind) || { kind:g.kind, x:WW + 80, y:rnd(70, 140), vx:-rnd(150, 210), pts:400, hit:false, delay:rnd(0.5, 2) };
+  const n = makeTargets([g.kind]).find(t => t.kind === g.kind) || { kind:g.kind, x:WW + 80, y:rnd(70, 140), vx:-rnd(150, 210), pts:400, hit:false, delay:rnd(0.5, 2) };
     Object.keys(g).forEach(k => delete g[k]); Object.assign(g, n);
   if (g.kind !== 'sleigh') splat(g.x, g.kind === 'wreath' ? g.y : g.y - 40, '#fff');
 }
@@ -1121,7 +1123,7 @@ function startDodge(who, n, sup){
   show('throw');
   $('bar2').innerHTML = barHTML();
   $('thTitle').textContent = '🏃 Dodge Round, ' + p.name + '!';
-  $('thSub').textContent = 'Move the mouse left and right (or use the arrow keys) to dodge';
+  $('thSub').textContent = 'Move left and right to dodge the snowballs!';
   $('after').innerHTML = '<button class="btn alt" id="skipDodge">Skip the dodge round ⏭</button>';
   $('skipDodge').onclick = () => { cancelAnimationFrame(raf); S.phase = 'q'; $('tip').textContent = '❄️ Click where you want the snowball to go'; S.qi++; askTurn(); };
   $('balls').innerHTML = ''; $('tpts').textContent = '+0';
@@ -1561,7 +1563,7 @@ const GAMES = ['throw', 'target', 'ski', 'pinball', 'stack', 'dodge', 'pong', 'c
 const isLong = n => n >= 10 || S.players.length > 1;
 const playTime = n => isLong(n) ? 30 : 20;
 const GAME_INFO = {
-  throw:  { icon:'❄️', name:'Snowball Throw', btn:'Throw snowballs! ❄️', amt:n => n + ' snowballs' },
+  throw:  { icon:'❄️', name:'Snowball Throw', btn:'Throw snowballs! ❄️', amt:() => '10 snowballs' },
   target: { icon:'🎯', name:'Ice Crystal Blast', btn:'Play Ice Crystal Blast! 🎯', amt:n => playTime(n) + '-second Ice Crystal Blast' },
   ski:    { icon:'⛷️', name:'Ski Run', btn:'Hit the Ski Run! ⛷️', amt:n => playTime(n) + '-second Ski Run' },
   pinball:{ icon:'🕹️', name:'Snowball Pinball', btn:'Play Snowball Pinball! 🕹️', amt:n => playTime(n) + '-second Snowball Pinball' },
@@ -1577,7 +1579,7 @@ function supMsg(id){ return id === 'throw' ? '🔥 3 in a row! Your last snowbal
 function startReward(who, n, sup){
   const p = S.players[who], id = gameFor(who);
   p.gn = (p.gn || 0) + 1;
-  if (id === 'throw') return startThrow(who, n, sup);
+  if (id === 'throw') return startThrow(who, 10, sup); // the throw is always 10 snowballs
   if (id === 'dodge') return startDodge(who, n, sup);
   startMini(id, who, n, sup);
 }
@@ -1598,6 +1600,7 @@ function startMini(id, who, n, sup){
   $('thSub').textContent = G.how + (sup ? ' 🔥 Double points!' : '');
   $('after').innerHTML = '<button class="btn alt" id="skipMini">Skip this game ⏭</button>';
   $('skipMini').onclick = () => { cancelAnimationFrame(raf); S.phase = 'q'; $('tip').style.opacity = 0; nextQ(); };
+  if (G.buttons) G.buttons();
   $('tip').textContent = G.tip; $('tip').style.opacity = 1;
   if (T.balls) miniBalls(); else { $('balls').innerHTML = ''; $('tpts').textContent = '+0'; }
   T.fx.push({ kind:'combo', txt:I.icon + ' ' + I.name, t:0, life:1.6 });
@@ -1687,7 +1690,7 @@ cv.addEventListener('mousedown', e => {
   if (performance.now() - pbTouch < 1000) return;
   if (!pbOn() || T.done || T.wait > 0 || (e.button !== 0 && e.button !== 2)) return;
   e.preventDefault(); audio();
-  const sd = e.button === 2 ? 'R' : 'L'; T.hold['mb' + e.button] = sd; T.fl[sd].flick = .15; T.lastDown = performance.now();
+  const x = wpt(e).x, sd = e.button === 2 || x > 700 ? 'R' : 'L'; T.hold['mb' + e.button] = sd; T.fl[sd].flick = .15; T.lastDown = performance.now();
 });
 window.addEventListener('mouseup', e => { if (pbOn()) delete T.hold['mb' + e.button]; });
 cv.addEventListener('contextmenu', e => { if (pbOn() || (T && T.id === 'pinball')) e.preventDefault(); });
@@ -1700,7 +1703,7 @@ document.addEventListener('keyup', e => { if (S.phase === 'mini') miniKey(e, fal
 
 /* ---- 🎯 Ice Crystal Blast: throw snowballs at floating ice crystals ---- */
 MINI.target = {
-  how:'Click or tap the floating ice crystals and snow globes. ⭐ Gold crystals are worth the most. Don’t splash the hot cocoa!',
+  how:'Hit the ice crystals! Gold ones are worth the most. Don’t hit the cocoa.',
   tip:'🎯 Click the ice crystals!',
   init(T){
     sceneSetup(T); T.left = T.total = playTime(T.n); T.items = []; T.shots = []; T.spawn = 0; T.cool = 0; T.hits = 0; T.tgt = { x:600, y:250 };
@@ -1800,7 +1803,7 @@ function crystalArt(c){
 /* ---- ⛷️ Ski Run: an old-school top-down ski run (our own art) ---- */
 const SKIY = 150;
 MINI.ski = {
-  how:'Steer with the mouse, your finger or the ← → keys. Ski through the flag gates, grab the ⭐ stars and hit the ramps. Watch out for trees, rocks and sliding penguins!',
+  how:'Move left and right to steer. Go through the flags, grab stars, dodge trees.',
   tip:'⛷️ Move left and right to steer',
   noSnow:true,
   init(T){
@@ -1922,10 +1925,22 @@ function pengArt(x, y, s, face, belly){
 const PB = { L:{ px:408, py:468, rest:.52, up:-.42, len:80 }, R:{ px:592, py:468, rest:Math.PI - .52, up:Math.PI + .42, len:80 } };
 const PB_WALL = [[312, 395], [312, 150], [322, 105], [345, 70], [380, 47], [430, 32], [500, 27], [570, 32], [620, 47], [655, 70], [678, 105], [688, 150], [688, 395]];
 MINI.pinball = {
-  how:'Tap or click the left side for the left flipper and the right side for the right flipper (or use the ← → keys). Hit the snowman bumpers and light up all 3 stars!',
+  how:'Tap the left or right side (or the buttons below) to flip. Keep the snowball up!',
   tip:'👈 left flipper · right flipper 👉',
-  init0(){ if (PB_MOUSE) { this.tip = '🖱 Left click = left flipper · right click = right flipper'; this.how = 'Left click for the left flipper and right click for the right flipper (or use the ← → keys). On a touchscreen, tap the left or right side. Hit the snowman bumpers and light up all 3 stars!'; } },
-  keepTip:true, noSnow:true,
+  // big Left flipper / Right flipper buttons under the table: hold to keep the flipper up
+  buttons(){
+    $('after').insertAdjacentHTML('afterbegin', '<button class="btn gold flip" id="flipL">◀ Left flipper</button>');
+    $('after').insertAdjacentHTML('beforeend', '<button class="btn gold flip" id="flipR">Right flipper ▶</button>');
+    for (const sd of ['L', 'R']) {
+      const b = $('flip' + sd), on = e => { e.preventDefault(); audio(); if (!T || T.done || T.wait > 0) return; T.hold['b' + sd] = sd; T.fl[sd].flick = .15; }, off = () => { if (T && T.hold) delete T.hold['b' + sd]; };
+      b.style.touchAction = 'none';
+      b.addEventListener('pointerdown', on);
+      for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, off);
+      b.addEventListener('contextmenu', e => e.preventDefault());
+    }
+  },
+  init0(){ if (PB_MOUSE) { this.tip = '🖱 Left click = left · right click = right'; this.how = 'Left click = left flipper. Right click = right flipper. Keep the snowball up!'; } },
+  noSnow:true,
   init(T){
     T.left = T.total = playTime(T.n);
     T.walls = [];
@@ -1958,6 +1973,7 @@ MINI.pinball = {
   step(dt, live){
     for (const b of T.bump) b.fl = Math.max(0, b.fl - dt);
     for (const b of T.posts) b.fl = Math.max(0, b.fl - dt);
+    if (T.done) { T.hold = {}; T.keyL = T.keyR = false; for (const sd of ['L', 'R']) T.fl[sd].a += clamp(PB[sd].rest - T.fl[sd].a, -24 * dt, 24 * dt); }
     if (!live) return;
     if (!T.pb) { T.respawn -= dt; if (T.respawn <= 0) { T.pb = { x:500 + rnd(-50, 50), y:62, vx:rnd(-170, 170), vy:40, r:11 }; T.nb++; } }
     const held = Object.values(T.hold), N = 10, h = dt / N;
@@ -2038,7 +2054,7 @@ MINI.pinball = {
 
 /* ---- ⛄ Snowman Stack ---- */
 MINI.stack = {
-  how:'A snowball slides back and forth at the top. Tap, click or press Space to drop it on your stack. Every 3 snowballs makes a new snowman on top. How tall can you go?',
+  how:'Tap to drop each snowball. Every 3 makes a snowman. Build it tall!',
   tip:'⛄ Tap to drop the snowball',
   init(T){ sceneSetup(T); T.left = T.total = playTime(T.n); T.used = 0; T.st = []; T.cur = null; T.fall = null; T.drops = []; T.oy = 0; T.next = .1; T.perfect = 0; T.men = 0; },
   // bottom, middle and head of each snowman; each new snowman is a little smaller
@@ -2112,7 +2128,7 @@ MINI.stack = {
 /* ---- 🏓 Snowball Ping Pong: you against a penguin ---- */
 const PP = { X0:70, X1:930, Y0:96, Y1:520, PX:120, AX:880, H:54 };
 MINI.pong = {
-  how:'Move the mouse, slide your finger or use the ↑ ↓ keys to move your paddle. Hit the snowball back and sneak it past the penguin!',
+  how:'Move up and down to hit the snowball past the penguin.',
   tip:'🏓 Move up and down to hit it back',
   noSnow:true,
   init(T){ sceneSetup(T); T.left = T.total = playTime(T.n); T.py = 308; T.ty = 308; T.ay = 308; T.b = null; T.serve = .2; T.me = 0; T.them = 0; T.rets = 0; T.kdir = 0; T.aisp = 300; T.err = 0; },
@@ -2172,7 +2188,7 @@ MINI.pong = {
 /* ---- 🥌 Snow Curling ---- */
 const CU = { HX:830, HY:300, Y0:150, Y1:450, SX:110 };
 MINI.curl = {
-  how:'Tap once to aim, tap again to set the power, then tap fast to sweep the ice while it slides. Slide as many stones as you can in 30 seconds and get them close to the middle!',
+  how:'Tap to aim, tap for power, then tap fast to sweep. Get close to the middle!',
   tip:'🥌 Tap to aim',
   keepTip:true,
   init(T){ sceneSetup(T); T.left = T.total = playTime(T.n); T.used = 0; T.stones = []; T.ph = 'aim'; T.ang = 0; T.pow = 0; T.sweep = 0; T.pt = 0; T.endT = 0; T.best = 0; },
@@ -2255,8 +2271,8 @@ function stoneArt(x, y, r, c){
 /* ---- 🛷 Sled Jump ---- */
 const SLX = 220;
 MINI.sled = {
-  how:'Tap, click or press Space to jump. Tap again in the air for a double jump. Hop over the snow piles and logs and grab the ⭐ stars!',
-  tip:'🛷 Tap to jump (tap twice for a double jump)',
+  how:'Tap to jump (tap again to jump higher). Grab the stars!',
+  tip:'🛷 Tap to jump',
   init(T){ sceneSetup(T); T.left = T.total = playTime(T.n); T.lives = 5; T.hurt = 0; T.h = 0; T.vh = 0; T.jumps = 0; T.sp = 330; T.obs = []; T.next = .8; T.posts = [...Array(9)].map((_, i) => i * 130); T.cleared = 0; T.got = 0; },
   down(){ if (T.jumps < 2) { T.vh = T.jumps ? 560 : 660; T.jumps++; sfx('throw'); } },
   key(k, down){ if (down && (k === ' ' || k === 'ArrowUp' || k === 'Enter')) { this.down(); return true; } return false; },
