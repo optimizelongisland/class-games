@@ -167,7 +167,7 @@ body{padding-bottom:70px}
       </div>
       <div class="row" style="align-items:center">
         <span class="left" id="left"></span>
-        <button class="ghost" id="resetBoard">Reset board</button>
+        <span style="display:flex;flex-direction:column;gap:6px"><button class="ghost" id="resetBoard">Reset board</button><button class="ghost" id="undoBox" hidden>Bring back</button></span>
       </div>
     </div>
     <div class="lights" id="lights" aria-hidden="true"></div>
@@ -269,6 +269,7 @@ function renderBoard(){
     b.appendChild(t);
   });
   $('left').textContent = (N - done.size) + ' left';
+  updUndo();
 }
 
 function openQ(i){
@@ -323,13 +324,16 @@ function goHome(){
   $('question').hidden = true; $('home').hidden = false;
   if (justDone >= 0){
     const k = justDone; justDone = -1;
-    done.delete(k); renderBoard(); done.add(k);
+    done.delete(k); renderBoard(); done.add(k); updUndo();
     const t = $('board').children[k];
     setTimeout(() => { t.classList.add('gone'); t.tabIndex = -1; $('left').textContent = (N - done.size) + ' left'; }, 350);
   } else renderBoard();
   window.scrollTo(0, 0);
 }
 $('resetBoard').onclick = () => { done = new Set(); store.set('efb-done', []); renderBoard(); };
+/* undo: bring back the most recently removed box, one at a time */
+function updUndo(){ const a = [...done], b = $('undoBox'); b.hidden = !a.length; if (a.length) b.textContent = '\u21a9 Bring back #' + (a[a.length - 1] + 1); }
+$('undoBox').onclick = () => { const a = [...done]; if (!a.length) return; done.delete(a.pop()); store.set('efb-done', [...done]); renderBoard(); };
 renderBoard();
 
 /* holiday decorations */
