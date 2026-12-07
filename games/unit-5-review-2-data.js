@@ -208,8 +208,8 @@ const Q = [
                   AN + '1(2)' + sup(v('n') + ' ' + M + ' 1') + '<br>' + A('10') + '512', AN + '1(2)' + sup(v('n') + ' ' + M + ' 1') + '<br>' + A('10') + '1024'], answer: 2,
         hints: ['Geometric means you MULTIPLY by the same number each time. What do you multiply 1 by to get 2? 2 by to get 4?',
                 'Geometric rule: ' + AN + v('a') + '<sub>1</sub>(' + v('r') + ')' + sup(v('n') + ' ' + M + ' 1') + '. ' + v('a') + '<sub>1</sub> is the first term, ' + v('r') + ' is what you multiply by.',
-                'Check the rule: when ' + v('n') + ' = 1 it should give 1, and when ' + v('n') + ' = 2 it should give 2.',
-                'For the 10th term, replace ' + v('n') + ' with 10. Do the exponent first: 2' + sup('9') + ' = 512.'] }
+                'Plug your first term in for ' + v('a') + '<sub>1</sub> and the common ratio in for ' + v('r') + ' to get the rule.',
+                'Then plug 10 in for ' + v('n') + ' in your rule.'] }
     ] },
   { n: 12, ready: true, title: 'Sequence: 4, 7, 10, ...',
     text: 'Given the following arithmetic sequence:<br><span class="seqline">4, 7, 10, 13, 16, …</span>',
