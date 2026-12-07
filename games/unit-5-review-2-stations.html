@@ -311,7 +311,9 @@ h2,.stitle,.yay .hd,.yay .go,.fp .who,.win{font-family:var(--disp);font-weight:4
   mask:radial-gradient(circle var(--r) at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle var(--r) at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat}
 .tk small{font:700 clamp(.6rem,.5rem + .3vw,.78rem) var(--body);letter-spacing:.2em;text-transform:uppercase;color:#fff6d6}
 .tk b{font:400 clamp(1.9rem,1.3rem + 2vw,2.8rem)/1 var(--disp);color:#fff}
-.nums.tix .num:nth-child(4n+1){--tk:#e8455a}.nums.tix .num:nth-child(4n+2){--tk:#2f6fd6}.nums.tix .num:nth-child(4n+3){--tk:#8a2fc0}.nums.tix .num:nth-child(4n+4){--tk:#e0761f}
+/* ticket colors match the printed stations: 1,7,13 green; 2,8,14 pink; 3,9,15 purple; 4,10,16 blue; 5,11 yellow; 6,12 goldenrod */
+.nums.tix .num[data-q="1"],.nums.tix .num[data-q="7"],.nums.tix .num[data-q="13"]{--tk:#a8ecb0}.nums.tix .num[data-q="2"],.nums.tix .num[data-q="8"],.nums.tix .num[data-q="14"]{--tk:#ffc2dc}.nums.tix .num[data-q="3"],.nums.tix .num[data-q="9"],.nums.tix .num[data-q="15"]{--tk:#d4c2ff}.nums.tix .num[data-q="4"],.nums.tix .num[data-q="10"],.nums.tix .num[data-q="16"]{--tk:#aedcff}.nums.tix .num[data-q="5"],.nums.tix .num[data-q="11"]{--tk:#ffe45c}.nums.tix .num[data-q="6"],.nums.tix .num[data-q="12"]{--tk:#daa520}
+.nums.tix .tk small{color:#3a2a14}.nums.tix .tk b{color:#1a1030}
 .nums.tix .num:focus-visible{outline:3px solid #fff;outline-offset:4px}
 /* "Station 9" heading is a marquee sign with lights */
 .stitle{display:inline-block;color:#fff;padding:.25em .7em .3em;border-radius:16px;border:3px solid var(--gold);
