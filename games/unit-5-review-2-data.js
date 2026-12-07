@@ -283,7 +283,7 @@ const Q = [
       { t: 'mc', q: 'Choose the sequence.', pq: '', labels: 'abcd',
         choices: ['6, 4, 2, 0, …', '5, 7, 9, 11, …', M + '3, 6, ' + M + '12, 24, …', M + '10, ' + M + '8, ' + M + '6, ' + M + '4, …'], answer: 2,
         hints: ['Common ratio ' + M + '2 means you MULTIPLY by ' + M + '2 to get the next term.',
-                'Multiplying by a negative flips the sign every time, so the signs should alternate.',
+                'Look for a sequence where the signs switch back and forth: ' + M + ', +, ' + M + ', +.',
                 'Test each choice: divide the 2nd term by the 1st term. Which one gives ' + M + '2?'] }
     ] },
   { n: 18, ready: true, title: 'Solve for x',
