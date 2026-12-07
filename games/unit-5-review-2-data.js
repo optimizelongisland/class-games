@@ -189,20 +189,16 @@ const Q = [
     parts: [
       { t: 'mc', q: 'Choose the first 5 terms.', pq: '', labels: 'abcd',
         choices: ['7, 10, 13, 16, 19', '6, 9, 12, 15, 18', '4, 7, 10, 13, 16', '1, 4, 7, 10, 13'], answer: 2,
-        hints: ['The first term is ' + v('f') + '(1). Replace ' + v('n') + ' with 1.',
-                v('f') + '(1) = 3(1 ' + M + ' 1) + 4 = 3(0) + 4. Now do ' + v('f') + '(2), ' + v('f') + '(3), ' + v('f') + '(4), ' + v('f') + '(5).',
-                'Check: do the terms go up by the same amount each time? They should!',
-                'Calculator tip: press the Y= key and type 3(X ' + M + ' 1) + 4 (use X for ' + v('n') + '). Then open the TABLE and read the y-values for X = 1, 2, 3, 4, 5.'] }
+        hints: [v('f') + '(' + v('n') + ') is the same as ' + v('y') + ', so type ' + nw(v('y') + ' = 3(' + v('x') + ' ' + M + ' 1) + 4') + ' into your graphing calculator.',
+                'Go into the table to get the ' + nw(v('y') + '-values') + ' for ' + nw(v('x') + ' = 1, 2, 3, 4, 5') + '.'] }
     ] },
   { n: 10, ready: true, title: 'Terms from a formula',
     text: 'Find the first 5 terms given the formula ' + nw(v('f') + '(' + v('n') + ') = 2(5)' + sup(v('n') + ' ' + M + ' 1')),
     parts: [
       { t: 'mc', q: 'Choose the first 5 terms.', pq: '', labels: 'abcd',
         choices: ['10, 50, 250, 1250, 6250', '2, 10, 50, 250, 1250', '1, 5, 25, 125, 625', '2, 7, 12, 17, 22'], answer: 1,
-        hints: ['The first term is ' + v('f') + '(1). Replace ' + v('n') + ' with 1: 2(5)' + sup('1 ' + M + ' 1') + ' = 2(5)' + sup('0') + '.',
-                'Anything to the 0 power is 1. Do the exponent BEFORE you multiply by 2.',
-                'Each term is 5 times the one before it.',
-                'Calculator tip: press the Y= key and type 2(5)^(X ' + M + ' 1) (use X for ' + v('n') + '). Then open the TABLE and read the y-values for X = 1, 2, 3, 4, 5.'] }
+        hints: [v('f') + '(' + v('n') + ') is the same as ' + v('y') + ', so type ' + nw(v('y') + ' = 2(5)' + sup(v('x') + ' ' + M + ' 1')) + ' into your graphing calculator.',
+                'Go into the table to get the ' + nw(v('y') + '-values') + ' for ' + nw(v('x') + ' = 1, 2, 3, 4, 5') + '.'] }
     ] },
   { n: 11, ready: true, title: 'Sequence: 1, 2, 4, 8, ...',
     text: 'Given the following geometric sequence:<br><span class="seqline">1, 2, 4, 8, 16, 32, …</span>',
