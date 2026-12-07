@@ -140,7 +140,7 @@ const Q = [
         answer: 1, key: 'Domain ' + M + '5 ≤ x ≤ 8, Range ' + M + '3 ≤ y ≤ 2',
         hints: ['Domain = every x-value the graph covers, from left to right. Find the x-value of the leftmost dot and the rightmost dot.',
                 'Range = every y-value the graph covers, from bottom to top. Look for the lowest point and the highest point on the whole graph. They are not always the endpoints!',
-                'The highest point is the top of the hill. The lowest point is the left endpoint.'] },
+                'The highest point is the biggest ' + v('y') + '-value. The lowest point is the smallest ' + v('y') + '-value.'] },
       { t: 'num', q: 'What is the value of ' + v('x') + ' when ' + v('f') + '(' + v('x') + ') = ' + M + '3?', answer: -5, prefix: v('x') + ' =',
         hints: [v('f') + '(' + v('x') + ') is the same as ' + v('y') + '. So you are looking for the point where ' + v('y') + ' = ' + M + '3.',
                 'Find ' + M + '3 on the y-axis. Slide across until you hit the graph.',
