@@ -275,6 +275,9 @@ body{background:
 .app::after{content:"";position:absolute;left:0;right:0;top:46px;height:34px;pointer-events:none;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='170' height='34'%3E%3Cpath d='M0 4 Q85 14 170 4' stroke='%23fff' stroke-opacity='.6' fill='none'/%3E%3Cpath d='M7 6h20l-10 22z' fill='%23ffd23d'/%3E%3Cpath d='M41 9h20l-10 22z' fill='%233ff09a'/%3E%3Cpath d='M75 10h20l-10 22z' fill='%2333d6ff'/%3E%3Cpath d='M109 9h20l-10 22z' fill='%23ff8a3a'/%3E%3Cpath d='M143 6h20l-10 22z' fill='%23b18cff'/%3E%3C/svg%3E") 0 0/170px 34px repeat-x}
 .app{position:relative}
+/* secret teacher spot: an invisible button over the last gold circle in the tent valance (no hover cue) */
+.peek{position:absolute;top:0;width:62px;height:46px;padding:0;margin:0;border:0;background:none;border-radius:0 0 31px 31px;cursor:inherit;z-index:3;-webkit-tap-highlight-color:transparent;outline:none}
+.hprob{padding:1rem 1.2rem}.hprob .ptext{font-size:1.15rem}
 .top{padding-top:2.2rem}
 .top h1{font-family:var(--disp);font-weight:400;letter-spacing:.01em;color:var(--cream);text-shadow:0 3px 0 #7a1f9e,0 0 24px rgba(255,210,61,.35)}
 .top h1 .c{color:var(--gold)}
@@ -351,7 +354,9 @@ h2,.stitle,.yay .hd,.yay .go,.fp .who,.win{font-family:var(--disp);font-weight:4
 'use strict';
 const U = window.U5R2, $ = s => document.querySelector(s), view = $('#view');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const KEY = 'u5r2-state';
+// ?home = Practice at home: every station problem shows on screen, no partners, no Teacher Check-In, no prizes
+const HOME = new URLSearchParams(location.search).has('home');
+const KEY = HOME ? 'u5r2-home' : 'u5r2-state';
 let rolesAt = 0, altOpen = 0, probOpen = 0, exOpen = 0, xs = {}, picking = false, S = load(), session = null, online = null, newSession = false;
 
 function blank() { return { gid: 'g' + Math.random().toString(36).slice(2, 8), num: 0, name: '', names: ['', '', ''], period: 0, feel: {}, sid: '', last: 0, screen: 'setup', cur: 0, part: 0, at: 0, partAt: 0, wrongNow: 0, hintNow: 0, next: 0, q: {}, start: 0, finished: false }; }
@@ -411,7 +416,7 @@ function render() {
   if (newSession) return renderResume();
   ({ setup: renderSetup, pick: renderPick, station: renderStation, feel: renderFeel, between: renderBetween, finished: renderFinished }[S.screen] || renderSetup)();
   // "Class is ending?" on every screen once the team has names, so they can grab their codes mid-problem
-  if (['pick', 'station', 'feel', 'between'].includes(S.screen) && people().length && !picking) view.insertAdjacentHTML('beforeend', endBox());
+  if (!HOME && ['pick', 'station', 'feel', 'between'].includes(S.screen) && people().length && !picking) view.insertAdjacentHTML('beforeend', endBox());
 }
 const endBox = () => '<details class="card endbox"><summary style="cursor:pointer;color:var(--mute)">Class is ending? Open your practice sheets now</summary>' + sheetLinks() + '</details>';
 
@@ -424,6 +429,15 @@ function renderResume() {
 }
 
 function renderSetup() {
+  if (HOME) {
+    view.innerHTML = '<section class="card"><h2>Practice at home</h2><p style="color:var(--mute);margin:0 0 1rem">Every station problem from class shows right on the screen. Write your work on paper, then enter your answer. Right answers earn carnival games!</p>' +
+      '<div class="names" id="names"><label class="field"><span class="lab" style="margin:0">Your first name</span><input data-n="0" maxlength="16" value="' + esc(S.names[0] || '') + '" autocomplete="off" autocapitalize="words" spellcheck="false"><span id="need" style="color:var(--yellow);font-size:.95rem"></span></label></div></section>' +
+      '<div class="row"><button class="btn fill cyan big" id="go">Next: pick a problem &rarr;</button></div>';
+    const chk = () => { $('#go').disabled = !people().length; $('#need').textContent = people().length ? '' : 'Type your first name to start.'; };
+    $('#names').oninput = e => { S.names = [e.target.value.replace(/[^\p{L}\p{M}' .-]/gu, ''), '', '']; save(); chk(); };
+    $('#go').onclick = () => { S.names = S.names.map(x => x.trim()); S.sid = 'local'; S.start = S.start || Date.now(); S.started = true; S.screen = 'pick'; render(); };
+    chk(); return;
+  }
   const nm = [0, 1, 2].map(k => '<label class="field"><span class="lab" style="margin:0">' + (k === 0 ? 'Partner 1' : k === 1 ? 'Partner 2' : 'Partner 3 (optional)') + '</span>' +
     '<input data-n="' + k + '" maxlength="16" value="' + esc(S.names[k] || '') + '" autocomplete="off" autocapitalize="words" spellcheck="false"' + (k === 0 && !S.names[0] ? ' class="need"' : '') + '>' + (k === 0 ? '<span id="need" style="color:var(--yellow);font-size:.95rem"></span>' : '') + '</label>').join('');
   view.innerHTML = '<section class="card"><h2>Type your first names</h2><div class="names" id="names">' + nm + '</div></section>' +
@@ -455,7 +469,7 @@ function stationGrid(hideDone) {
 }
 function renderPick() {
   const first = !doneList().length;
-  view.innerHTML = '<section class="card"><h2>' + (first ? 'Which station are you starting at?' : 'Which station are you going to?') + '</h2>' +
+  view.innerHTML = '<section class="card"><h2>' + (HOME ? (first ? 'Which problem do you want to start with?' : 'Pick your next problem') : first ? 'Which station are you starting at?' : 'Which station are you going to?') + '</h2>' +
     '<div class="nums tix" id="qnums">' + stationGrid(true) + '</div></section>' +
     '<button class="link" id="back">Change names</button>';
   markBusy();
@@ -593,16 +607,16 @@ function renderStation() {
     '<div class="fb" id="fb"></div><div class="hints">' + shown + '</div>' + help + '</div>';
 
   // under the answer box: show the station problem, or open an extra example
-  const tools = '<div class="tools"><button class="pill2' + (probOpen === q.n ? ' on' : '') + '" id="probb">📄 ' + (probOpen === q.n ? 'Hide' : 'Show') + ' station problem</button>' +
-    (EX(q.n) ? '<button class="pill2 ex" id="exb">💡 Need an extra example?</button>' : '') +
-    '</div>' +
+  // (the station problem opens from the secret spot on the tent, so there is no button for it here)
+  const tools = (EX(q.n) ? '<div class="tools"><button class="pill2 ex" id="exb">💡 Need an extra example?</button></div>' : '') +
     (probOpen === q.n ? '<div class="panel"><div class="ptext">' + q.text + '</div>' + (q.graph ? U.graph(q.graph) : '') +
       (HIDE ? '<p class="pq" style="margin-top:.8rem">' + (P.length > 1 ? '<b>' + PL(S.part) + '</b> ' : '') + p.q + '</p>' +
         (p.t === 'mc' ? '<div class="chs pchs">' + p.choices.map((c, i) => '<div class="ch"><span class="k">' + (i + 1) + ')</span><span>' + c + '</span></div>').join('') + '</div>' : '') : '') + '</div>' : '');
   view.innerHTML = '<div class="stn"><section class="card"><div class="sthead"><h2 class="stitle">Station ' + q.n + '</h2>' +
-    '<button class="btn line violet" id="leave">&larr; <span class="wl">Wrong station? </span>Back to the board</button></div>' +
+    '<button class="btn line violet" id="leave">&larr; ' + (HOME ? 'All problems' : '<span class="wl">Wrong station? </span>Back to the board') + '</button></div>' +
     '</section>' +
-    '<section>' + parts + '<section class="card toolcard">' + tools + '</section></section></div>';
+    (HOME ? '<section class="card hprob"><div class="ptext">' + q.text + '</div>' + (q.graph ? U.graph(q.graph) : '') + '</section>' : '') +
+    '<section>' + parts + (tools ? '<section class="card toolcard">' + tools + '</section>' : '') + '</section></div>';
 
   // roles pop up for a few seconds when a station opens, then fade away
   const since = Date.now() - rolesAt, J = jobs(doneList().length);
@@ -626,7 +640,6 @@ function renderStation() {
     };
     if (matchMedia('(pointer:fine)').matches) setTimeout(() => $('#tlc') && $('#tlc').focus(), 50);
   }
-  $('#probb').onclick = () => { probOpen = probOpen === q.n ? 0 : q.n; render(); };
   if ($('#exb')) $('#exb').onclick = () => { exOpen = q.n; render(); scrollTo(0, 0); };
   if (p.t === 'mc') $('#chs').onclick = e => { const b = e.target.closest('.ch'); if (b && !b.disabled) submit(+b.dataset.i, b); };
   else if (p.t === 'expr') {
@@ -687,8 +700,9 @@ function turnLine() {
 // Add ?nofun to the address to turn the games off.
 const NOFUN = new URLSearchParams(location.search).has('nofun');
 // The question and answer choices are on the printed station card, so students have to be at the station.
-// The game shows only the answer letters (Show station problem is the backup). Add ?show to show everything.
-const HIDE = !/[?&]show\b/.test(location.search);
+// The game shows only the answer numbers. The teacher can open the station problem by tapping the last gold
+// circle in the top right of the tent (a secret spot, so students still walk to the station). Add ?show to show everything.
+const HIDE = !HOME && !/[?&]show\b/.test(location.search);
 const PL = i => 'abcdefg'[i] + ')';
 function reward(msg, d, k) {
   if (NOFUN || !window.Carnival) { toast(msg); return; }
@@ -724,7 +738,7 @@ const PRAISE = ['Good job!', 'Good job!', 'Nice work!', 'You got it!'];
 // teacher code check (the code itself is not stored in plain text)
 const TCODE = 2088045541;
 const TH = s => { let h = 5381; for (const c of String(s).trim().toLowerCase()) h = ((h * 33) ^ c.charCodeAt(0)) >>> 0; return h; };
-const tLocked = (st, k) => (st.w[k] || 0) >= 2 && !(st.tu || []).includes(k);
+const tLocked = (st, k) => !HOME && (st.w[k] || 0) >= 2 && !(st.tu || []).includes(k);
 function submit(val, el) {
   const q = U.byN(S.cur), st = qs(S.cur), p = q.parts[S.part], r = U.check(p, val), fb = $('#fb');
   if (r.empty) { fb.className = 'fb info'; fb.textContent = r.msg; return; }
@@ -908,7 +922,7 @@ function renderBetween() {
   if (picking) { view.innerHTML = '<section class="card yay pop"><p class="hd">Good job!</p><p class="go">Finding your next station\u2026</p></section>'; return; }
   const prev = U.byN(S.cur), st = qs(S.cur), d = doneList().length;
   view.innerHTML = '<section class="card yay pop"><p class="hd">Good job!</p>' +
-    '<p class="go">Pick any open station</p>' +
+    '<p class="go">' + (HOME ? 'Pick your next problem' : 'Pick any open station') + '</p>' +
     '<div class="nums tix" id="qnums">' + stationGrid(true) + '</div></section>' +
     '';
   $('#qnums').onclick = e => { const b = e.target.closest('[data-q]'); if (b && !b.disabled) goStation(+b.dataset.q); };
@@ -934,6 +948,11 @@ function teacherCard() {
 }
 function renderFinished() {
   const mins = Math.round((Date.now() - (S.start || Date.now())) / 60000);
+  if (HOME) {
+    view.innerHTML = '<section class="card yay pop fin"><p class="hd">All problems done!</p><p class="go">Amazing work, ' + esc(label()) + '!</p>' +
+      '<p>You finished all ' + U.READY.length + ' station problems' + (hasPts() ? ' and earned <b>' + teamPts() + ' points</b>' : '') + '. Want more? Practice the stations you picked here:</p>' + sheetLinks() + '</section>';
+    return;
+  }
   view.innerHTML = prizeCard() + '<section class="card yay pop fin"><p class="hd">All stations done!</p><p class="go">Amazing work, ' + esc(label()) + '!</p>' +
     '<p>You finished all ' + U.READY.length + ' stations in about ' + mins + ' minutes. Now each of you practice the stations you picked, right here or on another computer.</p>' + sheetLinks() + '</section>' + teacherCard();
   const pc = view.querySelector('.pcount'); if (pc) requestAnimationFrame(() => pc.scrollIntoView({ block: 'start' }));   // the whole Prize Counter fits on screen
@@ -944,13 +963,37 @@ function startOver() { S = blank(); newSession = false; try { localStorage.remov
 $('#restart').onclick = () => { if (confirm('Start over as a new team? This clears ' + (S.started ? label() : 'this device') + '’s progress on this device.')) startOver(); };
 if (new URLSearchParams(location.search).has('new')) { S = blank(); try { localStorage.removeItem(KEY); history.replaceState(null, '', location.pathname + location.search.replace(/[?&]new(=[^&]*)?/, '').replace(/^&/, '?')); } catch (e) {} }
 
+// Secret teacher spot: tapping the last full gold circle at the top right opens or closes the station problem.
+// It is an invisible button with no hover cue, kept over that circle as the window resizes.
+function peekSpot() {
+  const app = $('.app'), b = document.createElement('button');
+  b.className = 'peek'; b.type = 'button'; b.tabIndex = -1; b.setAttribute('aria-hidden', 'true');
+  app.appendChild(b);
+  // the valance sticks out past the page edges by the page padding, and its gold circles sit every 128px from x = 32
+  const place = () => {
+    const pad = -parseFloat(getComputedStyle(app, '::before').marginLeft) || 0, k = Math.max(0, Math.floor((app.clientWidth + 2 * pad - 63) / 128));
+    b.style.left = (32 + 128 * k - 31 - pad) + 'px';
+  };
+  place(); addEventListener('resize', place);
+  b.onclick = () => {
+    if (S.screen !== 'station' || newSession) return;
+    probOpen = probOpen === S.cur ? 0 : S.cur; render();
+    if (probOpen) { const t = document.querySelector('.toolcard'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+  };
+}
+
 /* ---------- start ---------- */
 (function init() {
   if (S.num && !S.started) S.started = true;   // saved by the version with team numbers
   // a different class (or another day) picking up this device: ask before reusing it
-  const stale = S.started && S.last && Date.now() - S.last > 30 * 60000;
+  const stale = !HOME && S.started && S.last && Date.now() - S.last > 30 * 60000;
   if (stale && S.screen !== 'setup') newSession = true;
   if (S.started && !newSession) S.sid = 'local';
+  if (HOME) {
+    document.title = 'Practice at Home: Functions and Sequences (Unit 5 Review #2)';
+    $('.top h1').innerHTML = '<span class="c">Practice at Home:</span> Functions and Sequences';
+    $('#restart').textContent = 'Start over';
+  } else peekSpot();
   render();
   if (!newSession) sync(true);
 })();
