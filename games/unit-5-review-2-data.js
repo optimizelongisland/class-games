@@ -138,9 +138,9 @@ const Q = [
                   'Domain: ' + M + '3 ≤ ' + v('x') + ' ≤ 2<br>Range: ' + M + '5 ≤ ' + v('y') + ' ≤ 8',
                   'Domain: ' + M + '10 ≤ ' + v('x') + ' ≤ 10<br>Range: ' + M + '10 ≤ ' + v('y') + ' ≤ 10'],
         answer: 1, key: 'Domain ' + M + '5 ≤ x ≤ 8, Range ' + M + '3 ≤ y ≤ 2',
-        hints: ['Domain = every x-value the graph covers, from left to right. Find the x-value of the leftmost dot and the rightmost dot.',
-                'Range = every y-value the graph covers, from bottom to top. Look for the lowest point and the highest point on the whole graph. They are not always the endpoints!',
-                'The highest point is the biggest ' + v('y') + '-value. The lowest point is the smallest ' + v('y') + '-value.'] },
+        hints: ['Domain: find the ' + v('x') + '-values of the leftmost and rightmost dots.',
+                'Range: find the lowest and highest points on the whole graph. They are not always the endpoints!',
+                'The highest point is the biggest ' + nw(v('y') + '-value') + '. The lowest point is the smallest ' + nw(v('y') + '-value') + '.'] },
       { t: 'num', q: 'What is the value of ' + v('x') + ' when ' + v('f') + '(' + v('x') + ') = ' + M + '3?', answer: -5, prefix: v('x') + ' =',
         hints: [v('f') + '(' + v('x') + ') is the same as ' + v('y') + '. So you are looking for the point where ' + v('y') + ' = ' + M + '3.',
                 'Find ' + M + '3 on the y-axis. Slide across until you hit the graph.',
@@ -169,7 +169,7 @@ const Q = [
         choices: [M + '1 ≤ ' + v('x') + ' ≤ 6', M + '1 ≤ ' + v('y') + ' ≤ 6', M + '2 ≤ ' + v('x') + ' ≤ 5', M + '2 ≤ ' + v('y') + ' ≤ 5'], answer: 0,
         hints: ['Domain is about x-values, so the answer uses ' + v('x') + ', not ' + v('y') + '.',
                 'Find the leftmost point of the graph and the rightmost point.',
-                'Read the x-value of each endpoint dot. Count the grid boxes carefully from the y-axis.'] }
+                'Read the x-value of each endpoint dot.'] }
     ] },
   { n: 8, ready: true, title: 'Range of data',
     text: 'Data collected during an experiment are shown in the accompanying graph.',
@@ -189,20 +189,16 @@ const Q = [
     parts: [
       { t: 'mc', q: 'Choose the first 5 terms.', pq: '', labels: 'abcd',
         choices: ['7, 10, 13, 16, 19', '6, 9, 12, 15, 18', '4, 7, 10, 13, 16', '1, 4, 7, 10, 13'], answer: 2,
-        hints: ['The first term is ' + v('f') + '(1). Replace ' + v('n') + ' with 1.',
-                v('f') + '(1) = 3(1 ' + M + ' 1) + 4 = 3(0) + 4. Now do ' + v('f') + '(2), ' + v('f') + '(3), ' + v('f') + '(4), ' + v('f') + '(5).',
-                'Check: do the terms go up by the same amount each time? They should!',
-                'Calculator tip: press the Y= key and type 3(X ' + M + ' 1) + 4 (use X for ' + v('n') + '). Then open the TABLE and read the y-values for X = 1, 2, 3, 4, 5.'] }
+        hints: [v('f') + '(' + v('n') + ') is the same as ' + v('y') + ', so type ' + nw(v('y') + ' = 3(' + v('x') + ' ' + M + ' 1) + 4') + ' into your graphing calculator.',
+                'Go into the table to get the ' + nw(v('y') + '-values') + ' for ' + nw(v('x') + ' = 1, 2, 3, 4, 5') + '.'] }
     ] },
   { n: 10, ready: true, title: 'Terms from a formula',
     text: 'Find the first 5 terms given the formula ' + nw(v('f') + '(' + v('n') + ') = 2(5)' + sup(v('n') + ' ' + M + ' 1')),
     parts: [
       { t: 'mc', q: 'Choose the first 5 terms.', pq: '', labels: 'abcd',
         choices: ['10, 50, 250, 1250, 6250', '2, 10, 50, 250, 1250', '1, 5, 25, 125, 625', '2, 7, 12, 17, 22'], answer: 1,
-        hints: ['The first term is ' + v('f') + '(1). Replace ' + v('n') + ' with 1: 2(5)' + sup('1 ' + M + ' 1') + ' = 2(5)' + sup('0') + '.',
-                'Anything to the 0 power is 1. Do the exponent BEFORE you multiply by 2.',
-                'Each term is 5 times the one before it.',
-                'Calculator tip: press the Y= key and type 2(5)^(X ' + M + ' 1) (use X for ' + v('n') + '). Then open the TABLE and read the y-values for X = 1, 2, 3, 4, 5.'] }
+        hints: [v('f') + '(' + v('n') + ') is the same as ' + v('y') + ', so type ' + nw(v('y') + ' = 2(5)' + sup(v('x') + ' ' + M + ' 1')) + ' into your graphing calculator.',
+                'Go into the table to get the ' + nw(v('y') + '-values') + ' for ' + nw(v('x') + ' = 1, 2, 3, 4, 5') + '.'] }
     ] },
   { n: 11, ready: true, title: 'Sequence: 1, 2, 4, 8, ...',
     text: 'Given the following geometric sequence:<br><span class="seqline">1, 2, 4, 8, 16, 32, …</span>',
@@ -211,9 +207,9 @@ const Q = [
         choices: [AN + '2' + sup(v('n')) + '<br>' + A('10') + '1024', AN + '1 + 2(' + v('n') + ' ' + M + ' 1)<br>' + A('10') + '19',
                   AN + '1(2)' + sup(v('n') + ' ' + M + ' 1') + '<br>' + A('10') + '512', AN + '1(2)' + sup(v('n') + ' ' + M + ' 1') + '<br>' + A('10') + '1024'], answer: 2,
         hints: ['Geometric means you MULTIPLY by the same number each time. What do you multiply 1 by to get 2? 2 by to get 4?',
-                'Geometric rule: ' + AN + v('a') + '<sub>1</sub> · ' + v('r') + sup(v('n') + ' ' + M + ' 1') + '. ' + v('a') + '<sub>1</sub> is the first term, ' + v('r') + ' is what you multiply by.',
-                'Check the rule: when ' + v('n') + ' = 1 it should give 1, and when ' + v('n') + ' = 2 it should give 2.',
-                'For the 10th term, replace ' + v('n') + ' with 10. Do the exponent first: 2' + sup('9') + ' = 512.'] }
+                'Geometric rule: ' + AN + v('a') + '<sub>1</sub>(' + v('r') + ')' + sup(v('n') + ' ' + M + ' 1') + '. ' + v('a') + '<sub>1</sub> is the first term, ' + v('r') + ' is what you multiply by.',
+                'Plug your first term in for ' + v('a') + '<sub>1</sub> and the common ratio in for ' + v('r') + ' to get the rule.',
+                'Then plug 10 in for ' + v('n') + ' in your rule.'] }
     ] },
   { n: 12, ready: true, title: 'Sequence: 4, 7, 10, ...',
     text: 'Given the following arithmetic sequence:<br><span class="seqline">4, 7, 10, 13, 16, …</span>',
@@ -223,8 +219,8 @@ const Q = [
                   AN + '4 + 3(' + v('n') + ' ' + M + ' 1)<br>' + A('12') + '40', AN + '4 + 3(' + v('n') + ' ' + M + ' 1)<br>' + A('12') + '37'], answer: 3,
         hints: ['Arithmetic means you ADD the same number each time. What do you add to 4 to get 7?',
                 'Arithmetic rule: ' + AN + v('a') + '<sub>1</sub> + (' + v('n') + ' ' + M + ' 1)' + v('d') + '. ' + v('a') + '<sub>1</sub> is the first term, ' + v('d') + ' is what you add each time.',
-                'Check the rule: when ' + v('n') + ' = 1 it should give 4, and when ' + v('n') + ' = 2 it should give 7.',
-                'For the 12th term, replace ' + v('n') + ' with 12: 4 + 3(11). Parentheses first, then multiply, then add.'] }
+                'Plug your first term in for ' + v('a') + '<sub>1</sub> and the common difference in for ' + v('d') + ' to get the rule.',
+                'Then plug 12 in for ' + v('n') + ' in your rule.'] }
     ] },
   { n: 13, ready: true, title: 'Build an arithmetic sequence',
     text: 'Write an arithmetic sequence in which ' + nw(v('a') + '<sub>1</sub> = 3') + ' and ' + nw(v('a') + '<sub>4</sub> = 15') + '. Find the 13th term.',
@@ -241,7 +237,7 @@ const Q = [
     text: 'The terms of a geometric sequence are given below.<br><span class="terms">1, &nbsp;&nbsp;' + fr('1', '3') + ', &nbsp;&nbsp;' + fr('1', '9') + ', &nbsp;&nbsp;' + fr('1', '27') + ', &nbsp;…</span>',
     parts: [
       { t: 'expr', vr: 'n', q: 'Write a rule for the ' + v('n') + 'th term of this geometric sequence.', answer: '(1/3)^(n-1)', key: 'aₙ = 1(1/3)ⁿ⁻¹', prefix: v('a') + '<sub>' + v('n') + '</sub> =', keypad: true,
-        hints: ['Geometric rule: ' + v('a') + '<sub>' + v('n') + '</sub> = ' + v('a') + '<sub>1</sub> · ' + v('r') + sup(v('n') + ' ' + M + ' 1') + '.',
+        hints: ['Geometric rule: ' + v('a') + '<sub>' + v('n') + '</sub> = ' + v('a') + '<sub>1</sub>(' + v('r') + ')' + sup(v('n') + ' ' + M + ' 1') + '.',
                 'To find ' + v('r') + ', divide any term by the term before it: ' + fr('1', '3') + ' ÷ 1 = ?',
                 'Type the fraction with / inside parentheses, like (2/5). Then tap ^ and type ' + v('n') + ' ' + M + ' 1 up in the exponent.'] },
       { t: 'num', q: 'Determine the 7th term.', answer: 1 / 729, key: '1/729', prefix: v('a') + '<sub>7</sub> =',
@@ -287,7 +283,7 @@ const Q = [
       { t: 'mc', q: 'Choose the sequence.', pq: '', labels: 'abcd',
         choices: ['6, 4, 2, 0, …', '5, 7, 9, 11, …', M + '3, 6, ' + M + '12, 24, …', M + '10, ' + M + '8, ' + M + '6, ' + M + '4, …'], answer: 2,
         hints: ['Common ratio ' + M + '2 means you MULTIPLY by ' + M + '2 to get the next term.',
-                'Multiplying by a negative flips the sign every time, so the signs should alternate.',
+                'Look for a sequence where the signs switch back and forth: ' + M + ', +, ' + M + ', +.',
                 'Test each choice: divide the 2nd term by the 1st term. Which one gives ' + M + '2?'] }
     ] },
   { n: 18, ready: true, title: 'Solve for x',
