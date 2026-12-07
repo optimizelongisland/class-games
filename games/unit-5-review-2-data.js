@@ -115,16 +115,16 @@ const Q = [
       { t: 'mc', q: 'Choose the value.', pq: '', labels: 'abcd',
         choices: ['1', M + '2', M + '1', M + '\u2009' + fr('13', '3')], answer: 2,
         hints: ['Replace EVERY ' + v('x') + ' with ' + fr('1', '2') + '.',
-                'Top: 2(' + fr('1', '2') + ') + 3 = 1 + 3. Bottom: 6(' + fr('1', '2') + ') ' + M + ' 5 = 3 ' + M + ' 5.',
-                'Take the square root of the top, then divide by the bottom.'] }
+                nw(v('f') + '(' + fr('1', '2') + ') = ' + fr(rt('2(' + fr('1', '2') + ') + 3'), '6(' + fr('1', '2') + ') ' + M + ' 5')),
+                'Evaluate it using your calculator.'] }
     ] },
   { n: 4, ready: true, title: 'Evaluate a function',
     text: 'A function is defined as ' + nw(v('K') + '(' + v('x') + ') = 2' + v('x') + sup(2) + ' ' + M + ' 5' + v('x') + ' + 3') + '. The value of ' + nw(v('K') + '(' + M + '3)') + ' is',
     parts: [
       { t: 'mc', q: 'Choose the value.', pq: '', labels: 'abcd', choices: ['54', '36', '0', M + '18'], answer: 1,
         hints: ['Replace every ' + v('x') + ' with (' + M + '3). Keep the parentheses!',
-                '2(' + M + '3)' + sup(2) + ' ' + M + ' 5(' + M + '3) + 3. Do the exponent first: (' + M + '3)' + sup(2) + ' = 9, not ' + M + '9.',
-                M + '5 times ' + M + '3 is positive 15.'] }
+                nw(v('K') + '(' + M + '3) = 2(' + M + '3)' + sup(2) + ' ' + M + ' 5(' + M + '3) + 3'),
+                'Evaluate it using your calculator.'] }
     ] },
   { n: 5, ready: true, title: 'Reading a graph',
     text: 'The graph below represents the function ' + v('y') + ' = ' + v('f') + '(' + v('x') + ').',
@@ -140,7 +140,7 @@ const Q = [
         answer: 1, key: 'Domain ' + M + '5 ≤ x ≤ 8, Range ' + M + '3 ≤ y ≤ 2',
         hints: ['Domain = every x-value the graph covers, from left to right. Find the x-value of the leftmost dot and the rightmost dot.',
                 'Range = every y-value the graph covers, from bottom to top. Look for the lowest point and the highest point on the whole graph. They are not always the endpoints!',
-                'The highest point is the top of the hill. The lowest point is the left endpoint.'] },
+                'The highest point is the biggest ' + v('y') + '-value. The lowest point is the smallest ' + v('y') + '-value.'] },
       { t: 'num', q: 'What is the value of ' + v('x') + ' when ' + v('f') + '(' + v('x') + ') = ' + M + '3?', answer: -5, prefix: v('x') + ' =',
         hints: [v('f') + '(' + v('x') + ') is the same as ' + v('y') + '. So you are looking for the point where ' + v('y') + ' = ' + M + '3.',
                 'Find ' + M + '3 on the y-axis. Slide across until you hit the graph.',
