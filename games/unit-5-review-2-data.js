@@ -169,7 +169,7 @@ const Q = [
         choices: [M + '1 ≤ ' + v('x') + ' ≤ 6', M + '1 ≤ ' + v('y') + ' ≤ 6', M + '2 ≤ ' + v('x') + ' ≤ 5', M + '2 ≤ ' + v('y') + ' ≤ 5'], answer: 0,
         hints: ['Domain is about x-values, so the answer uses ' + v('x') + ', not ' + v('y') + '.',
                 'Find the leftmost point of the graph and the rightmost point.',
-                'Read the x-value of each endpoint dot. Count the grid boxes carefully from the y-axis.'] }
+                'Read the x-value of each endpoint dot.'] }
     ] },
   { n: 8, ready: true, title: 'Range of data',
     text: 'Data collected during an experiment are shown in the accompanying graph.',
