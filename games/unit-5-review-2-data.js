@@ -219,8 +219,8 @@ const Q = [
                   AN + '4 + 3(' + v('n') + ' ' + M + ' 1)<br>' + A('12') + '40', AN + '4 + 3(' + v('n') + ' ' + M + ' 1)<br>' + A('12') + '37'], answer: 3,
         hints: ['Arithmetic means you ADD the same number each time. What do you add to 4 to get 7?',
                 'Arithmetic rule: ' + AN + v('a') + '<sub>1</sub> + (' + v('n') + ' ' + M + ' 1)' + v('d') + '. ' + v('a') + '<sub>1</sub> is the first term, ' + v('d') + ' is what you add each time.',
-                'Check the rule: when ' + v('n') + ' = 1 it should give 4, and when ' + v('n') + ' = 2 it should give 7.',
-                'For the 12th term, replace ' + v('n') + ' with 12: 4 + 3(11). Parentheses first, then multiply, then add.'] }
+                'Plug your first term in for ' + v('a') + '<sub>1</sub> and the common difference in for ' + v('d') + ' to get the rule.',
+                'Then plug 12 in for ' + v('n') + ' in your rule.'] }
     ] },
   { n: 13, ready: true, title: 'Build an arithmetic sequence',
     text: 'Write an arithmetic sequence in which ' + nw(v('a') + '<sub>1</sub> = 3') + ' and ' + nw(v('a') + '<sub>4</sub> = 15') + '. Find the 13th term.',
