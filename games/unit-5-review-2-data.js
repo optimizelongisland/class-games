@@ -115,7 +115,7 @@ const Q = [
       { t: 'mc', q: 'Choose the value.', pq: '', labels: 'abcd',
         choices: ['1', M + '2', M + '1', M + '\u2009' + fr('13', '3')], answer: 2,
         hints: ['Replace EVERY ' + v('x') + ' with ' + fr('1', '2') + '.',
-                'Plug it in: ' + nw(v('f') + '(' + fr('1', '2') + ') = ' + fr(rt('2(' + fr('1', '2') + ') + 3'), '6(' + fr('1', '2') + ') ' + M + ' 5')),
+                nw(v('f') + '(' + fr('1', '2') + ') = ' + fr(rt('2(' + fr('1', '2') + ') + 3'), '6(' + fr('1', '2') + ') ' + M + ' 5')),
                 'Evaluate it using your calculator.'] }
     ] },
   { n: 4, ready: true, title: 'Evaluate a function',
@@ -123,8 +123,8 @@ const Q = [
     parts: [
       { t: 'mc', q: 'Choose the value.', pq: '', labels: 'abcd', choices: ['54', '36', '0', M + '18'], answer: 1,
         hints: ['Replace every ' + v('x') + ' with (' + M + '3). Keep the parentheses!',
-                '2(' + M + '3)' + sup(2) + ' ' + M + ' 5(' + M + '3) + 3. Do the exponent first: (' + M + '3)' + sup(2) + ' = 9, not ' + M + '9.',
-                M + '5 times ' + M + '3 is positive 15.'] }
+                nw(v('K') + '(' + M + '3) = 2(' + M + '3)' + sup(2) + ' ' + M + ' 5(' + M + '3) + 3'),
+                'Evaluate it using your calculator.'] }
     ] },
   { n: 5, ready: true, title: 'Reading a graph',
     text: 'The graph below represents the function ' + v('y') + ' = ' + v('f') + '(' + v('x') + ').',
