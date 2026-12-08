@@ -335,6 +335,11 @@ h2,.stitle,.yay .hd,.yay .go,.fp .who,.win{font-family:var(--disp);font-weight:4
  .fin .sheets .sh{display:flex;flex-direction:column;justify-content:space-between}.fin .sheets .code{flex-direction:column;align-items:center;gap:0}
  .fin .sheets a{font-size:1.1rem}.fin .codehelp{max-width:none;text-align:center}.fin .codehelp ol{display:inline-block;text-align:left}}
 .rolepop .rp{background:#271949}
+/* Practice at Home link on the start screens (moved here from the home page card) */
+.homelink{display:inline-flex;align-items:center;gap:.4rem;margin-top:.7rem;padding:.45rem 1rem;border:2px solid var(--violet);border-radius:999px;color:var(--cream);background:rgba(0,0,0,.25);font-weight:600;text-decoration:none}
+.homelink[hidden]{display:none}
+.homelink:hover{background:rgba(177,140,255,.18)}
+.homelink:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
 @media (max-width:520px){.stitle{font-size:1.7rem;padding:.5em .6em .55em}}
 </style>
 </head>
@@ -342,7 +347,7 @@ h2,.stitle,.yay .hd,.yay .go,.fp .who,.win{font-family:var(--disp);font-weight:4
 <a href="../index.html" class="cg-back" style="position:fixed;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2147483000;background:rgba(20,20,28,.85);color:#f5f5f7;border:1px solid #3a3a48;border-radius:999px;padding:6px 14px;font:600 13px/1.2 system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(4px)">&larr; All games</a>
 <div class="app">
   <header class="top">
-    <div><h1><span class="c">Stations:</span> Functions and Sequences</h1><p>Unit 5 Review #2</p></div>
+    <div><h1><span class="c">Stations:</span> Functions and Sequences</h1><p>Unit 5 Review #2</p><a class="homelink" id="homeLink" href="?home" hidden>🏠 Practice at Home</a></div>
     <div class="meta" id="meta"></div>
   </header>
   <main id="view"></main>
@@ -415,6 +420,8 @@ function toast(t, ms) { const el = $('#toast'); el.textContent = t; el.hidden = 
 /* ---------- screens ---------- */
 function render() {
   meta(); save();
+  // Practice at Home link: only on the start screens of the class game
+  $('#homeLink').hidden = HOME || !(newSession || S.screen === 'setup' || !S.screen);
   if (newSession) return renderResume();
   ({ setup: renderSetup, pick: renderPick, station: renderStation, feel: renderFeel, between: renderBetween, finished: renderFinished }[S.screen] || renderSetup)();
   // "Class is ending?" on every screen once the team has names, so they can grab their codes mid-problem
