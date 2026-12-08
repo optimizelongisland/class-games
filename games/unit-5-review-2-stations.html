@@ -445,9 +445,10 @@ function renderSetup() {
   const nm = [0, 1, 2].map(k => '<label class="field"><span class="lab" style="margin:0">' + (k === 0 ? 'Partner 1' : k === 1 ? 'Partner 2' : 'Partner 3 (optional)') + '</span>' +
     '<input data-n="' + k + '" maxlength="16" value="' + esc(S.names[k] || '') + '" autocomplete="off" autocapitalize="words" spellcheck="false"' + (k === 0 && !S.names[0] ? ' class="need"' : '') + '>' + (k === 0 ? '<span id="need" style="color:var(--yellow);font-size:.95rem"></span>' : '') + '</label>').join('');
   view.innerHTML = '<section class="card"><h2>Type your first names</h2><div class="names" id="names">' + nm + '</div></section>' +
-    '<section class="card"><p class="lab">Your roles</p><p style="color:var(--mute);margin:0 0 .4rem">📄 Both partners write the work for each station on your own review sheet.</p><p style="color:var(--mute);margin:0 0 .8rem">🔄 The game tells you who does which role at each station, and you switch every time.</p><div class="roles">' +
+    '<section class="card"><p class="lab">Your roles</p><div class="roles" style="margin:0 0 .8rem">' +
     '<div class="role r1"><b>🗣️ Explainer</b><span>Talks through each step out loud, enters the answer, and plays the carnival game.</span></div>' +
-    '<div class="role r2"><b>✅ Checker</b><span>Compares the work step by step and has to agree before you submit.</span></div></div></section>' +
+    '<div class="role r2"><b>✅ Checker</b><span>Compares the work step by step and has to agree before you submit.</span></div></div>' +
+    '<p style="color:var(--mute);margin:0 0 .4rem">🔄 The game tells you who does which role at each station, and you switch every time.</p><p style="color:var(--mute);margin:0">📄 Both partners write the work for each station on your own review sheet.</p></section>' +
     '<div class="row"><button class="btn fill cyan big" id="go">Next: pick your first station &rarr;</button><a class="btn line violet big" href="?home">🏠 Practice at Home</a></div>';
   const check = () => {
     const miss = [!people().length && 'at least one first name'].filter(Boolean);
