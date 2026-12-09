@@ -254,10 +254,10 @@ function balloonTick(now, dt) {
 /* ---------------- 2. Paper Toss ---------------- */
 let toss = {};
 function tossSetup() {
-  toss = { left: 5, ball: { x: W / 2, y: H - 64, r: Math.max(18, Math.min(26, W * 0.03)) }, fly: null, drag: null, speed: 0.6, t0: performance.now(), trail: [], streak: 0, face: 'idle', faceAt: 0, wob: 0, look: null };
+  toss = { left: 5, ball: { x: W / 2, y: H - 64, r: Math.max(18, Math.min(26, W * 0.03)) }, fly: null, drag: null, speed: 0.5, t0: performance.now(), trail: [], streak: 0, face: 'idle', faceAt: 0, wob: 0, look: null };
 }
 function binX(now) { return W / 2 + Math.sin((now - toss.t0) / 1000 * toss.speed) * W * 0.3; }
-function binGeo() { const w = Math.max(86, Math.min(136, W * 0.16)); return { w, h: w * 1.05, y: H * 0.26 }; }
+function binGeo() { const w = Math.max(96, Math.min(150, W * 0.18)); return { w, h: w * 1.05, y: H * 0.26 }; }
 function tossLand(d, p) { const g = binGeo(), dy = d.y0 - p.y; return toss.ball.x + (p.x - d.x0) / dy * (toss.ball.y - g.y); }
 function tossPath(f, e, g) { return { x: f.sx + (f.lx - f.sx) * e, y: f.sy + (g.y - f.sy) * e - Math.sin(Math.PI * e) * H * 0.22 }; }
 function tossStart() { tossSetup(); tick = tossTick; hud('Balls left 5'); }
@@ -267,11 +267,11 @@ function tossTick(now) {
     const e = Math.min(1, (now - f.t) / f.dur);
     if (f.phase === 'up' && e >= 1) {
       const bx = binX(now), g = binGeo(), d = Math.abs(f.lx - bx);
-      if (d < g.w * 0.36) {
+      if (d < g.w * 0.42) {
         pts += 3; f.result = 'in'; toss.streak++; toss.face = 'happy';
         float(bx, g.y - 24, toss.streak >= 2 ? 'ON FIRE! +3' : 'SWISH! +3', toss.streak >= 2 ? '#ff8a3a' : '#3ff09a');
         confetti(bx, g.y, 28); toss.wob = now; toss.wobA = 0.06;
-      } else if (d < g.w * 0.66) {
+      } else if (d < g.w * 0.75) {
         pts += 1; f.result = 'in'; toss.streak = 0; toss.face = 'happy';
         float(bx, g.y - 24, 'Off the rim... in! +1', '#ffd23f'); toss.wob = now; toss.wobA = 0.16;
       } else {
@@ -281,7 +281,7 @@ function tossTick(now) {
       toss.faceAt = now; toss.trail = [];
       f.phase = 'after'; f.t = now; f.dur = 650; f.binAt = bx;
     } else if (f.phase === 'after' && e >= 1) {
-      toss.fly = null; toss.left--; toss.speed += 0.1;
+      toss.fly = null; toss.left--; toss.speed += 0.08;
       if (toss.left <= 0) { tossDraw(now); return finish(pts >= 5 ? 'Great shooting!' : pts ? 'Nice toss!' : 'Better luck next time!'); }
     }
   }
@@ -455,8 +455,8 @@ function drawPaper(b) {
 let sp = {};
 const PCOL = ['#ff5fa2', '#33d6ff', '#ffd23f', '#3ff09a', '#b18cff', '#ff8a3a'];
 function spTarget() {
-  const m = Math.min(W, H), kind = Math.floor(Math.random() * 3), r = [0.135, 0.1, 0.075][kind] * m;
-  const v = (50 + Math.random() * 50) * (1 + kind * 0.35) * (sp.speed || 1), a = Math.random() * Math.PI * 2;
+  const m = Math.min(W, H), kind = Math.floor(Math.random() * 3), r = [0.15, 0.115, 0.085][kind] * m;
+  const v = (45 + Math.random() * 45) * (1 + kind * 0.35) * (sp.speed || 1), a = Math.random() * Math.PI * 2;
   return { x: r + Math.random() * (W - 2 * r), y: 56 + r + Math.random() * Math.max(1, H - 146 - 2 * r), r, p: kind + 1, vx: Math.cos(a) * v, vy: Math.sin(a) * v, hit: 0 };
 }
 function splatSetup() { sp = { left: 5, blobs: [], fly: null, speed: 1 }; sp.targets = [spTarget(), spTarget(), spTarget()]; }
@@ -480,10 +480,10 @@ function splatTick(now, dt) {
   const f = sp.fly;
   if (f && now - f.t >= 200) {
     sp.fly = null; const b = makeBlob(f.x, f.y, f.c); sp.blobs.push(b); let got = 0;
-    for (const t of sp.targets) if (!t.hit && Math.hypot(t.x - f.x, t.y - f.y) < t.r + b.r * 0.5) { t.hit = now; t.hc = f.c; got += t.p; }
+    for (const t of sp.targets) if (!t.hit && Math.hypot(t.x - f.x, t.y - f.y) < t.r + b.r * 0.65) { t.hit = now; t.hc = f.c; got += t.p; }
     if (got) { pts += got; float(f.x, f.y - 30, 'Splat! +' + got, '#3ff09a'); confetti(f.x, f.y, 12); }
     else float(f.x, f.y - 30, 'Missed', '#ff5fa2');
-    sp.left--; sp.speed += 0.1;
+    sp.left--; sp.speed += 0.08;
     if (sp.left <= 0) { splatDraw(now); return finish(pts >= 8 ? 'What a masterpiece!' : pts ? 'Nice splatting!' : 'Better luck next time!'); }
   }
   hud('Paint balls ' + sp.left);
