@@ -88,6 +88,12 @@ a.card:hover{transform:translateY(-3px);border-color:var(--c);background:var(--p
 .card.soon .play{background:transparent;color:var(--dim);border:1px dashed var(--line)}
 .card .mark{position:absolute;right:16px;bottom:14px;font:600 .8rem var(--mono);color:var(--line)}
 
+.tool{display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--fg);background:var(--panel);border:2px solid var(--gold);border-radius:18px;padding:14px 18px;transition:background .14s,transform .14s}
+.tool:hover{background:var(--panel2);transform:translateY(-2px)}
+.tool .ti{font-size:2rem;line-height:1}
+.tool b{display:block;font:800 clamp(1.2rem,3vw,1.5rem)/1.1 var(--display)}
+.tool small{display:block;color:var(--dim);font-size:.92rem;margin-top:2px}
+.tool .ta{margin-left:auto;font:800 1.4rem var(--display);color:var(--gold)}
 .empty{color:var(--dim);border:2px dashed var(--line);border-radius:18px;padding:22px;text-align:center}
 footer{color:var(--dim);font-size:.9rem;border-top:1px solid var(--line);padding-top:16px}
 
@@ -230,7 +236,9 @@ const SUBJECTS = [
         practice: 'unit-5-review-2-practice.html' }
     ]}
   ]},
-  { name: '8th Grade', id: '8th-grade', note: 'Grade 8 Math', units: [
+  { name: '8th Grade', id: '8th-grade', note: 'Grade 8 Math',
+    tools: [{ title: 'Scientific Calculator', icon: '🧮', about: 'Two-line calculator that works like the one we use in class', file: 'scientific-calculator.html' }],
+    units: [
     { num: 'Unit 1', name: 'Exponents', blurb: 'Exponent rules, zero and negative exponents.', color: 'green', games: [
     ]},
     { num: 'Unit 2', name: 'Solving Linear Equations', blurb: 'Writing expressions, two-step and multi-step equations, variables on both sides.', color: 'orange', games: [
@@ -262,7 +270,9 @@ function render(){
   document.getElementById('tabs').innerHTML = SUBJECTS.map((s, i) =>
     '<button class="tab" role="tab" id="tab-' + i + '" aria-selected="' + (i === cur) + '" data-i="' + i + '"><b>' + esc(s.name) + '</b><span>' + esc(s.note || '') + '</span></button>').join('');
   const units = SUBJECTS[cur].units;
-  document.getElementById('units').innerHTML = units.length ? units.map(u =>
+  // tools (like the calculator) sit at the top of a subject, above the units
+  const tools = (SUBJECTS[cur].tools || []).map(t => '<a class="tool" href="games/' + esc(t.file) + '"><span class="ti" aria-hidden="true">' + t.icon + '</span><span><b>' + esc(t.title) + '</b><small>' + esc(t.about) + '</small></span><span class="ta" aria-hidden="true">&rarr;</span></a>').join('');
+  document.getElementById('units').innerHTML = tools + (units.length ? units.map(u =>
     '<details class="unit" style="--uc:var(--c-' + (u.color || 'cyan') + ')">' +
       '<summary class="uhead"><span class="unum">' + esc(u.num) + '</span><h2>' + esc(u.name) + '</h2><span class="ucount">' + (G(u).length ? G(u).length + (G(u).length === 1 ? ' game' : ' games') : 'No games yet') + '</span></summary><div class="ubody">' + (u.blurb ? '<p class="blurb">' + esc(u.blurb) + '</p>' : '') +
       (G(u).length ? '<div class="games">' + G(u).map(g => {
@@ -285,7 +295,7 @@ function render(){
                                  : '<a class="card" href="games/' + esc(g.file) + '"' + st + '>' + inner + '</a>';
       }).join('') + '</div>' : '<p class="empty">No games for this unit yet.</p>') +
       u.games.filter(g => g.link).map(g => '<a class="xlink" href="games/' + esc(g.file) + '">📝 ' + esc(g.title) + ' <span aria-hidden="true">&rarr;</span></a>').join('') +
-    '</div></details>').join('') : '<p class="empty">No games here yet. Check back soon.</p>';
+    '</div></details>').join('') : '<p class="empty">No games here yet. Check back soon.</p>');
 }
 document.getElementById('tabs').addEventListener('click', e => {
   const b = e.target.closest('.tab'); if (!b) return;
