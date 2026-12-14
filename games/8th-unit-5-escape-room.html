@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Winter Escape Room (Unit 5 Lessons 5B and 5C)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Mountains+of+Christmas:wght@700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Winter night look: icy blue panels, falling snow, gold locks. Rooms 1-2 are Lesson 5B (sums), rooms 3-4 are Lesson 5C (products). */
+:root{
+  --bg:#0b1a2e; --bg2:#12284a; --panel:#173257; --panel2:#1f4170; --line:#3c6aa3; --ink:#f2f8ff; --mute:#a9c6e8;
+  --gold:#ffd23f; --gold2:#ffb000; --green:#2fd18a; --red:#ff5a4d; --cyan:#4fd3ff; --violet:#a98bff;
+  --disp:'Bricolage Grotesque','Arial Rounded MT Bold',system-ui,sans-serif;
+  --body:'IBM Plex Sans',system-ui,'Segoe UI',sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;color:var(--ink);font-family:var(--body);line-height:1.45;
+  background:radial-gradient(ellipse at 50% -10%,#2d5a92 0,transparent 60%),
+             var(--bg);
+  padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--cyan)}
+
+/* math: stacked fractions and square roots with a bar */
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .12em;line-height:1.05;font-size:.92em}
+.fr>span:first-child{border-bottom:2px solid currentColor;padding:0 .2em .05em}
+.fr>span:last-child{padding:.05em .2em 0}
+.rad{white-space:nowrap;display:inline-flex;align-items:flex-start}
+.rad .rs{font-size:1.08em;line-height:1;margin-right:-.04em}
+.rad .rn{border-top:2px solid currentColor;padding:0 .12em 0 .08em;margin-top:.12em;line-height:1.15}
+.m{font-family:'Cambria Math','Times New Roman',serif;font-size:1.08em;white-space:nowrap}
+
+/* top bar */
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:10px 16px;background:rgba(13,20,32,.92);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.bar .home{color:var(--mute);text-decoration:none;font-weight:600;font-size:.9rem}
+.bar .sp{flex:1}
+.pill{font:600 .85rem var(--mono);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--gold)}
+
+.wrap{max-width:900px;margin:0 auto;padding:14px 16px 0}
+h1,h2,h3{font-family:var(--disp);margin:0}
+.title{text-align:center;margin:18px 0 6px}
+.title .eyebrow{font:600 .78rem var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.title h1{font:700 clamp(2.4rem,8vw,4rem)/1.02 'Mountains of Christmas',var(--disp);margin-top:6px;color:#fff;text-shadow:0 3px 0 #2d6bb3,0 0 24px rgba(160,215,255,.7)}
+.title p{margin:10px auto 0;color:var(--mute);max-width:50ch}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:20px;padding:clamp(16px,3vw,26px);margin:16px 0;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.how{margin:0;padding-left:1.2em}
+.how li{margin:6px 0}
+.btn{border:0;border-radius:14px;padding:12px 22px;font-weight:700;font-size:1.05rem;background:var(--gold);color:#2a1d00;box-shadow:0 4px 0 #9a6b00;transition:transform .08s}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #9a6b00}
+.btn.ghost{background:var(--panel2);color:var(--ink);box-shadow:0 4px 0 #101828;border:1px solid var(--line)}
+.btn.small{padding:8px 14px;font-size:.92rem}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.center{text-align:center}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
+input.team{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:min(100%,340px);font-size:1.05rem}
+
+/* room map at the top of each room */
+.map{display:flex;gap:6px;justify-content:center;margin:6px 0 2px;flex-wrap:wrap}
+.map span{font:600 .75rem var(--mono);padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
+.map span.on{background:var(--gold);color:#2a1d00;border-color:var(--gold)}
+.map span.done{color:var(--green);border-color:var(--green)}
+.roomhead{text-align:center;margin:10px 0 4px}
+.roomhead h2{font:700 clamp(1.9rem,6vw,2.7rem) 'Mountains of Christmas',var(--disp)}
+.roomhead p{color:var(--mute);margin:4px 0 0}
+
+/* locks */
+.locks{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-top:16px}
+.lock{position:relative;border:2px solid #9fd0ff;box-shadow:inset 0 6px 0 rgba(255,255,255,.18);border-radius:18px;background:var(--panel);padding:18px 12px 14px;text-align:center;transition:transform .12s,border-color .12s}
+.lock:hover{transform:translateY(-3px);border-color:var(--gold)}
+.lock .ic{font-size:2.6rem;line-height:1}
+.lock .nm{font:800 1.05rem var(--disp);margin-top:6px}
+.lock .src{font:500 .72rem var(--mono);color:var(--mute)}
+.lock .sym{position:absolute;top:8px;right:10px;font-size:1.3rem}
+.lock.open{border-color:var(--green);background:linear-gradient(180deg,#155046,var(--panel))}
+.lock .dig{margin-top:6px;font:600 .9rem var(--mono);color:var(--green)}
+.lock .dig b{font-size:1.4rem;color:#fff}
+
+/* door keypad */
+.door{margin-top:20px;border:2px dashed var(--line);border-radius:20px;padding:18px;text-align:center}
+.door.ready{border-style:solid;border-color:var(--gold);box-shadow:0 0 0 4px rgba(255,210,63,.12)}
+.door h3{font-size:1.3rem}
+.order{display:flex;gap:10px;justify-content:center;margin:12px 0 6px;flex-wrap:wrap}
+.slot{width:58px;height:70px;border-radius:12px;background:var(--bg2);border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.slot .s{font-size:1.2rem}
+.slot .d{font:600 1.5rem var(--mono);color:var(--gold);min-height:1.6rem}
+.pad{display:grid;grid-template-columns:repeat(3,64px);gap:8px;justify-content:center;margin-top:10px}
+.pad button{height:54px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);font:600 1.3rem var(--mono);box-shadow:0 3px 0 #0c1322}
+.pad button:active{transform:translateY(2px);box-shadow:none}
+.msg{min-height:1.5em;margin-top:8px;font-weight:600}
+.msg.bad{color:var(--red)}
+.msg.good{color:var(--green)}
+.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+
+/* question pop-up */
+.ov{position:fixed;inset:0;z-index:20;background:rgba(5,9,16,.75);display:flex;align-items:flex-start;justify-content:center;padding:18px 12px;overflow:auto}
+.qbox{width:min(100%,760px);background:linear-gradient(180deg,#24365a,var(--panel));border:1px solid var(--line);border-radius:22px;padding:clamp(16px,3vw,26px);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.qtop{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.qtop .nm{font:800 1.2rem var(--disp);flex:1}
+.x{border:1px solid var(--line);background:var(--bg2);border-radius:10px;padding:4px 12px;font-weight:700}
+.qtext{font-size:1.15rem;background:#f8f6ee;color:#1d2433;border-radius:14px;padding:16px 18px}
+.qtext .given{margin:8px 0 4px 18px}
+.qtext .given div{margin:4px 0}
+.qtext .mc{margin:10px 0 0 4px}
+.qtext .mc div{margin:6px 0}
+.qtext .board{display:flex;gap:28px;justify-content:center;flex-wrap:wrap;margin:10px 0;font-size:1.12em}
+.part{margin-top:16px}
+.part .lab{font:600 .8rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.part .pq{margin:4px 0 8px;font-weight:600}
+.ch{display:grid;gap:8px}
+.ch.two{grid-template-columns:1fr 1fr}
+.ch.four{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.opt{text-align:left;border:2px solid var(--line);background:var(--bg2);border-radius:12px;padding:10px 14px;font-size:1rem;line-height:1.5}
+.ch.two .opt{text-align:center;font-weight:700;font-size:1.1rem}
+.opt:hover{border-color:var(--cyan)}
+.opt.sel{border-color:var(--gold);background:#3a3313}
+.opt.ok{border-color:var(--green);background:#123a2c}
+.opt.no{border-color:var(--red);background:#3d1a1a}
+.qact{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:18px;flex-wrap:wrap}
+.hintbox{margin-top:14px;border-radius:14px;padding:12px 14px;background:#2d2a14;border:1px solid #6b5a14;color:#ffe9a6}
+.hintbox b{color:var(--gold)}
+.fb{margin-top:12px;font-weight:600}
+.fb.bad{color:#ffb4ad}
+
+/* unlocked: digit + worked steps */
+.won{text-align:center}
+.won .big{font-size:3rem}
+.won .code{display:inline-flex;align-items:center;gap:12px;margin:8px 0;padding:10px 22px;border-radius:16px;background:var(--bg2);border:2px solid var(--green);font:600 2rem var(--mono)}
+.work{text-align:left;margin-top:14px}
+.work summary{cursor:pointer;font-weight:700;color:var(--cyan)}
+.steps{margin-top:10px;background:#f8f6ee;color:#1d2433;border-radius:14px;padding:12px 16px}
+.steps .st{display:flex;gap:12px;align-items:center;padding:6px 0;border-bottom:1px dashed #d8d2bf}
+.steps .st:last-child{border-bottom:0}
+.steps .st b{flex:none;width:58px;font:600 .78rem var(--mono);color:#7a6a3a}
+.steps .ans{font-weight:700;color:#0b6b43}
+
+/* escaped */
+.end h2{font:700 clamp(2.2rem,8vw,3.4rem) 'Mountains of Christmas',var(--disp);color:#fff;text-shadow:0 3px 0 #2d6bb3}
+.stats{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:16px 0}
+.stat{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:12px 18px;min-width:130px}
+.stat b{display:block;font:800 1.8rem var(--disp);color:var(--gold)}
+.stat span{color:var(--mute);font-size:.88rem}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}
+.confetti i{position:absolute;top:-20px;width:10px;height:14px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){.confetti{display:none}.shake{animation:none}}
+@media (max-width:520px){.ch.two{grid-template-columns:1fr 1fr}.qtext{font-size:1.05rem;padding:12px 14px}.slot{width:50px;height:64px}}
+/* snow drifts along the bottom */
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:46px;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 90px 30px at 50% 100%,#e6f3ff 98%,transparent 100%) 0 100%/180px 46px repeat-x,
+             radial-gradient(ellipse 70px 22px at 50% 100%,#cfe6fb 98%,transparent 100%) 90px 100%/180px 40px repeat-x}
+/* falling snow */
+.snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.snow i{position:absolute;top:-12px;color:#fff;opacity:.8;animation:snow linear infinite}
+@keyframes snow{to{transform:translate(30px,105vh)}}
+.wrap,.bar{position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){.snow{display:none}}
+@media print{.bar,.ov{display:none}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <a class="home" href="../index.html#8th-grade">&larr; All games</a>
+  <span class="sp"></span>
+  <span class="pill" id="teamPill" hidden></span>
+  <span class="pill" id="clock" hidden>00:00</span>
+</div>
+
+<div class="snow" id="snow" aria-hidden="true"></div>
+<main class="wrap" id="app"></main>
+<div id="ovRoot"></div>
+
+<script>
+/* ---------- math helpers ---------- */
+const R = n => '<span class="rad"><span class="rs">&radic;</span><span class="rn">' + n + '</span></span>';
+const F = (a, b) => '<span class="fr"><span>' + a + '</span><span>' + b + '</span></span>';
+const M = s => '<span class="m">' + s + '</span>';
+const NEG = '&minus;';
+
+/* MC choices used word for word from the packet */
+const SUM_CHOICES = [
+  'rational, since the sum can be expressed as an integer',
+  'rational, since the sum can be expressed as a nonterminating decimal',
+  'irrational, since the sum can be expressed as a terminating decimal',
+  'irrational, since the sum cannot be expressed as a terminating or repeating decimal'];
+const PROD_CHOICES = [
+  'irrational because both factors are irrational',
+  'rational because both factors are rational',
+  'irrational because one factor is irrational',
+  'rational because one factor is rational'];
+const RI = ['Rational', 'Irrational'];
+const L4 = ['a', 'b', 'c', 'd'];
+const mcHtml = list => '<div class="mc">' + list.map((c, i) => '<div>' + L4[i] + ') ' + c + '</div>').join('') + '</div>';
+
+/* Each lock has two versions (A and B) with new numbers. Wrong twice on one = the other version comes up.
+   parts: each part has choices; ans = index of the right choice. shuffle:true = mix the order each time. */
+const LOCKS = [
+/* ---------- ROOM 1: Lesson 5B page 12 ---------- */
+{ room: 0, name: 'Lock 1', src: 'like pg 12 #1', v: [
+  { q: 'The sum of 6 and ' + R(7) + ' is' + mcHtml(SUM_CHOICES),
+    parts: [{ pq: 'Pick a, b, c or d.', choices: L4.map(x => x + ')'), ans: 3, four: true }],
+    hint: 'Is 7 a perfect square? Type ' + R(7) + ' in your calculator. Does the decimal end or repeat?',
+    steps: [['Step 1', R(7) + ' &asymp; 2.6457513110...'], ['Step 2', 'The decimal never ends and never repeats, so ' + R(7) + ' is irrational.'], ['Step 3', '6 is rational.'], ['Step 4', 'rational + irrational = irrational'], ['Answer', '<span class="ans">d)</span>']] },
+  { q: 'The sum of ' + R(11) + ' and 8 is' + mcHtml(SUM_CHOICES),
+    parts: [{ pq: 'Pick a, b, c or d.', choices: L4.map(x => x + ')'), ans: 3, four: true }],
+    hint: 'Is 11 a perfect square? Type ' + R(11) + ' in your calculator. Does the decimal end or repeat?',
+    steps: [['Step 1', R(11) + ' &asymp; 3.3166247903...'], ['Step 2', 'The decimal never ends and never repeats, so ' + R(11) + ' is irrational.'], ['Step 3', '8 is rational.'], ['Step 4', 'irrational + rational = irrational'], ['Answer', '<span class="ans">d)</span>']] }
+]},
+{ room: 0, name: 'Lock 2', src: 'like pg 12 #2', v: [
+  { q: 'Is the sum of ' + M('4' + R(3)) + ' and 7 rational or irrational? Explain your answer.',
+    parts: [{ pq: 'Is the sum rational or irrational?', choices: RI, ans: 1, two: true },
+            { pq: 'Which explanation is right?', shuffle: true, ans: 0, choices: [
+              M('4' + R(3)) + ' is irrational because 3 is not a perfect square. 7 is rational. rational + irrational = irrational.',
+              '4 and 7 are both integers, so ' + M('4' + R(3) + ' + 7') + ' is rational.',
+              M('4' + R(3) + ' + 7 = 11' + R(3)) + ', and 11 is an integer, so the sum is rational.'] }],
+    hint: 'Look at the square root part. Is 3 a perfect square? Then think: what kind of number do you get when you add a rational and an irrational?',
+    steps: [['Step 1', R(3) + ' &asymp; 1.7320508075... (never ends, never repeats)'], ['Step 2', 'So ' + M('4' + R(3)) + ' is irrational.'], ['Step 3', '7 is rational.'], ['Step 4', 'rational + irrational = irrational'], ['Check', M('4' + R(3) + ' + 7') + ' &asymp; 13.9282032302...'], ['Answer', '<span class="ans">Irrational</span>']] },
+  { q: 'Is the sum of ' + M('2' + R(5)) + ' and 9 rational or irrational? Explain your answer.',
+    parts: [{ pq: 'Is the sum rational or irrational?', choices: RI, ans: 1, two: true },
+            { pq: 'Which explanation is right?', shuffle: true, ans: 0, choices: [
+              M('2' + R(5)) + ' is irrational because 5 is not a perfect square. 9 is rational. rational + irrational = irrational.',
+              '2 and 9 are both integers, so ' + M('2' + R(5) + ' + 9') + ' is rational.',
+              M('2' + R(5) + ' + 9 = 11' + R(5)) + ', and 11 is an integer, so the sum is rational.'] }],
+    hint: 'Look at the square root part. Is 5 a perfect square? Then think: what kind of number do you get when you add a rational and an irrational?',
+    steps: [['Step 1', R(5) + ' &asymp; 2.2360679774... (never ends, never repeats)'], ['Step 2', 'So ' + M('2' + R(5)) + ' is irrational.'], ['Step 3', '9 is rational.'], ['Step 4', 'rational + irrational = irrational'], ['Check', M('2' + R(5) + ' + 9') + ' &asymp; 13.4721359549...'], ['Answer', '<span class="ans">Irrational</span>']] }
+]},
+{ room: 0, name: 'Lock 3', src: 'like pg 12 #3', v: [
+  { q: 'State whether ' + M('9 ' + NEG + ' ' + R(6)) + ' is rational or irrational. Explain your answer.',
+    parts: [{ pq: 'Is it rational or irrational?', choices: RI, ans: 1, two: true },
+            { pq: 'Which explanation is right?', shuffle: true, ans: 0, choices: [
+              R(6) + ' is irrational because 6 is not a perfect square. 9 is rational. rational ' + NEG + ' irrational = irrational.',
+              '9 and 6 are both whole numbers, so ' + M('9 ' + NEG + ' ' + R(6)) + ' is rational.',
+              R(6) + ' &asymp; 2.449, which is a terminating decimal, so ' + M('9 ' + NEG + ' ' + R(6)) + ' is rational.'] }],
+    hint: 'Is 6 a perfect square? Type ' + R(6) + ' in your calculator and look at the whole decimal.',
+    steps: [['Step 1', R(6) + ' &asymp; 2.4494897427... (never ends, never repeats)'], ['Step 2', 'So ' + R(6) + ' is irrational.'], ['Step 3', '9 is rational.'], ['Step 4', 'rational ' + NEG + ' irrational = irrational'], ['Check', M('9 ' + NEG + ' ' + R(6)) + ' &asymp; 6.5505102572...'], ['Answer', '<span class="ans">Irrational</span>']] },
+  { q: 'State whether ' + M('4 ' + NEG + ' ' + R(11)) + ' is rational or irrational. Explain your answer.',
+    parts: [{ pq: 'Is it rational or irrational?', choices: RI, ans: 1, two: true },
+            { pq: 'Which explanation is right?', shuffle: true, ans: 0, choices: [
+              R(11) + ' is irrational because 11 is not a perfect square. 4 is rational. rational ' + NEG + ' irrational = irrational.',
+              '4 and 11 are both whole numbers, so ' + M('4 ' + NEG + ' ' + R(11)) + ' is rational.',
+              R(11) + ' &asymp; 3.317, which is a terminating decimal, so ' + M('4 ' + NEG + ' ' + R(11)) + ' is rational.'] }],
+    hint: 'Is 11 a perfect square? Type ' + R(11) + ' in your calculator and look at the whole decimal.',
+    steps: [['Step 1', R(11) + ' &asymp; 3.3166247903... (never ends, never repeats)'], ['Step 2', 'So ' + R(11) + ' is irrational.'], ['Step 3', '4 is rational.'], ['Step 4', 'rational ' + NEG + ' irrational = irrational'], ['Check', M('4 ' + NEG + ' ' + R(11)) + ' &asymp; 0.6833752096...'], ['Answer', '<span class="ans">Irrational</span>']] }
+]},
+{ room: 0, name: 'Lock 4', src: 'like pg 12 #4', v: [
+  { q: 'Mr. Diaz asked his class "Is the sum of 3.6 and ' + R(5) + ' rational or irrational?" Maria answered that the sum would be rational. State whether Maria is correct or incorrect. Justify.',
+    parts: [{ pq: 'Is Maria correct or incorrect?', choices: ['Correct', 'Incorrect'], ans: 1, two: true },
+            { pq: 'Which justification is right?', shuffle: true, ans: 0, choices: [
+              '3.6 is rational because it is a terminating decimal. ' + R(5) + ' is irrational because 5 is not a perfect square. rational + irrational = irrational, so the sum is irrational.',
+              '3.6 is a terminating decimal, so the sum is also a terminating decimal and is rational.',
+              '3.6 and ' + R(5) + ' are both irrational because they are not whole numbers, so the sum is irrational.'] }],
+    hint: 'Sort each number first. Is 3.6 rational or irrational? Is ' + R(5) + ' rational or irrational? Then decide what the sum is and compare to Maria’s answer.',
+    steps: [['Step 1', '3.6 is a terminating decimal, so it is rational.'], ['Step 2', R(5) + ' &asymp; 2.2360679774... (never ends, never repeats), so it is irrational.'], ['Step 3', 'rational + irrational = irrational'], ['Step 4', 'Maria said rational, but the sum is irrational.'], ['Answer', '<span class="ans">Maria is incorrect.</span>']] },
+  { q: 'Mrs. Lee asked her class "Is the sum of 1.8 and ' + R(3) + ' rational or irrational?" Jayden answered that the sum would be irrational. State whether Jayden is correct or incorrect. Justify.',
+    parts: [{ pq: 'Is Jayden correct or incorrect?', choices: ['Correct', 'Incorrect'], ans: 0, two: true },
+            { pq: 'Which justification is right?', shuffle: true, ans: 0, choices: [
+              '1.8 is rational because it is a terminating decimal. ' + R(3) + ' is irrational because 3 is not a perfect square. rational + irrational = irrational.',
+              '1.8 is a terminating decimal, so the sum is also a terminating decimal and is rational.',
+              '1.8 and ' + R(3) + ' are both irrational because they are not whole numbers, so the sum is irrational.'] }],
+    hint: 'Sort each number first. Is 1.8 rational or irrational? Is ' + R(3) + ' rational or irrational? Then decide what the sum is and compare to Jayden’s answer.',
+    steps: [['Step 1', '1.8 is a terminating decimal, so it is rational.'], ['Step 2', R(3) + ' &asymp; 1.7320508075... (never ends, never repeats), so it is irrational.'], ['Step 3', 'rational + irrational = irrational'], ['Step 4', 'Jayden said irrational, and the sum is irrational.'], ['Answer', '<span class="ans">Jayden is correct.</span>']] }
+]},
+/* ---------- ROOM 2: Lesson 5B page 13 and Problem Set 5B #3 ---------- */
+{ room: 1, name: 'Lock 5', src: 'like pg 13 #5', v: [
+  { q: 'A teacher wrote the following set of numbers on the board:<div class="board">' + M('<i>a</i> = ' + R(32)) + M('<i>b</i> = 4.5') + M('<i>c</i> = ' + R(196)) + '</div>Explain why ' + M('<i>a</i> + <i>b</i>') + ' is irrational, but ' + M('<i>b</i> + <i>c</i>') + ' is rational.',
+    parts: [{ pq: 'What is ' + M('<i>b</i> + <i>c</i>') + '?', choices: ['18.5', '200.5', '102.5'], ans: 0, shuffle: true, four: true },
+            { pq: 'Which explanation is right?', shuffle: true, ans: 0, choices: [
+              R(32) + ' is irrational because 32 is not a perfect square, so ' + M(R(32) + ' + 4.5') + ' is irrational. ' + M(R(196) + ' = 14') + ', so ' + M('4.5 + 14 = 18.5') + ', which is rational.',
+              M('<i>a</i> + <i>b</i>') + ' is irrational because 4.5 is a decimal. ' + M('<i>b</i> + <i>c</i>') + ' is rational because ' + R(196) + ' is rational.',
+              R(196) + ' is irrational, but the decimals cancel out when you add 4.5, so ' + M('<i>b</i> + <i>c</i>') + ' is rational.'] }],
+    hint: 'Check each square root. Is 32 a perfect square? Is 196 a perfect square? (14 &times; 14 = ?)',
+    steps: [['Step 1', R(32) + ' &asymp; 5.6568542494... (never ends, never repeats), so <i>a</i> is irrational.'], ['Step 2', '<i>b</i> = 4.5 is rational.'], ['Step 3', M('<i>a</i> + <i>b</i>') + ' = rational + irrational = irrational'], ['Step 4', M(R(196) + ' = 14') + ', so <i>c</i> is rational.'], ['Step 5', M('<i>b</i> + <i>c</i> = 4.5 + 14')], ['Step 6', M('<i>b</i> + <i>c</i> = 18.5') + ', a terminating decimal'], ['Answer', '<span class="ans">' + M('<i>b</i> + <i>c</i>') + ' = 18.5 is rational</span>']] },
+  { q: 'A teacher wrote the following set of numbers on the board:<div class="board">' + M('<i>a</i> = ' + R(45)) + M('<i>b</i> = 1.5') + M('<i>c</i> = ' + R(169)) + '</div>Explain why ' + M('<i>a</i> + <i>b</i>') + ' is irrational, but ' + M('<i>b</i> + <i>c</i>') + ' is rational.',
+    parts: [{ pq: 'What is ' + M('<i>b</i> + <i>c</i>') + '?', choices: ['14.5', '170.5', '85'], ans: 0, shuffle: true, four: true },
+            { pq: 'Which explanation is right?', shuffle: true, ans: 0, choices: [
+              R(45) + ' is irrational because 45 is not a perfect square, so ' + M(R(45) + ' + 1.5') + ' is irrational. ' + M(R(169) + ' = 13') + ', so ' + M('1.5 + 13 = 14.5') + ', which is rational.',
+              M('<i>a</i> + <i>b</i>') + ' is irrational because 1.5 is a decimal. ' + M('<i>b</i> + <i>c</i>') + ' is rational because ' + R(169) + ' is rational.',
+              R(169) + ' is irrational, but the decimals cancel out when you add 1.5, so ' + M('<i>b</i> + <i>c</i>') + ' is rational.'] }],
+    hint: 'Check each square root. Is 45 a perfect square? Is 169 a perfect square? (13 &times; 13 = ?)',
+    steps: [['Step 1', R(45) + ' &asymp; 6.7082039325... (never ends, never repeats), so <i>a</i> is irrational.'], ['Step 2', '<i>b</i> = 1.5 is rational.'], ['Step 3', M('<i>a</i> + <i>b</i>') + ' = irrational + rational = irrational'], ['Step 4', M(R(169) + ' = 13') + ', so <i>c</i> is rational.'], ['Step 5', M('<i>b</i> + <i>c</i> = 1.5 + 13')], ['Step 6', M('<i>b</i> + <i>c</i> = 14.5') + ', a terminating decimal'], ['Answer', '<span class="ans">' + M('<i>b</i> + <i>c</i>') + ' = 14.5 is rational</span>']] }
+]},
+{ room: 1, name: 'Lock 6', src: 'like pg 13 #6', v: [
+  { q: 'Given:<div class="given">' + ['<i>L</i> = ' + R(49), '<i>M</i> = ' + R(4), '<i>N</i> = ' + R(3), '<i>P</i> = 5' + R(2)].map(s => '<div>' + M(s) + '</div>').join('') + '</div>Which expression results in a rational number?' +
+       mcHtml([M('<i>L</i> + <i>M</i>'), M('<i>M</i> + <i>N</i>'), M('<i>N</i> + <i>P</i>'), M('<i>P</i> + <i>L</i>')]),
+    parts: [{ pq: 'Pick a, b, c or d.', choices: L4.map(x => x + ')'), ans: 0, four: true }],
+    hint: 'Mark each letter rational or irrational first. A sum is rational only when both numbers are rational.',
+    steps: [['Step 1', M('<i>L</i> = ' + R(49) + ' = 7') + ' (rational)'], ['Step 2', M('<i>M</i> = ' + R(4) + ' = 2') + ' (rational)'], ['Step 3', M('<i>N</i> = ' + R(3)) + ' (irrational)'], ['Step 4', M('<i>P</i> = 5' + R(2)) + ' (irrational)'], ['Step 5', M('<i>L</i> + <i>M</i> = 7 + 2')], ['Step 6', M('<i>L</i> + <i>M</i> = 9') + ' (rational)'], ['Answer', '<span class="ans">a) ' + M('<i>L</i> + <i>M</i>') + '</span>']] },
+  { q: 'Given:<div class="given">' + ['<i>L</i> = ' + R(6), '<i>M</i> = ' + R(81), '<i>N</i> = ' + R(100), '<i>P</i> = 2' + R(3)].map(s => '<div>' + M(s) + '</div>').join('') + '</div>Which expression results in a rational number?' +
+       mcHtml([M('<i>L</i> + <i>M</i>'), M('<i>M</i> + <i>N</i>'), M('<i>N</i> + <i>P</i>'), M('<i>P</i> + <i>L</i>')]),
+    parts: [{ pq: 'Pick a, b, c or d.', choices: L4.map(x => x + ')'), ans: 1, four: true }],
+    hint: 'Mark each letter rational or irrational first. A sum is rational only when both numbers are rational.',
+    steps: [['Step 1', M('<i>L</i> = ' + R(6)) + ' (irrational)'], ['Step 2', M('<i>M</i> = ' + R(81) + ' = 9') + ' (rational)'], ['Step 3', M('<i>N</i> = ' + R(100) + ' = 10') + ' (rational)'], ['Step 4', M('<i>P</i> = 2' + R(3)) + ' (irrational)'], ['Step 5', M('<i>M</i> + <i>N</i> = 9 + 10')], ['Step 6', M('<i>M</i> + <i>N</i> = 19') + ' (rational)'], ['Answer', '<span class="ans">b) ' + M('<i>M</i> + <i>N</i>') + '</span>']] }
+]},
+{ room: 1, name: 'Lock 7', src: 'like pg 14 #3', v: [
+  { q: 'State whether ' + M('5' + R(2) + ' + 8') + ' is rational or irrational. Explain your answer.',
+    parts: [{ pq: 'Is it rational or irrational?', choices: RI, ans: 1, two: true },
+            { pq: 'Which explanation is right?', shuffle: true, ans: 0, choices: [
+              M('5' + R(2)) + ' is irrational because 2 is not a perfect square. 8 is rational. irrational + rational = irrational.',
+              '5 and 8 are integers, so ' + M('5' + R(2) + ' + 8') + ' is rational.',
+              M('5' + R(2) + ' + 8 = 13' + R(2)) + ', which is rational because 13 is an integer.'] }],
+    hint: 'Is 2 a perfect square? What kind of number is ' + M('5' + R(2)) + '? Then think about irrational + rational.',
+    steps: [['Step 1', R(2) + ' &asymp; 1.4142135623... (never ends, never repeats)'], ['Step 2', 'So ' + M('5' + R(2)) + ' is irrational.'], ['Step 3', '8 is rational.'], ['Step 4', 'irrational + rational = irrational'], ['Check', M('5' + R(2) + ' + 8') + ' &asymp; 15.0710678118...'], ['Answer', '<span class="ans">Irrational</span>']] },
+  { q: 'State whether ' + M('3' + R(7) + ' + 1') + ' is rational or irrational. Explain your answer.',
+    parts: [{ pq: 'Is it rational or irrational?', choices: RI, ans: 1, two: true },
+            { pq: 'Which explanation is right?', shuffle: true, ans: 0, choices: [
+              M('3' + R(7)) + ' is irrational because 7 is not a perfect square. 1 is rational. irrational + rational = irrational.',
+              '3 and 1 are integers, so ' + M('3' + R(7) + ' + 1') + ' is rational.',
+              M('3' + R(7) + ' + 1 = 4' + R(7)) + ', which is rational because 4 is an integer.'] }],
+    hint: 'Is 7 a perfect square? What kind of number is ' + M('3' + R(7)) + '? Then think about irrational + rational.',
+    steps: [['Step 1', R(7) + ' &asymp; 2.6457513110... (never ends, never repeats)'], ['Step 2', 'So ' + M('3' + R(7)) + ' is irrational.'], ['Step 3', '1 is rational.'], ['Step 4', 'irrational + rational = irrational'], ['Check', M('3' + R(7) + ' + 1') + ' &asymp; 8.9372539331...'], ['Answer', '<span class="ans">Irrational</span>']] }
+]},
+/* ---------- ROOM 3: Lesson 5C page 18 ---------- */
+{ room: 2, name: 'Lock 8', src: 'like pg 18 #1', v: [
+  { q: 'The product of ' + R(324) + ' and ' + R(392) + ' is' + mcHtml(PROD_CHOICES),
+    parts: [{ pq: 'Pick a, b, c or d.', choices: L4.map(x => x + ')'), ans: 2, four: true }],
+    hint: 'Check each factor. Is 324 a perfect square? Is 392 a perfect square? (19 &times; 19 = 361 and 20 &times; 20 = 400)',
+    steps: [['Step 1', M(R(324) + ' = 18') + ', so it is rational.'], ['Step 2', '392 is between 361 and 400, so it is not a perfect square.'], ['Step 3', R(392) + ' &asymp; 19.7989898732... (never ends, never repeats), so it is irrational.'], ['Step 4', 'nonzero rational &times; irrational = irrational'], ['Answer', '<span class="ans">c)</span>']] },
+  { q: 'The product of ' + R(625) + ' and ' + R(500) + ' is' + mcHtml(PROD_CHOICES),
+    parts: [{ pq: 'Pick a, b, c or d.', choices: L4.map(x => x + ')'), ans: 2, four: true }],
+    hint: 'Check each factor. Is 625 a perfect square? Is 500 a perfect square? (22 &times; 22 = 484 and 23 &times; 23 = 529)',
+    steps: [['Step 1', M(R(625) + ' = 25') + ', so it is rational.'], ['Step 2', '500 is between 484 and 529, so it is not a perfect square.'], ['Step 3', R(500) + ' &asymp; 22.3606797749... (never ends, never repeats), so it is irrational.'], ['Step 4', 'nonzero rational &times; irrational = irrational'], ['Answer', '<span class="ans">c)</span>']] }
+]},
+{ room: 2, name: 'Lock 9', src: 'like pg 18 #2', v: [
+  { q: 'Is the product of ' + R(25) + ' and ' + F(3, 8) + ' rational or irrational? Explain your reasoning.',
+    parts: [{ pq: 'Is the product rational or irrational?', choices: RI, ans: 0, two: true },
+            { pq: 'Which explanation is right?', shuffle: true, ans: 0, choices: [
+              M(R(25) + ' = 5') + '. ' + M('5 &middot; ') + F(3, 8) + M(' = ') + F(15, 8) + ', which is a fraction of two integers, so it is rational.',
+              F(3, 8) + ' is a fraction, and fractions are irrational, so the product is irrational.',
+              R(25) + ' is a square root, so it is irrational, and the product is irrational.'] }],
+    hint: 'Start with ' + R(25) + '. Is 25 a perfect square? Then multiply by ' + F(3, 8) + '.',
+    steps: [['Step 1', M(R(25) + ' &middot; ') + F(3, 8)], ['Step 2', M('= 5 &middot; ') + F(3, 8)], ['Step 3', M('= ') + F(15, 8)], ['Step 4', F(15, 8) + ' is a ratio of two integers.'], ['Answer', '<span class="ans">Rational</span>']] },
+  { q: 'Is the product of ' + R(36) + ' and ' + F(2, 9) + ' rational or irrational? Explain your reasoning.',
+    parts: [{ pq: 'Is the product rational or irrational?', choices: RI, ans: 0, two: true },
+            { pq: 'Which explanation is right?', shuffle: true, ans: 0, choices: [
+              M(R(36) + ' = 6') + '. ' + M('6 &middot; ') + F(2, 9) + M(' = ') + F(4, 3) + ', which is a fraction of two integers, so it is rational.',
+              F(2, 9) + ' is a fraction, and fractions are irrational, so the product is irrational.',
+              R(36) + ' is a square root, so it is irrational, and the product is irrational.'] }],
+    hint: 'Start with ' + R(36) + '. Is 36 a perfect square? Then multiply by ' + F(2, 9) + '.',
+    steps: [['Step 1', M(R(36) + ' &middot; ') + F(2, 9)], ['Step 2', M('= 6 &middot; ') + F(2, 9)], ['Step 3', M('= ') + F(12, 9)], ['Step 4', M('= ') + F(4, 3)], ['Step 5', F(4, 3) + ' is a ratio of two integers.'], ['Answer', '<span class="ans">Rational</span>']] }
+]},
+{ room: 2, name: 'Lock 10', src: 'like pg 18 #3', v: [
+  { q: 'Is the product of ' + R(784) + ' and ' + M(NEG + '2.5') + ' rational or irrational? Explain your reasoning.',
+    parts: [{ pq: 'Is the product rational or irrational?', choices: RI, ans: 0, two: true },
+            { pq: 'Which explanation is right?', shuffle: true, ans: 0, choices: [
+              M(R(784) + ' = 28') + '. ' + M('28 &middot; (' + NEG + '2.5) = ' + NEG + '70') + ', which is an integer, so it is rational.',
+              M(NEG + '2.5') + ' is negative, so the product is irrational.',
+              R(784) + ' is irrational because 784 is not a perfect square, so the product is irrational.'] }],
+    hint: 'Type ' + R(784) + ' in your calculator. Is it a whole number? Then multiply by ' + M(NEG + '2.5') + '.',
+    steps: [['Step 1', M(R(784) + ' &middot; (' + NEG + '2.5)')], ['Step 2', M('= 28 &middot; (' + NEG + '2.5)')], ['Step 3', M('= ' + NEG + '70')], ['Step 4', M(NEG + '70') + ' is an integer.'], ['Answer', '<span class="ans">Rational</span>']] },
+  { q: 'Is the product of ' + R(1296) + ' and ' + M(NEG + '1.5') + ' rational or irrational? Explain your reasoning.',
+    parts: [{ pq: 'Is the product rational or irrational?', choices: RI, ans: 0, two: true },
+            { pq: 'Which explanation is right?', shuffle: true, ans: 0, choices: [
+              M(R(1296) + ' = 36') + '. ' + M('36 &middot; (' + NEG + '1.5) = ' + NEG + '54') + ', which is an integer, so it is rational.',
+              M(NEG + '1.5') + ' is negative, so the product is irrational.',
+              R(1296) + ' is irrational because 1296 is not a perfect square, so the product is irrational.'] }],
+    hint: 'Type ' + R(1296) + ' in your calculator. Is it a whole number? Then multiply by ' + M(NEG + '1.5') + '.',
+    steps: [['Step 1', M(R(1296) + ' &middot; (' + NEG + '1.5)')], ['Step 2', M('= 36 &middot; (' + NEG + '1.5)')], ['Step 3', M('= ' + NEG + '54')], ['Step 4', M(NEG + '54') + ' is an integer.'], ['Answer', '<span class="ans">Rational</span>']] }
+]},
+/* ---------- ROOM 4: Lesson 5C page 19 and Problem Set 5C #3-4 ---------- */
+{ room: 3, name: 'Lock 11', src: 'like pg 19 #4', v: [
+  { q: 'Is the product of ' + R(8) + ' and ' + R(50) + ' rational or irrational? Justify your answer.',
+    parts: [{ pq: 'Is the product rational or irrational?', choices: RI, ans: 0, two: true },
+            { pq: 'Which justification is right?', shuffle: true, ans: 0, choices: [
+              M(R(8) + ' &middot; ' + R(50) + ' = ' + R(400) + ' = 20') + ', which is an integer, so it is rational.',
+              R(8) + ' and ' + R(50) + ' are both irrational, so the product has to be irrational.',
+              M(R(8) + ' &middot; ' + R(50) + ' = ' + R(58)) + ', and 58 is not a perfect square, so it is irrational.'] }],
+    hint: 'Multiply the numbers under the square roots and put them under one square root. Is that number a perfect square?',
+    steps: [['Step 1', M(R(8) + ' &middot; ' + R(50))], ['Step 2', M('= ' + R('8 &middot; 50'))], ['Step 3', M('= ' + R(400))], ['Step 4', M('= 20')], ['Step 5', '20 is an integer.'], ['Answer', '<span class="ans">Rational</span>']] },
+  { q: 'Is the product of ' + R(6) + ' and ' + R(54) + ' rational or irrational? Justify your answer.',
+    parts: [{ pq: 'Is the product rational or irrational?', choices: RI, ans: 0, two: true },
+            { pq: 'Which justification is right?', shuffle: true, ans: 0, choices: [
+              M(R(6) + ' &middot; ' + R(54) + ' = ' + R(324) + ' = 18') + ', which is an integer, so it is rational.',
+              R(6) + ' and ' + R(54) + ' are both irrational, so the product has to be irrational.',
+              M(R(6) + ' &middot; ' + R(54) + ' = ' + R(60)) + ', and 60 is not a perfect square, so it is irrational.'] }],
+    hint: 'Multiply the numbers under the square roots and put them under one square root. Is that number a perfect square?',
+    steps: [['Step 1', M(R(6) + ' &middot; ' + R(54))], ['Step 2', M('= ' + R('6 &middot; 54'))], ['Step 3', M('= ' + R(324))], ['Step 4', M('= 18')], ['Step 5', '18 is an integer.'], ['Answer', '<span class="ans">Rational</span>']] }
+]},
+{ room: 3, name: 'Lock 12', src: 'like pg 19 #5', v: [
+  { q: 'Given: ' + M('<i>A</i> = ' + R(200)) + ' and ' + M('<i>B</i> = ' + R(8)) + '<br>Explain why ' + M('<i>A</i> + <i>B</i>') + ' is irrational. Explain why ' + M('<i>A</i> &middot; <i>B</i>') + ' is rational.',
+    parts: [{ pq: 'What is ' + M('<i>A</i> &middot; <i>B</i>') + '?', choices: ['40', R(208), '1600'], ans: 0, shuffle: true, four: true },
+            { pq: 'Which explanation is right?', shuffle: true, ans: 0, choices: [
+              M('<i>A</i> + <i>B</i> = 10' + R(2) + ' + 2' + R(2) + ' = 12' + R(2)) + ', which is irrational. ' + M('<i>A</i> &middot; <i>B</i> = ' + R(1600) + ' = 40') + ', which is rational.',
+              M('<i>A</i> + <i>B</i> = ' + R(208)) + ', and ' + M('<i>A</i> &middot; <i>B</i> = ' + R(1600) + ' = 40') + '. Adding square roots means adding the numbers inside.',
+              '<i>A</i> and <i>B</i> are both irrational, so ' + M('<i>A</i> + <i>B</i>') + ' and ' + M('<i>A</i> &middot; <i>B</i>') + ' are both irrational.'] }],
+    hint: 'For the product, multiply under one square root: ' + M(R('200 &middot; 8')) + '. For the sum, type ' + M(R(200) + ' + ' + R(8)) + ' in your calculator. Does the decimal end?',
+    steps: [['Step 1', M('<i>A</i> + <i>B</i> = ' + R(200) + ' + ' + R(8))], ['Step 2', M('= 10' + R(2) + ' + 2' + R(2))], ['Step 3', M('= 12' + R(2)) + ' &asymp; 16.9705627485... (irrational)'], ['Step 4', M('<i>A</i> &middot; <i>B</i> = ' + R(200) + ' &middot; ' + R(8))], ['Step 5', M('= ' + R('200 &middot; 8'))], ['Step 6', M('= ' + R(1600))], ['Step 7', M('= 40') + ' (rational)'], ['Answer', '<span class="ans">' + M('<i>A</i> &middot; <i>B</i> = 40') + '</span>']] },
+  { q: 'Given: ' + M('<i>A</i> = ' + R(175)) + ' and ' + M('<i>B</i> = ' + R(28)) + '<br>Explain why ' + M('<i>A</i> + <i>B</i>') + ' is irrational. Explain why ' + M('<i>A</i> &middot; <i>B</i>') + ' is rational.',
+    parts: [{ pq: 'What is ' + M('<i>A</i> &middot; <i>B</i>') + '?', choices: ['70', R(203), '4900'], ans: 0, shuffle: true, four: true },
+            { pq: 'Which explanation is right?', shuffle: true, ans: 0, choices: [
+              M('<i>A</i> + <i>B</i> = 5' + R(7) + ' + 2' + R(7) + ' = 7' + R(7)) + ', which is irrational. ' + M('<i>A</i> &middot; <i>B</i> = ' + R(4900) + ' = 70') + ', which is rational.',
+              M('<i>A</i> + <i>B</i> = ' + R(203)) + ', and ' + M('<i>A</i> &middot; <i>B</i> = ' + R(4900) + ' = 70') + '. Adding square roots means adding the numbers inside.',
+              '<i>A</i> and <i>B</i> are both irrational, so ' + M('<i>A</i> + <i>B</i>') + ' and ' + M('<i>A</i> &middot; <i>B</i>') + ' are both irrational.'] }],
+    hint: 'For the product, multiply under one square root: ' + M(R('175 &middot; 28')) + '. For the sum, type ' + M(R(175) + ' + ' + R(28)) + ' in your calculator. Does the decimal end?',
+    steps: [['Step 1', M('<i>A</i> + <i>B</i> = ' + R(175) + ' + ' + R(28))], ['Step 2', M('= 5' + R(7) + ' + 2' + R(7))], ['Step 3', M('= 7' + R(7)) + ' &asymp; 18.5202591775... (irrational)'], ['Step 4', M('<i>A</i> &middot; <i>B</i> = ' + R(175) + ' &middot; ' + R(28))], ['Step 5', M('= ' + R('175 &middot; 28'))], ['Step 6', M('= ' + R(4900))], ['Step 7', M('= 70') + ' (rational)'], ['Answer', '<span class="ans">' + M('<i>A</i> &middot; <i>B</i> = 70') + '</span>']] }
+]},
+{ room: 3, name: 'Lock 13', src: 'like pg 20 #3', v: [
+  { q: 'State whether the product of ' + R(5) + ' and ' + R(25) + ' is rational or irrational. Explain your answer.',
+    parts: [{ pq: 'Is the product rational or irrational?', choices: RI, ans: 1, two: true },
+            { pq: 'Which explanation is right?', shuffle: true, ans: 0, choices: [
+              M(R(25) + ' = 5') + ' is rational and ' + R(5) + ' is irrational. A nonzero rational times an irrational is irrational, so ' + M('5' + R(5)) + ' is irrational.',
+              M(R(25) + ' = 5') + ', so both numbers are rational and the product is rational.',
+              M(R(5) + ' &middot; ' + R(25) + ' = ' + R(125)) + ', and 125 is a perfect cube, so the product is rational.'] }],
+    hint: 'Sort each factor. Is 25 a perfect square? Is 5 a perfect square? Then think: nonzero rational &times; irrational = ?',
+    steps: [['Step 1', M(R(5) + ' &middot; ' + R(25))], ['Step 2', M('= ' + R(5) + ' &middot; 5')], ['Step 3', M('= 5' + R(5)) + ' &asymp; 11.1803398874...'], ['Step 4', 'nonzero rational &times; irrational = irrational'], ['Answer', '<span class="ans">Irrational</span>']] },
+  { q: 'State whether the product of ' + R(7) + ' and ' + R(49) + ' is rational or irrational. Explain your answer.',
+    parts: [{ pq: 'Is the product rational or irrational?', choices: RI, ans: 1, two: true },
+            { pq: 'Which explanation is right?', shuffle: true, ans: 0, choices: [
+              M(R(49) + ' = 7') + ' is rational and ' + R(7) + ' is irrational. A nonzero rational times an irrational is irrational, so ' + M('7' + R(7)) + ' is irrational.',
+              M(R(49) + ' = 7') + ', so both numbers are rational and the product is rational.',
+              M(R(7) + ' &middot; ' + R(49) + ' = ' + R(343)) + ', and 343 is a perfect cube, so the product is rational.'] }],
+    hint: 'Sort each factor. Is 49 a perfect square? Is 7 a perfect square? Then think: nonzero rational &times; irrational = ?',
+    steps: [['Step 1', M(R(7) + ' &middot; ' + R(49))], ['Step 2', M('= ' + R(7) + ' &middot; 7')], ['Step 3', M('= 7' + R(7)) + ' &asymp; 18.5202591775...'], ['Step 4', 'nonzero rational &times; irrational = irrational'], ['Answer', '<span class="ans">Irrational</span>']] }
+]},
+{ room: 3, name: 'Lock 14', src: 'like pg 20 #4', v: [
+  { q: 'Determine if the product of ' + R(3) + ' and ' + R(27) + ' is rational or irrational. Explain your answer.',
+    parts: [{ pq: 'Is the product rational or irrational?', choices: RI, ans: 0, two: true },
+            { pq: 'Which explanation is right?', shuffle: true, ans: 0, choices: [
+              M(R(3) + ' &middot; ' + R(27) + ' = ' + R(81) + ' = 9') + ', which is an integer, so it is rational.',
+              R(3) + ' and ' + R(27) + ' are both irrational, so the product has to be irrational.',
+              M(R(3) + ' &middot; ' + R(27) + ' = ' + R(30)) + ', and 30 is not a perfect square, so it is irrational.'] }],
+    hint: 'Multiply the numbers under the square roots and put them under one square root. Is that number a perfect square?',
+    steps: [['Step 1', M(R(3) + ' &middot; ' + R(27))], ['Step 2', M('= ' + R('3 &middot; 27'))], ['Step 3', M('= ' + R(81))], ['Step 4', M('= 9')], ['Step 5', '9 is an integer.'], ['Answer', '<span class="ans">Rational</span>']] },
+  { q: 'Determine if the product of ' + R(2) + ' and ' + R(32) + ' is rational or irrational. Explain your answer.',
+    parts: [{ pq: 'Is the product rational or irrational?', choices: RI, ans: 0, two: true },
+            { pq: 'Which explanation is right?', shuffle: true, ans: 0, choices: [
+              M(R(2) + ' &middot; ' + R(32) + ' = ' + R(64) + ' = 8') + ', which is an integer, so it is rational.',
+              R(2) + ' and ' + R(32) + ' are both irrational, so the product has to be irrational.',
+              M(R(2) + ' &middot; ' + R(32) + ' = ' + R(34)) + ', and 34 is not a perfect square, so it is irrational.'] }],
+    hint: 'Multiply the numbers under the square roots and put them under one square root. Is that number a perfect square?',
+    steps: [['Step 1', M(R(2) + ' &middot; ' + R(32))], ['Step 2', M('= ' + R('2 &middot; 32'))], ['Step 3', M('= ' + R(64))], ['Step 4', M('= 8')], ['Step 5', '8 is an integer.'], ['Answer', '<span class="ans">Rational</span>']] }
+]}
+];
+
+const ROOMS = [
+  { name: 'Room 1: The Snowy Cabin', icon: '🏔️', lesson: 'Lesson 5B: sums', blurb: 'Is the sum rational or irrational? Open all 4 locks to get the door code.' },
+  { name: 'Room 2: The Ice Cave', icon: '🧊', lesson: 'Lesson 5B: sums', blurb: 'Numbers are frozen into the walls. Open all 3 locks to get the door code.' },
+  { name: 'Room 3: The Frozen Workshop', icon: '🛷', lesson: 'Lesson 5C: products', blurb: 'Now we multiply. Open all 3 locks to get the door code.' },
+  { name: 'Room 4: The Front Gate', icon: '❄️', lesson: 'Lesson 5C: products', blurb: 'One last room. Open all 4 locks and enter the code to escape into the snow!' }
+];
+const SYMS = ['⛄', '❄️', '🧤', '🧣', '🎿', '⛸️', '🛷', '🌲', '☕', '🍪', '🦌', '🐧', '🔔', '⭐'];
+
+/* ---------- state (saved so a refresh doesn't lose progress) ---------- */
+const KEY = 'cg-8u5-escape';
+let S = null;
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function load(){ try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
+function shuffle(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function newGame(team){
+  const order = ROOMS.map((_, r) => shuffle(LOCKS.map((l, i) => i).filter(i => LOCKS[i].room === r)));
+  S = { team: team || '', start: Date.now(), end: 0, room: 0,
+        digits: LOCKS.map(() => Math.floor(Math.random() * 10)),
+        syms: shuffle(SYMS).slice(0, LOCKS.length),
+        ver: LOCKS.map(() => Math.floor(Math.random() * 2)),
+        open: LOCKS.map(() => false), first: LOCKS.map(() => false), tries: LOCKS.map(() => 0),
+        doorOrder: order, doors: ROOMS.map(() => false), hints: 0 };
+  save();
+}
+
+const app = document.getElementById('app'), ovRoot = document.getElementById('ovRoot');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+
+let tick = null;
+function startClock(){
+  const c = document.getElementById('clock'), tp = document.getElementById('teamPill');
+  c.hidden = false;
+  if (S.team) { tp.hidden = false; tp.textContent = S.team; }
+  clearInterval(tick);
+  const t = () => { c.textContent = '⏱ ' + fmt((S.end || Date.now()) - S.start); };
+  t(); tick = setInterval(t, 1000);
+}
+
+/* ---------- screens ---------- */
+function showStart(){
+  const saved = load();
+  const canResume = saved && saved.open && !saved.end && saved.open.length === LOCKS.length;
+  app.innerHTML =
+    '<div class="title"><div class="eyebrow">8th Grade &middot; Unit 5 &middot; Lessons 5B and 5C</div><h1>Winter Escape Room</h1>' +
+    '<p>You are snowed in at the Ice Lodge! Solve the frozen locks, crack each door code, and escape all 4 rooms before the blizzard hits.</p></div>' +
+    '<div class="card"><h3 style="margin-bottom:8px">How to play</h3><ol class="how">' +
+      '<li>Open a lock and answer the question. Most locks have 2 parts: the answer, then the reason.</li>' +
+      '<li>Each open lock shows a symbol and a <b>code digit</b>. Write them down!</li>' +
+      '<li>When every lock in a room is open, type the digits into the door in the order the door shows.</li>' +
+      '<li>Stuck? Tap <b>Hint</b>. A wrong answer shows a hint and you try again. Wrong twice and you get a new question like it.</li>' +
+    '</ol></div>' +
+    '<div class="card center"><label for="team" style="display:block;font-weight:600;margin-bottom:8px">Team name (optional)</label>' +
+      '<input class="team" id="team" maxlength="30" placeholder="e.g. Table 3" autocomplete="off">' +
+      '<div class="row" style="margin-top:16px"><button class="btn" id="go">Start the escape</button>' +
+      (canResume ? '<button class="btn ghost" id="resume">Keep going (' + saved.open.filter(Boolean).length + ' of ' + LOCKS.length + ' locks open)</button>' : '') + '</div></div>';
+  document.getElementById('go').onclick = () => { newGame(document.getElementById('team').value.trim()); startClock(); showRoom(); };
+  if (canResume) document.getElementById('resume').onclick = () => { S = saved; startClock(); showRoom(); };
+}
+
+function lockIdx(r){ return LOCKS.map((l, i) => i).filter(i => LOCKS[i].room === r); }
+
+function showRoom(){
+  const r = S.room, room = ROOMS[r], ids = lockIdx(r), allOpen = ids.every(i => S.open[i]);
+  app.innerHTML =
+    '<div class="map">' + ROOMS.map((x, i) => '<span class="' + (i === r ? 'on' : S.doors[i] ? 'done' : '') + '">Room ' + (i + 1) + '</span>').join('') + '</div>' +
+    '<div class="roomhead"><div style="font-size:2.4rem">' + room.icon + '</div><h2>' + esc(room.name) + '</h2><p>' + esc(room.lesson) + ' &middot; ' + esc(room.blurb) + '</p></div>' +
+    '<div class="locks">' + ids.map(i => {
+      const L = LOCKS[i], o = S.open[i];
+      return '<button class="lock' + (o ? ' open' : '') + '" data-i="' + i + '"><span class="sym">' + S.syms[i] + '</span><div class="ic">' + (o ? '🔓' : '🔒') + '</div>' +
+        '<div class="nm">' + esc(L.name) + '</div><div class="src">' + esc(L.src) + '</div>' +
+        (o ? '<div class="dig">' + S.syms[i] + ' = <b>' + S.digits[i] + '</b></div>' : '<div class="dig" style="color:var(--mute)">tap to solve</div>') + '</button>';
+    }).join('') + '</div>' +
+    '<div class="door' + (allOpen ? ' ready' : '') + '" id="door"><h3>🚪 Door code</h3>' +
+      '<p style="color:var(--mute);margin:6px 0 0">' + (allOpen ? 'Type the digits in this order:' : 'Open all ' + ids.length + ' locks first. The door wants the digits in this order:') + '</p>' +
+      '<div class="order" id="slots">' + S.doorOrder[r].map(i => '<div class="slot"><span class="s">' + S.syms[i] + '</span><span class="d"></span></div>').join('') + '</div>' +
+      '<div class="pad">' + [1,2,3,4,5,6,7,8,9].map(n => '<button data-n="' + n + '"' + (allOpen ? '' : ' disabled') + '>' + n + '</button>').join('') +
+        '<button data-n="clr"' + (allOpen ? '' : ' disabled') + ' style="font-size:.9rem">Clear</button><button data-n="0"' + (allOpen ? '' : ' disabled') + '>0</button><button data-n="ok"' + (allOpen ? '' : ' disabled') + ' style="font-size:.9rem;color:var(--gold)">Enter</button></div>' +
+      '<div class="msg" id="dmsg"></div></div>';
+  app.querySelectorAll('.lock').forEach(b => b.onclick = () => openLock(+b.dataset.i));
+  let typed = '';
+  const slots = () => app.querySelectorAll('#slots .d').forEach((d, k) => d.textContent = typed[k] || '');
+  app.querySelectorAll('.pad button').forEach(b => b.onclick = () => {
+    const n = b.dataset.n, msg = document.getElementById('dmsg');
+    if (n === 'clr') { typed = ''; slots(); msg.textContent = ''; return; }
+    if (n === 'ok') {
+      const want = S.doorOrder[r].map(i => S.digits[i]).join('');
+      if (typed.length < want.length) { msg.className = 'msg bad'; msg.textContent = 'Type all ' + want.length + ' digits first.'; return; }
+      if (typed === want) { S.doors[r] = true; msg.className = 'msg good'; msg.textContent = 'The door swings open!'; save(); setTimeout(nextRoom, 900); }
+      else { msg.className = 'msg bad'; msg.textContent = 'Wrong code. Match each symbol to its digit on the locks.'; const d = document.getElementById('door'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); typed = ''; slots(); }
+      return;
+    }
+    if (typed.length < S.doorOrder[r].length) { typed += n; slots(); }
+  });
+  window.scrollTo({ top: 0 });
+}
+
+function nextRoom(){
+  if (S.room < ROOMS.length - 1) { S.room++; save(); showRoom(); }
+  else { S.end = Date.now(); save(); showEnd(); }
+}
+
+/* ---------- question pop-up ---------- */
+function openLock(i){
+  const L = LOCKS[i];
+  if (S.open[i]) { showWon(i, true); return; }
+  const V = L.v[S.ver[i]];
+  const orders = V.parts.map(p => p.shuffle ? shuffle(p.choices.map((c, k) => k)) : p.choices.map((c, k) => k));
+  const picks = V.parts.map(() => -1);
+  let hintShown = false;
+  ovRoot.innerHTML = '<div class="ov" id="ov"><div class="qbox" role="dialog" aria-modal="true" aria-label="' + esc(L.name) + '">' +
+    '<div class="qtop"><span style="font-size:1.4rem">' + S.syms[i] + '</span><span class="nm">' + esc(L.name) + ' <span style="font:500 .75rem var(--mono);color:var(--mute)">' + esc(L.src) + '</span></span><button class="x" id="cl">Close</button></div>' +
+    '<div class="qtext">' + V.q + '</div>' +
+    V.parts.map((p, pi) => '<div class="part"><div class="lab">' + (V.parts.length > 1 ? 'Part ' + (pi + 1) : 'Your answer') + '</div><div class="pq">' + p.pq + '</div>' +
+      '<div class="ch' + (p.two ? ' two' : p.four ? ' four' : '') + '">' + orders[pi].map(k => '<button class="opt" data-p="' + pi + '" data-k="' + k + '">' + p.choices[k] + '</button>').join('') + '</div></div>').join('') +
+    '<div id="hb"></div><div class="fb" id="fb"></div>' +
+    '<div class="qact"><button class="btn ghost small" id="hint">💡 Hint</button><button class="btn" id="chk">Check</button></div>' +
+    '</div></div>';
+  const ov = document.getElementById('ov');
+  const showHint = () => { if (hintShown) return; hintShown = true; S.hints++; save(); document.getElementById('hb').innerHTML = '<div class="hintbox"><b>Hint:</b> ' + V.hint + '</div>'; };
+  document.getElementById('cl').onclick = close;
+  ov.onclick = e => { if (e.target === ov) close(); };
+  document.getElementById('hint').onclick = showHint;
+  ov.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+    const pi = +b.dataset.p; picks[pi] = +b.dataset.k;
+    ov.querySelectorAll('.opt[data-p="' + pi + '"]').forEach(x => x.classList.toggle('sel', x === b));
+    ov.querySelectorAll('.opt').forEach(x => x.classList.remove('no'));
+    document.getElementById('fb').textContent = '';
+  });
+  document.getElementById('chk').onclick = () => {
+    const fb = document.getElementById('fb');
+    if (picks.some(p => p < 0)) { fb.className = 'fb bad'; fb.textContent = V.parts.length > 1 ? 'Answer every part first.' : 'Pick an answer first.'; return; }
+    const right = V.parts.map((p, pi) => picks[pi] === p.ans);
+    if (right.every(Boolean)) {
+      if (S.tries[i] === 0) S.first[i] = true;
+      S.open[i] = true; save(); showWon(i, false); return;
+    }
+    S.tries[i]++; save();
+    right.forEach((ok, pi) => { if (!ok) ov.querySelector('.opt[data-p="' + pi + '"][data-k="' + picks[pi] + '"]').classList.add('no'); });
+    const which = V.parts.length > 1 ? (right.map((ok, pi) => ok ? 'Part ' + (pi + 1) + ' is right. ' : '').join('') + 'Fix the part in red.') : '';
+    if (S.tries[i] % 2 === 1) {
+      showHint();
+      fb.className = 'fb bad'; fb.textContent = 'Not quite. Read the hint and try again. ' + which;
+    } else {
+      fb.className = 'fb bad'; fb.textContent = 'Not this time. Here comes a new question like it...';
+      document.getElementById('chk').disabled = true;
+      S.ver[i] = 1 - S.ver[i]; save();
+      setTimeout(() => openLock(i), 1500);
+    }
+  };
+}
+function close(){ ovRoot.innerHTML = ''; }
+
+function showWon(i, again){
+  const L = LOCKS[i], V = L.v[S.ver[i]];
+  ovRoot.innerHTML = '<div class="ov" id="ov"><div class="qbox won">' +
+    '<div class="big">🔓</div><h2>' + (again ? esc(L.name) + ' is open' : 'Unlocked! Write this down:') + '</h2>' +
+    '<div class="code"><span>' + S.syms[i] + '</span><span>=</span><span style="color:var(--gold)">' + S.digits[i] + '</span></div>' +
+    '<details class="work"' + (again ? ' open' : '') + '><summary>See the work</summary><div class="qtext" style="margin-top:10px;font-size:1rem">' + V.q + '</div>' +
+      '<div class="steps">' + V.steps.map(s => '<div class="st"><b>' + s[0] + '</b><span>' + s[1] + '</span></div>').join('') + '</div></details>' +
+    '<div class="row" style="margin-top:16px"><button class="btn" id="ok">Got it</button></div></div></div>';
+  const ov = document.getElementById('ov');
+  document.getElementById('ok').onclick = () => { close(); showRoom(); };
+  ov.onclick = e => { if (e.target === ov) { close(); showRoom(); } };
+}
+
+function showEnd(){
+  clearInterval(tick); startClock(); clearInterval(tick);
+  const first = S.first.filter(Boolean).length;
+  app.innerHTML = '<div class="card center end"><div style="font-size:3.4rem">⛄🏆</div><h2>' + (S.team ? esc(S.team) + ' escaped!' : 'You escaped!') + '</h2>' +
+    '<p style="color:var(--mute)">All 14 locks and all 4 doors are open. You made it out before the blizzard!</p>' +
+    '<div class="stats"><div class="stat"><b>' + fmt(S.end - S.start) + '</b><span>escape time</span></div>' +
+      '<div class="stat"><b>' + first + ' / ' + LOCKS.length + '</b><span>right on the 1st try</span></div>' +
+      '<div class="stat"><b>' + S.hints + '</b><span>hints used</span></div></div>' +
+    '<p>Show this screen to your teacher.</p>' +
+    '<div class="row"><button class="btn ghost" id="again">Play again</button><a class="btn ghost" style="text-decoration:none" href="../index.html#8th-grade">All games</a></div></div>';
+  document.getElementById('again').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
+  const c = document.createElement('div'); c.className = 'confetti';
+  const cols = ['#ffffff', '#cfeaff', '#4fd3ff', '#ffd23f', '#ff5a4d'];
+  for (let k = 0; k < 80; k++) { const p = document.createElement('i'); p.style.left = Math.random() * 100 + '%'; p.style.background = cols[k % 5]; p.style.animationDuration = 2.5 + Math.random() * 2.5 + 's'; p.style.animationDelay = Math.random() * 1.5 + 's'; c.appendChild(p); }
+  document.body.appendChild(c); setTimeout(() => c.remove(), 7000);
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && ovRoot.innerHTML) { close(); if (S) showRoom(); } });
+
+(function(){ let h = ''; for (let k = 0; k < 40; k++) { const x = (k * 37 + 11) % 100, d = 8 + (k * 7) % 10, z = .6 + ((k * 5) % 9) / 10;
+  h += '<i style="left:' + x + '%;font-size:' + z + 'rem;animation-duration:' + d + 's;animation-delay:' + (-(k * 1.3) % d).toFixed(1) + 's">❄</i>'; }
+  document.getElementById('snow').innerHTML = h; })();
+
+/* teacher shortcut: ?key shows every question with its answer and work */
+if (/[?&]key\b/.test(location.search)) {
+  app.innerHTML = '<div class="title"><h1 style="font-size:2.4rem">Answer Key</h1><p>Winter Escape Room: both versions of every lock.</p></div>' +
+    LOCKS.map(L => L.v.map((V, vi) => '<div class="card"><h3>' + esc(L.name) + ' (' + 'AB'[vi] + ') <span style="font:500 .8rem var(--mono);color:var(--mute)">' + esc(L.src) + ' &middot; ' + esc(ROOMS[L.room].name) + '</span></h3>' +
+      '<div class="qtext" style="margin-top:10px">' + V.q + '</div>' +
+      V.parts.map((p, pi) => '<p style="margin:10px 0 0"><b>' + (V.parts.length > 1 ? 'Part ' + (pi + 1) : 'Answer') + ':</b> ' + p.choices[p.ans] + '</p>').join('') +
+      '<div class="steps">' + V.steps.map(s => '<div class="st"><b>' + s[0] + '</b><span>' + s[1] + '</span></div>').join('') + '</div></div>').join('')).join('');
+} else showStart();
+</script>
+</body>
+</html>

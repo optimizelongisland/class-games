@@ -254,6 +254,11 @@ const SUBJECTS = [
     { num: 'Unit 4', name: 'Slope and Equations of a Line', blurb: 'Slope from two points, graphs and tables, slope-intercept form, horizontal and vertical lines.', color: 'blue', games: [
       { title: 'Snowball Showdown: Slope and Lines', lesson: 'Unit 4 test review', kind: 'Throwing game', mode: 'Solo or 2 players', color: 'cyan', file: '8th-unit-4-snowball-slope.html',
         about: 'Find the slope, write the equation of a line from a graph, table or two points, and more. Pick an answer (no typing), tap Hint if you get stuck, then throw snowballs at snowmen, penguins and Santa\u2019s sleigh.' }
+    ]},
+    { num: 'Unit 5', name: 'Rational and Irrational Numbers', blurb: 'Sums and products of rational and irrational numbers.', color: 'violet', games: [
+      { title: 'Winter Escape Room', lesson: 'Lessons 5B and 5C: sums and products', kind: 'Escape room', mode: 'Teams, 1 device', color: 'cyan', file: '8th-unit-5-escape-room.html',
+        about: 'Snowed in at the Ice Lodge! Solve 14 locks on sums and products of rational and irrational numbers, collect the code digits, and crack the door codes to escape 4 rooms.',
+        key: '8th-unit-5-escape-room.html?key' }
     ]}
   ]}
 ];
@@ -287,7 +292,7 @@ function render(){
         // (or a link to practice the same problems at home)
         const extras = [g.practice && ['📝 Additional Practice', 'games/' + g.practice], g.cards && ['🖨️ Print Cards', 'games/' + g.cards],
                         g.blooket && ['🏠 Blooket Homework', g.blooket, ' target="_blank" rel="noopener"'], g.home && ['🏠 Practice at Home', 'games/' + g.home],
-                        g.timer && ['⏱️ Teacher Timer', 'games/' + g.timer]].filter(Boolean);
+                        g.timer && ['⏱️ Teacher Timer', 'games/' + g.timer], g.key && ['🔑 Answer Key', 'games/' + g.key]].filter(Boolean);
         if (extras.length && g.file && !g.soon) return '<div class="card two"' + st + '>' + inner.replace('<span class="play">Play</span>',
           '<div class="acts"><a class="play" href="games/' + esc(g.file) + '">Play</a>' +
           extras.map(x => '<a class="xprac" href="' + esc(x[1]) + '"' + (x[2] || '') + '>' + x[0] + '</a>').join('') + '</div>') + '</div>';
