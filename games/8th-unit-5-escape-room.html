@@ -476,12 +476,19 @@ let S = null;
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 function load(){ try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
 function shuffle(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+/* Everything is the same on every device (same questions, answer order, symbols, digits and door order)
+   so partners on different devices can work together. A fixed seed replaces Math.random. */
+function seeded(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function sshuffle(a, seed){ const rnd = seeded(seed); a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const FIXED = (() => { const rnd = seeded(2026);
+  return { digits: LOCKS.map(() => Math.floor(rnd() * 10)), syms: sshuffle(SYMS, 55).slice(0, LOCKS.length),
+           order: ROOMS.map((_, r) => sshuffle(LOCKS.map((l, i) => i).filter(i => LOCKS[i].room === r), 100 + r)) }; })();
 function newGame(team){
-  const order = ROOMS.map((_, r) => shuffle(LOCKS.map((l, i) => i).filter(i => LOCKS[i].room === r)));
+  const order = FIXED.order;
   S = { team: team || '', start: Date.now(), end: 0, room: 0,
-        digits: LOCKS.map(() => Math.floor(Math.random() * 10)),
-        syms: shuffle(SYMS).slice(0, LOCKS.length),
-        ver: LOCKS.map(() => Math.floor(Math.random() * 2)),
+        digits: FIXED.digits.slice(),
+        syms: FIXED.syms.slice(),
+        ver: LOCKS.map(() => 0), lockout: null,
         open: LOCKS.map(() => false), first: LOCKS.map(() => false), tries: LOCKS.map(() => 0),
         doorOrder: order, doors: ROOMS.map(() => false), hints: 0 };
   save();
@@ -512,7 +519,8 @@ function showStart(){
       '<li>Open a lock and answer the question. Most locks have 2 parts: the answer, then the reason.</li>' +
       '<li>Each open lock shows a symbol and a <b>code digit</b>. Write them down!</li>' +
       '<li>When every lock in a room is open, type the digits into the door in the order the door shows.</li>' +
-      '<li>Stuck? Tap <b>Hint</b>. A wrong answer shows a hint and you try again. Wrong twice and you get a new question like it.</li>' +
+      '<li>Stuck? Tap <b>Hint</b>. Wrong once and you get a new question like it. Wrong twice and the lock freezes until your teacher comes over.</li>' +
+      '<li>Working with a partner? Everyone gets the same questions in the same order, so you can solve them together.</li>' +
     '</ol></div>' +
     '<div class="card center"><label for="team" style="display:block;font-weight:600;margin-bottom:8px">Team name (optional)</label>' +
       '<input class="team" id="team" maxlength="30" placeholder="e.g. Table 3" autocomplete="off">' +
@@ -616,7 +624,7 @@ function snowman(st, fresh, h){
 
 function askRestart(){
   ovRoot.innerHTML = '<div class="ov" id="ov"><div class="qbox center" style="max-width:520px;margin-top:12vh"><div style="font-size:3rem">↺</div><h2 style="margin:6px 0">Start over?</h2>' +
-    '<p style="font-size:1.15rem;color:var(--mute)">All the locks, door codes and the snowman will reset, and you get new code digits.</p>' +
+    '<p style="font-size:1.15rem;color:var(--mute)">All the locks, the doors and the snowman will reset.</p>' +
     '<div class="row" style="margin-top:16px"><button class="btn ghost" id="no">Cancel</button><button class="btn" id="yes">Yes, restart</button></div></div></div>';
   document.getElementById('no').onclick = close;
   document.getElementById('ov').onclick = e => { if (e.target.id === 'ov') close(); };
@@ -633,7 +641,8 @@ function openLock(i){
   const L = LOCKS[i];
   if (S.open[i]) { showWon(i, true); return; }
   const V = L.v[S.ver[i]];
-  const orders = V.parts.map(p => p.shuffle ? shuffle(p.choices.map((c, k) => k)) : p.choices.map((c, k) => k));
+  if (S.lockout != null) { showLockout(S.lockout); return; }
+  const orders = V.parts.map((p, pi) => p.shuffle ? sshuffle(p.choices.map((c, k) => k), 7 + i * 31 + S.ver[i] * 11 + pi * 5) : p.choices.map((c, k) => k));
   const picks = V.parts.map(() => -1);
   let hintShown = false;
   ovRoot.innerHTML = '<div class="ov" id="ov"><div class="qbox" role="dialog" aria-modal="true" aria-label="' + esc(L.name) + '">' +
@@ -641,6 +650,7 @@ function openLock(i){
     '<div class="qtext">' + V.q + '</div>' +
     V.parts.map((p, pi) => '<div class="part"><div class="lab">' + (V.parts.length > 1 ? 'Part ' + (pi + 1) : 'Your answer') + '</div><div class="pq">' + p.pq + '</div>' +
       '<div class="ch' + (p.two ? ' two' : p.four ? ' four' : '') + '">' + orders[pi].map(k => '<button class="opt" data-p="' + pi + '" data-k="' + k + '">' + p.choices[k] + '</button>').join('') + '</div></div>').join('') +
+    (S.tries[i] === 1 ? '<div class="fb" style="color:#ffe9a6;margin-top:10px">This is your 2nd try. One more wrong answer and the lock freezes until your teacher comes over.</div>' : '') +
     '<div id="hb"></div><div class="fb" id="fb"></div>' +
     '<div class="qact"><button class="btn ghost small" id="hint">💡 Hint</button><button class="btn" id="chk">Check</button></div>' +
     '</div></div>';
@@ -666,18 +676,43 @@ function openLock(i){
     S.tries[i]++; save();
     right.forEach((ok, pi) => { if (!ok) ov.querySelector('.opt[data-p="' + pi + '"][data-k="' + picks[pi] + '"]').classList.add('no'); });
     const which = V.parts.length > 1 ? (right.map((ok, pi) => ok ? 'Part ' + (pi + 1) + ' is right. ' : '').join('') + 'Fix the part in red.') : '';
-    if (S.tries[i] % 2 === 1) {
-      showHint();
-      fb.className = 'fb bad'; fb.textContent = 'Not quite. Read the hint and try again. ' + which;
+    document.getElementById('chk').disabled = true;
+    ov.querySelectorAll('.opt').forEach(x => x.disabled = true);
+    if (S.tries[i] === 1) {
+      // wrong on the 1st try: a new question like it (everyone gets the same 2nd question)
+      fb.className = 'fb bad'; fb.textContent = 'Not quite. Here is another question like it to try...';
+      S.ver[i] = 1; save();
+      setTimeout(() => openLock(i), 1800);
     } else {
-      fb.className = 'fb bad'; fb.textContent = 'Not this time. Here comes a new question like it...';
-      document.getElementById('chk').disabled = true;
-      S.ver[i] = 1 - S.ver[i]; save();
-      setTimeout(() => openLock(i), 1500);
+      // wrong on the 2nd try: frozen until the teacher types the code
+      fb.className = 'fb bad'; fb.textContent = 'Not quite...';
+      S.lockout = i; save();
+      setTimeout(() => showLockout(i), 900);
     }
   };
 }
-function close(){ ovRoot.innerHTML = ''; }
+function close(){ if (S && S.lockout != null) return; ovRoot.innerHTML = ''; }
+
+/* lockout: the teacher comes over and types the code. The code is stored backwards so it isn't plain in the page. */
+const TCODE = '3l5u';
+function showLockout(i){
+  ovRoot.innerHTML = '<div class="ov lockout" id="ov"><div class="qbox center" style="max-width:600px;margin-top:8vh">' +
+    '<div style="font-size:4.5rem;line-height:1">🥶🔒</div><h2 style="font-size:2rem;margin:10px 0 4px">Frozen!</h2>' +
+    '<p style="font-size:1.3rem;margin:0">' + esc(LOCKS[i].name) + ' froze after 2 wrong answers.</p>' +
+    '<p style="font-size:1.5rem;font-weight:800;color:var(--gold);margin:14px 0">✋ Raise your hand and call your teacher over.</p>' +
+    '<label for="tc" style="display:block;color:var(--mute);margin-top:14px">Teacher code</label>' +
+    '<input class="team" id="tc" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" style="text-align:center;margin-top:6px;width:min(100%,240px)">' +
+    '<div class="row" style="margin-top:14px"><button class="btn" id="unf">Unfreeze</button></div><div class="msg bad" id="tmsg"></div></div></div>';
+  const go = () => {
+    const v = document.getElementById('tc').value.trim().toLowerCase();
+    if (v.split('').reverse().join('') === TCODE) {
+      S.lockout = null; S.tries[i] = 1; save(); ovRoot.innerHTML = ''; openLock(i);
+      setTimeout(() => { const h = document.getElementById('hint'); if (h) h.click(); }, 50);
+    } else { document.getElementById('tmsg').textContent = 'That is not the teacher code.'; document.getElementById('tc').value = ''; }
+  };
+  document.getElementById('unf').onclick = go;
+  document.getElementById('tc').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
 
 function showWon(i, again){
   const L = LOCKS[i], V = L.v[S.ver[i]];
@@ -709,13 +744,18 @@ function showEnd(){
   document.body.appendChild(c); setTimeout(() => c.remove(), 7000);
 }
 
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && ovRoot.innerHTML) { close(); if (S) showRoom(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && ovRoot.innerHTML && !(S && S.lockout != null)) { close(); if (S) showRoom(); } });
 
 (function(){ let h = ''; for (let k = 0; k < 40; k++) { const x = (k * 37 + 11) % 100, d = 8 + (k * 7) % 10, z = .6 + ((k * 5) % 9) / 10;
   h += '<i style="left:' + x + '%;font-size:' + z + 'rem;animation-duration:' + d + 's;animation-delay:' + (-(k * 1.3) % d).toFixed(1) + 's">❄</i>'; }
   document.getElementById('snow').innerHTML = h; })();
 
-showStart();
+(function init(){
+  const saved = load();
+  if (saved && !saved.end && saved.lockout != null && saved.open && saved.open.length === LOCKS.length) {
+    S = saved; startClock(); showRoom(S.room); showLockout(S.lockout); return; }
+  showStart();
+})();
 </script>
 </body>
 </html>
