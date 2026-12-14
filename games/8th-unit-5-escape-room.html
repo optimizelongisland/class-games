@@ -66,10 +66,15 @@ h1,h2,h3{font-family:var(--disp);margin:0}
 input.team{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:min(100%,340px);font-size:1.05rem}
 
 /* room map at the top of each room */
-.map{display:flex;gap:6px;justify-content:center;margin:6px 0 2px;flex-wrap:wrap}
-.map span{font:600 .75rem var(--mono);padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--mute)}
-.map span.on{background:var(--gold);color:#2a1d00;border-color:var(--gold)}
-.map span.done{color:var(--green);border-color:var(--green)}
+.nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin:6px 0 2px}
+.nav #back{justify-self:start}
+.nav #restart{justify-self:end}
+.map{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.map button{font:600 .8rem var(--mono);padding:5px 12px;border-radius:999px;border:1px solid var(--line);color:var(--mute);background:transparent}
+.map button.on{background:var(--gold);color:#2a1d00;border-color:var(--gold)}
+.map button.done{color:var(--green);border-color:var(--green)}
+.map button:disabled{opacity:.5;cursor:not-allowed}
+@media (max-width:640px){.nav{grid-template-columns:1fr 1fr}.nav .map{grid-column:1 / -1;order:-1}}
 .roomhead{text-align:center;margin:10px 0 4px}
 .roomhead h2{font:700 clamp(1.9rem,6vw,2.7rem) 'Mountains of Christmas',var(--disp)}
 .roomhead p{color:var(--mute);margin:6px 0 0;font-size:1.15rem}
@@ -513,16 +518,21 @@ function showStart(){
       '<input class="team" id="team" maxlength="30" placeholder="e.g. Table 3" autocomplete="off">' +
       '<div class="row" style="margin-top:16px"><button class="btn" id="go">Start the escape</button>' +
       (canResume ? '<button class="btn ghost" id="resume">Keep going (' + saved.open.filter(Boolean).length + ' of ' + LOCKS.length + ' locks open)</button>' : '') + '</div></div>';
-  document.getElementById('go').onclick = () => { newGame(document.getElementById('team').value.trim()); startClock(); showRoom(); };
-  if (canResume) document.getElementById('resume').onclick = () => { S = saved; startClock(); showRoom(); };
+  document.getElementById('go').onclick = () => { newGame(document.getElementById('team').value.trim()); startClock(); showRoom(0); };
+  if (canResume) document.getElementById('resume').onclick = () => { S = saved; startClock(); showRoom(S.room); };
 }
 
 function lockIdx(r){ return LOCKS.map((l, i) => i).filter(i => LOCKS[i].room === r); }
 
-function showRoom(){
-  const r = S.room, room = ROOMS[r], ids = lockIdx(r), allOpen = ids.every(i => S.open[i]);
+let VIEW = 0; // the room on screen (Back lets a team look at rooms they already escaped)
+function showRoom(v){
+  if (typeof v === 'number') VIEW = v;
+  if (VIEW > S.room) VIEW = S.room;
+  const r = VIEW, room = ROOMS[r], ids = lockIdx(r), allOpen = ids.every(i => S.open[i]), done = S.doors[r];
   app.innerHTML =
-    '<div class="map">' + ROOMS.map((x, i) => '<span class="' + (i === r ? 'on' : S.doors[i] ? 'done' : '') + '">Room ' + (i + 1) + '</span>').join('') + '</div>' +
+    '<div class="nav">' + (r > 0 ? '<button class="btn ghost small" id="back">&larr; Back to Room ' + r + '</button>' : '<span></span>') +
+      '<div class="map">' + ROOMS.map((x, i) => '<button data-r="' + i + '" class="' + (i === r ? 'on' : S.doors[i] ? 'done' : '') + '"' + (i > S.room ? ' disabled' : '') + '>Room ' + (i + 1) + '</button>').join('') + '</div>' +
+      '<button class="btn ghost small" id="restart">↺ Restart</button></div>' +
     '<div class="roomhead"><div class="ri">' + room.icon + '</div><h2>' + esc(room.name) + '</h2><p>' + esc(room.lesson) + ' &middot; ' + esc(room.blurb) + '</p></div>' +
     '<div class="locks">' + ids.map(i => {
       const L = LOCKS[i], o = S.open[i];
@@ -530,14 +540,20 @@ function showRoom(){
         '<div class="nm">' + esc(L.name) + '</div>' +
         (o ? '<div class="dig">' + S.syms[i] + ' = <b>' + S.digits[i] + '</b></div>' : '<div class="dig" style="color:var(--mute)">tap to solve</div>') + '</button>';
     }).join('') + '</div>' +
-    '<div class="lower"><div class="door' + (allOpen ? ' ready' : '') + '" id="door"><h3>🚪 Door code</h3>' +
+    '<div class="lower">' + (done ? '<div class="door ready"><h3>🚪 This door is open</h3><p style="font-size:1.15rem;margin:10px 0 0">You already escaped this room. The code was <b style="font:600 1.4rem var(--mono);color:var(--gold)">' + S.doorOrder[r].map(i => S.digits[i]).join(' ') + '</b>.</p>' +
+      '<div class="row" style="margin-top:18px"><button class="btn" id="fwd">Go to Room ' + (S.room + 1) + ' &rarr;</button></div></div>' :
+      '<div class="door' + (allOpen ? ' ready' : '') + '" id="door"><h3>🚪 Door code</h3>' +
       '<p style="color:var(--mute);margin:6px 0 0">' + (allOpen ? 'Type the digits in this order:' : 'Open all ' + ids.length + ' locks first. The door wants the digits in this order:') + '</p>' +
       '<div class="order" id="slots">' + S.doorOrder[r].map(i => '<div class="slot"><span class="s">' + S.syms[i] + '</span><span class="d"></span></div>').join('') + '</div>' +
       '<div class="pad">' + [1,2,3,4,5,6,7,8,9].map(n => '<button data-n="' + n + '"' + (allOpen ? '' : ' disabled') + '>' + n + '</button>').join('') +
         '<button data-n="clr"' + (allOpen ? '' : ' disabled') + ' style="font-size:.9rem">Clear</button><button data-n="0"' + (allOpen ? '' : ' disabled') + '>0</button><button data-n="ok"' + (allOpen ? '' : ' disabled') + ' style="font-size:.9rem;color:var(--gold)">Enter</button></div>' +
-      '<div class="msg" id="dmsg"></div></div>' +
+      '<div class="msg" id="dmsg"></div></div>') +
     '<div class="smcard sm"><h3>⛄ Our snowman</h3><p>Escape a room to add to him!</p>' + snowman(stage(), -1, 230) + '</div></div>';
   app.querySelectorAll('.lock').forEach(b => b.onclick = () => openLock(+b.dataset.i));
+  if (r > 0) document.getElementById('back').onclick = () => showRoom(r - 1);
+  app.querySelectorAll('.map button').forEach(b => b.onclick = () => showRoom(+b.dataset.r));
+  document.getElementById('restart').onclick = askRestart;
+  if (done) { document.getElementById('fwd').onclick = () => showRoom(S.room); window.scrollTo({ top: 0 }); return; }
   let typed = '';
   const slots = () => app.querySelectorAll('#slots .d').forEach((d, k) => d.textContent = typed[k] || '');
   app.querySelectorAll('.pad button').forEach(b => b.onclick = () => {
@@ -598,8 +614,17 @@ function snowman(st, fresh, h){
   return g + '</svg>';
 }
 
+function askRestart(){
+  ovRoot.innerHTML = '<div class="ov" id="ov"><div class="qbox center" style="max-width:520px;margin-top:12vh"><div style="font-size:3rem">↺</div><h2 style="margin:6px 0">Start over?</h2>' +
+    '<p style="font-size:1.15rem;color:var(--mute)">All the locks, door codes and the snowman will reset, and you get new code digits.</p>' +
+    '<div class="row" style="margin-top:16px"><button class="btn ghost" id="no">Cancel</button><button class="btn" id="yes">Yes, restart</button></div></div></div>';
+  document.getElementById('no').onclick = close;
+  document.getElementById('ov').onclick = e => { if (e.target.id === 'ov') close(); };
+  document.getElementById('yes').onclick = () => { close(); const t = S.team; newGame(t); startClock(); showRoom(0); };
+}
+
 function nextRoom(){
-  if (S.room < ROOMS.length - 1) { S.room++; save(); showRoom(); }
+  if (S.room < ROOMS.length - 1) { S.room++; save(); showRoom(S.room); }
   else { S.end = Date.now(); save(); showEnd(); }
 }
 
