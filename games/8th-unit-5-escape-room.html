@@ -715,14 +715,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && ovRoot.inn
   h += '<i style="left:' + x + '%;font-size:' + z + 'rem;animation-duration:' + d + 's;animation-delay:' + (-(k * 1.3) % d).toFixed(1) + 's">❄</i>'; }
   document.getElementById('snow').innerHTML = h; })();
 
-/* teacher shortcut: ?key shows every question with its answer and work */
-if (/[?&]key\b/.test(location.search)) {
-  app.innerHTML = '<div class="title"><h1 style="font-size:2.4rem">Answer Key</h1><p>Winter Escape Room: both versions of every lock.</p></div>' +
-    LOCKS.map(L => L.v.map((V, vi) => '<div class="card"><h3>' + esc(L.name) + ' (' + 'AB'[vi] + ') <span style="font:500 .8rem var(--mono);color:var(--mute)">' + esc(L.src) + ' &middot; ' + esc(ROOMS[L.room].name) + '</span></h3>' +
-      '<div class="qtext" style="margin-top:10px">' + V.q + '</div>' +
-      V.parts.map((p, pi) => '<p style="margin:10px 0 0"><b>' + (V.parts.length > 1 ? 'Part ' + (pi + 1) : 'Answer') + ':</b> ' + p.choices[p.ans] + '</p>').join('') +
-      '<div class="steps">' + V.steps.map(s => '<div class="st"><b>' + s[0] + '</b><span>' + s[1] + '</span></div>').join('') + '</div></div>').join('')).join('');
-} else showStart();
+showStart();
 </script>
 </body>
 </html>
