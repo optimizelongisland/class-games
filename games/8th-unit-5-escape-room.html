@@ -172,7 +172,7 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:46px;z-inde
 .sm .pop2{transform-box:fill-box;transform-origin:50% 50%;animation:pop .6s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes pop{0%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}
 @media (prefers-reduced-motion:reduce){.sm .pop,.sm .pop2{animation:none}}
-.lower{display:grid;grid-template-columns:1fr 260px;gap:18px;align-items:stretch;margin-top:20px}
+.lower{display:grid;grid-template-columns:1fr 360px;gap:18px;align-items:stretch;margin-top:20px}
 .lower .door{margin-top:0}
 .smcard{border:2px solid #9fd0ff;border-radius:20px;background:var(--bg);padding:14px;text-align:center}
 .smcard h3{font-size:1.25rem}
@@ -548,7 +548,7 @@ function showRoom(v){
       '<div class="pad">' + [1,2,3,4,5,6,7,8,9].map(n => '<button data-n="' + n + '"' + (allOpen ? '' : ' disabled') + '>' + n + '</button>').join('') +
         '<button data-n="clr"' + (allOpen ? '' : ' disabled') + ' style="font-size:.9rem">Clear</button><button data-n="0"' + (allOpen ? '' : ' disabled') + '>0</button><button data-n="ok"' + (allOpen ? '' : ' disabled') + ' style="font-size:.9rem;color:var(--gold)">Enter</button></div>' +
       '<div class="msg" id="dmsg"></div></div>') +
-    '<div class="smcard sm"><h3>⛄ Our snowman</h3><p>Escape a room to add to him!</p>' + snowman(stage(), -1, 230) + '</div></div>';
+    '<div class="smcard sm"><h3>⛄ Our snowman</h3><p>Escape a room to add to him!</p>' + snowman(stage(), -1, 400) + '</div></div>';
   app.querySelectorAll('.lock').forEach(b => b.onclick = () => openLock(+b.dataset.i));
   if (r > 0) document.getElementById('back').onclick = () => showRoom(r - 1);
   app.querySelectorAll('.map button').forEach(b => b.onclick = () => showRoom(+b.dataset.r));
@@ -578,7 +578,7 @@ function showSnowman(r){
   const last = r === ROOMS.length - 1;
   ovRoot.innerHTML = '<div class="ov" id="ov"><div class="qbox center smwin sm">' +
     '<h2>Room ' + (r + 1) + ' escaped!</h2><p>Your snowman gets ' + SM_ADD[r] + '.</p>' +
-    snowman(r + 1, r + 1, 300) +
+    snowman(r + 1, r + 1, 480) +
     (last ? '<p><b>The snowman is done!</b></p>' : '') +
     '<div class="row" style="margin-top:14px"><button class="btn" id="ok">' + (last ? 'Finish the escape' : 'On to Room ' + (r + 2)) + '</button></div></div></div>';
   document.getElementById('ok').onclick = () => { close(); nextRoom(); };
@@ -695,7 +695,7 @@ function showWon(i, again){
 function showEnd(){
   clearInterval(tick); startClock(); clearInterval(tick);
   const first = S.first.filter(Boolean).length;
-  app.innerHTML = '<div class="card center end"><div class="sm">' + snowman(4, -1, 260) + '</div><h2>' + (S.team ? esc(S.team) + ' escaped!' : 'You escaped!') + '</h2>' +
+  app.innerHTML = '<div class="card center end"><div class="sm">' + snowman(4, -1, 420) + '</div><h2>' + (S.team ? esc(S.team) + ' escaped!' : 'You escaped!') + '</h2>' +
     '<p style="color:var(--mute)">All 14 locks and all 4 doors are open. You made it out before the blizzard!</p>' +
     '<div class="stats"><div class="stat"><b>' + fmt(S.end - S.start) + '</b><span>escape time</span></div>' +
       '<div class="stat"><b>' + first + ' / ' + LOCKS.length + '</b><span>right on the 1st try</span></div>' +
