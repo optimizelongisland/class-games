@@ -157,6 +157,20 @@ input.team{background:var(--bg2);border:1px solid var(--line);border-radius:12px
 body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:46px;z-index:0;pointer-events:none;
   background:radial-gradient(ellipse 90px 30px at 50% 100%,#e6f3ff 98%,transparent 100%) 0 100%/180px 46px repeat-x,
              radial-gradient(ellipse 70px 22px at 50% 100%,#cfe6fb 98%,transparent 100%) 90px 100%/180px 40px repeat-x}
+/* snowman that grows: rooms 1-3 add a snowball, room 4 adds hat, arms, carrot and coal */
+.sm svg{display:block;margin:0 auto;overflow:visible}
+.sm .pop{transform-box:fill-box;transform-origin:50% 100%;animation:pop .7s cubic-bezier(.3,1.6,.5,1) both}
+.sm .pop2{transform-box:fill-box;transform-origin:50% 50%;animation:pop .6s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes pop{0%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){.sm .pop,.sm .pop2{animation:none}}
+.lower{display:grid;grid-template-columns:1fr 260px;gap:18px;align-items:stretch;margin-top:20px}
+.lower .door{margin-top:0}
+.smcard{border:2px solid #9fd0ff;border-radius:20px;background:var(--bg);padding:14px;text-align:center}
+.smcard h3{font-size:1.25rem}
+.smcard p{margin:4px 0 8px;color:var(--mute);font-size:.95rem}
+@media (max-width:720px){.lower{grid-template-columns:1fr}}
+.smwin h2{font:700 clamp(2rem,7vw,3rem) 'Mountains of Christmas',var(--disp);color:#fff;text-shadow:0 3px 0 #2d6bb3}
+.smwin p{font-size:1.2rem;margin:6px 0 0}
 /* falling snow */
 .snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
 .snow i{position:absolute;top:-12px;color:#fff;opacity:.8;animation:snow linear infinite}
@@ -512,12 +526,13 @@ function showRoom(){
         '<div class="nm">' + esc(L.name) + '</div>' +
         (o ? '<div class="dig">' + S.syms[i] + ' = <b>' + S.digits[i] + '</b></div>' : '<div class="dig" style="color:var(--mute)">tap to solve</div>') + '</button>';
     }).join('') + '</div>' +
-    '<div class="door' + (allOpen ? ' ready' : '') + '" id="door"><h3>🚪 Door code</h3>' +
+    '<div class="lower"><div class="door' + (allOpen ? ' ready' : '') + '" id="door"><h3>🚪 Door code</h3>' +
       '<p style="color:var(--mute);margin:6px 0 0">' + (allOpen ? 'Type the digits in this order:' : 'Open all ' + ids.length + ' locks first. The door wants the digits in this order:') + '</p>' +
       '<div class="order" id="slots">' + S.doorOrder[r].map(i => '<div class="slot"><span class="s">' + S.syms[i] + '</span><span class="d"></span></div>').join('') + '</div>' +
       '<div class="pad">' + [1,2,3,4,5,6,7,8,9].map(n => '<button data-n="' + n + '"' + (allOpen ? '' : ' disabled') + '>' + n + '</button>').join('') +
         '<button data-n="clr"' + (allOpen ? '' : ' disabled') + ' style="font-size:.9rem">Clear</button><button data-n="0"' + (allOpen ? '' : ' disabled') + '>0</button><button data-n="ok"' + (allOpen ? '' : ' disabled') + ' style="font-size:.9rem;color:var(--gold)">Enter</button></div>' +
-      '<div class="msg" id="dmsg"></div></div>';
+      '<div class="msg" id="dmsg"></div></div>' +
+    '<div class="smcard sm"><h3>⛄ Our snowman</h3><p>Escape a room to add to him!</p>' + snowman(stage(), -1, 230) + '</div></div>';
   app.querySelectorAll('.lock').forEach(b => b.onclick = () => openLock(+b.dataset.i));
   let typed = '';
   const slots = () => app.querySelectorAll('#slots .d').forEach((d, k) => d.textContent = typed[k] || '');
@@ -527,13 +542,56 @@ function showRoom(){
     if (n === 'ok') {
       const want = S.doorOrder[r].map(i => S.digits[i]).join('');
       if (typed.length < want.length) { msg.className = 'msg bad'; msg.textContent = 'Type all ' + want.length + ' digits first.'; return; }
-      if (typed === want) { S.doors[r] = true; msg.className = 'msg good'; msg.textContent = 'The door swings open!'; save(); setTimeout(nextRoom, 900); }
+      if (typed === want) { S.doors[r] = true; msg.className = 'msg good'; msg.textContent = 'The door swings open!'; save(); setTimeout(() => showSnowman(r), 700); }
       else { msg.className = 'msg bad'; msg.textContent = 'Wrong code. Match each symbol to its digit on the locks.'; const d = document.getElementById('door'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); typed = ''; slots(); }
       return;
     }
     if (typed.length < S.doorOrder[r].length) { typed += n; slots(); }
   });
   window.scrollTo({ top: 0 });
+}
+
+const SM_ADD = ['a big snowball for the bottom', 'a snowball for the middle', 'a snowball for the head',
+  'a hat, stick arms, a carrot nose, and coal for the eyes, mouth and buttons'];
+function stage(){ return S.doors.filter(Boolean).length; }
+function showSnowman(r){
+  const last = r === ROOMS.length - 1;
+  ovRoot.innerHTML = '<div class="ov" id="ov"><div class="qbox center smwin sm">' +
+    '<h2>Room ' + (r + 1) + ' escaped!</h2><p>Your snowman gets ' + SM_ADD[r] + '.</p>' +
+    snowman(r + 1, r + 1, 300) +
+    (last ? '<p><b>The snowman is done!</b></p>' : '') +
+    '<div class="row" style="margin-top:14px"><button class="btn" id="ok">' + (last ? 'Finish the escape' : 'On to Room ' + (r + 2)) + '</button></div></div></div>';
+  document.getElementById('ok').onclick = () => { close(); nextRoom(); };
+}
+
+/* stage 0-4 pieces; fresh = the piece that just got added (it pops in); h = height in px */
+function snowman(st, fresh, h){
+  const P = n => n === fresh ? (n === 4 ? ' class="pop2"' : ' class="pop"') : '';
+  const ball = (cx, cy, r, n) => st >= n
+    ? '<g' + P(n) + '><circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="url(#snowg)" stroke="#b9d6f2" stroke-width="2"/></g>'
+    : '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="#5a83b8" stroke-width="2" stroke-dasharray="6 6"/>';
+  let g = '<svg viewBox="0 0 200 280" width="' + Math.round(h * 200 / 280) + '" height="' + h + '" role="img" aria-label="Snowman, ' + st + ' of 4 rooms">' +
+    '<defs><radialGradient id="snowg" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d6e9fb"/></radialGradient></defs>' +
+    '<ellipse cx="100" cy="262" rx="80" ry="12" fill="#e6f3ff" opacity=".9"/>' +
+    ball(100, 212, 52, 1) + ball(100, 132, 40, 2) + ball(100, 70, 30, 3);
+  if (st >= 4) {
+    g += '<g' + P(4) + '>' +
+      // stick arms
+      '<path d="M64 128 L22 98 M36 108 L26 90 M36 108 L18 112" stroke="#6b4423" stroke-width="5" stroke-linecap="round" fill="none"/>' +
+      '<path d="M136 128 L178 98 M164 108 L174 90 M164 108 L182 112" stroke="#6b4423" stroke-width="5" stroke-linecap="round" fill="none"/>' +
+      // scarf
+      '<path d="M72 96 Q100 108 128 96 L128 106 Q100 118 72 106 Z" fill="#e23b3b"/><rect x="110" y="102" width="12" height="30" rx="3" fill="#c92e2e"/>' +
+      // hat
+      '<rect x="66" y="40" width="68" height="8" rx="3" fill="#1d1d24"/><rect x="78" y="4" width="44" height="38" rx="4" fill="#1d1d24"/><rect x="78" y="30" width="44" height="7" fill="#e23b3b"/>' +
+      // coal eyes, carrot, coal mouth
+      '<circle cx="89" cy="64" r="4" fill="#1d1d24"/><circle cx="111" cy="64" r="4" fill="#1d1d24"/>' +
+      '<path d="M100 72 L128 77 L100 79 Z" fill="#ff8a1f"/>' +
+      [[86,84],[92,88],[100,89],[108,88],[114,84]].map(c => '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="2.6" fill="#1d1d24"/>').join('') +
+      // coal buttons
+      [120, 138, 156].map(y => '<circle cx="100" cy="' + y + '" r="4.5" fill="#1d1d24"/>').join('') +
+      '</g>';
+  }
+  return g + '</svg>';
 }
 
 function nextRoom(){
@@ -608,7 +666,7 @@ function showWon(i, again){
 function showEnd(){
   clearInterval(tick); startClock(); clearInterval(tick);
   const first = S.first.filter(Boolean).length;
-  app.innerHTML = '<div class="card center end"><div style="font-size:3.4rem">⛄🏆</div><h2>' + (S.team ? esc(S.team) + ' escaped!' : 'You escaped!') + '</h2>' +
+  app.innerHTML = '<div class="card center end"><div class="sm">' + snowman(4, -1, 260) + '</div><h2>' + (S.team ? esc(S.team) + ' escaped!' : 'You escaped!') + '</h2>' +
     '<p style="color:var(--mute)">All 14 locks and all 4 doors are open. You made it out before the blizzard!</p>' +
     '<div class="stats"><div class="stat"><b>' + fmt(S.end - S.start) + '</b><span>escape time</span></div>' +
       '<div class="stat"><b>' + first + ' / ' + LOCKS.length + '</b><span>right on the 1st try</span></div>' +
