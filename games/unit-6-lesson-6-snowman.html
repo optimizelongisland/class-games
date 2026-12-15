@@ -363,13 +363,29 @@ function factorSteps(e){ return e.split ? ['##Step 1: Find the factor', '1 '+(e.
 
 // Level 1: given an equation, growth or decay? (Lesson 7 #1 / Unit 6 review format)
 function makeL1(force){
-  const g = force ? force.g : Math.random() < .5, e = makeEq(g), b = e.b;
-  const choices = g ? ['Exponential growth, because '+b+' > 1.', 'Exponential decay, because '+b+' > 1.', 'Exponential decay, because '+e.d+' < 1.', 'Exponential growth, because '+num(e.P)+' > 1.']
-                    : ['Exponential decay, because '+b+' < 1.', 'Exponential growth, because '+b+' < 1.', 'Exponential growth, because '+e.d+' < 1.', 'Exponential growth, because '+num(e.P)+' > 1.'];
-  if (!g && e.d === b) choices[2] = 'Exponential growth, because '+num(e.P)+' is the starting amount.';
+  const g = force ? force.g : Math.random() < .5, e = makeEq(g), b = e.b, d = e.d;
+  let choices, why;
+  if (e.split){
+    // written as 1 + r or 1 − r: reason with "1 plus" / "1 minus" instead of the computed factor
+    choices = g ? ['Exponential growth, because it is 1 plus '+d+', so the growth factor is greater than 1.',
+                   'Exponential decay, because it is 1 plus '+d+', so the decay factor is less than 1.',
+                   'Exponential growth, because it is 1 plus '+d+', so the growth factor is less than 1.',
+                   'Exponential decay, because '+d+' is less than 1.']
+                : ['Exponential decay, because it is 1 minus '+d+', so the decay factor is less than 1.',
+                   'Exponential growth, because it is 1 minus '+d+', so the growth factor is greater than 1.',
+                   'Exponential decay, because it is 1 minus '+d+', so the decay factor is greater than 1.',
+                   'Exponential growth, because '+num(e.P)+' is greater than 1.'];
+    why = ['##Step 1: Look inside the parentheses', g ? '1 plus '+d : '1 minus '+d,
+           '##Step 2: Decide', g ? '1 plus → the growth factor is greater than 1 → exponential growth' : '1 minus → the decay factor is less than 1 → exponential decay'];
+  } else {
+    choices = g ? ['Exponential growth, because '+b+' > 1.', 'Exponential decay, because '+b+' > 1.', 'Exponential decay, because '+d+' < 1.', 'Exponential decay, because '+num(e.P)+' is the starting amount.']
+                : ['Exponential decay, because '+b+' < 1.', 'Exponential growth, because '+b+' < 1.', 'Exponential growth, because '+d+' < 1.', 'Exponential growth, because '+num(e.P)+' > 1.'];
+    why = factorSteps(e).concat(['##Step 2: Compare it to 1', b+(g ? ' > 1' : ' < 1'), '##Step 3: Decide', g ? 'greater than 1 → exponential growth' : 'between 0 and 1 → exponential decay']);
+  }
   return mcq({lvl:1, g, tag:'Growth or decay?', html:'Given '+e.html+'<span class="ask">Is this exponential growth or exponential decay?</span>', choices,
-    hint:['Find the factor (the number in the parentheses that is raised to the power).', 'Factor greater than 1 → growth', 'Factor between 0 and 1 → decay'],
-    why: factorSteps(e).concat(['##Step 2: Compare it to 1', b+(g ? ' > 1' : ' < 1'), '##Step 3: Decide', g ? 'greater than 1 → exponential growth' : 'between 0 and 1 → exponential decay'])});
+    hint: e.split ? ['Look inside the parentheses.', '1 plus → growth factor greater than 1 → growth', '1 minus → decay factor less than 1 → decay']
+                  : ['Find the factor (the number in the parentheses that is raised to the power).', 'Factor greater than 1 → growth', 'Factor between 0 and 1 → decay'],
+    why});
 }
 
 // Level 2: growth or decay AND the rate (percent) of change, choices in the packet's order
