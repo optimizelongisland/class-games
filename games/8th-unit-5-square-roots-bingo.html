@@ -77,7 +77,7 @@ h1 .b{background:linear-gradient(90deg,#2a9fd8,#5d7cf2,#8a6cf0);-webkit-backgrou
 .work .tx{grid-column:2 / 5;font-size:.7em;font-weight:500;color:var(--fg)}
 .work .fin{background:var(--tc);color:var(--ink);padding:.05em .3em;border-radius:.3em}
 .work .fin.l{justify-self:end}.work .fin.r{justify-self:start}
-.work .ps{color:#2a9fd8}
+.work .ps{display:inline-block;line-height:.9;background:#ffe14d;color:#0d2340;border-radius:.15em;padding:.02em .12em 0}
 
 .sqbtn{background:#fff;color:var(--dk);border:2px solid var(--dk);border-radius:12px;padding:10px 16px;font:700 1rem var(--display)}
 .sqbtn[aria-expanded="true"]{background:var(--dk);color:#fff}
@@ -141,7 +141,7 @@ const Q = NUMS.map((n, i) => {
   const src = i < 18 ? 'Packet page ' + (24 + Math.floor(i / 6)) + ', #' + (i + 1) : 'New problem';
   /* two steps: split the root, then the answer */
   let steps;
-  if (r === 1) steps = [rt(c + ' × ' + c), String(c)];
+  if (r === 1) steps = [rt('<span class="ps">' + c + ' × ' + c + '</span>'), String(c)];
   else if (c === 1) steps = [rt(primes(n).join(' × ')), rt(n)];
   else steps = [rt('<span class="ps">' + c * c + '</span>') + ' × ' + rt(r), c + rt(r)];
   return { n, src, steps };
