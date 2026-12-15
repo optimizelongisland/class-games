@@ -22,7 +22,8 @@ button{font-family:var(--body);cursor:pointer}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
 /* square root sign: one stroke that joins the top bar */
-.rt{--t:.07em;display:inline-flex;align-items:stretch;white-space:nowrap;vertical-align:-.1em}
+.rt{--t:.07em;display:inline-flex;align-items:baseline;white-space:nowrap}
+.rt>svg{align-self:stretch}
 .rt>svg{width:.55em;flex:none;overflow:visible;margin-right:-1px}
 .rt>svg path{fill:none;stroke:currentColor;stroke-width:var(--t);vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .rt>span{border-top:var(--t) solid currentColor;padding:.08em .1em 0 .05em;line-height:1.05}
