@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four in a Row: Growth and Decay</title>
+<!-- Unit 6 Lesson 6 (Algebra): exponential growth and decay.
+     Questions follow the four card types on the Lesson 5 "Winter Wonderland" exponential decay scavenger hunt,
+     with new numbers and a mix of increase (growth) and decrease (decay).
+     Two devices pair with a 4-letter code (PeerJS, same as Battle My Math Ship); both boards update live.
+     "Play on one device" lets two partners share a screen. -->
+<style>
+  :root{
+    --navy:#0b2545; --navy2:#13315c; --ice1:#d9f0fb; --ice2:#8fc9e6; --ink:#10223a; --line:#c5d1de;
+    --p1:#d62839; --p1d:#9b1c28; --p2:#1f8a4c; --p2d:#13633a; --gold:#f4a261; --bad:#c1121f; --good:#14532d;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(#0b2545,#134074 60%,#1d5a96);color:var(--ink);min-height:100vh}
+  header{color:#fff;text-align:center;padding:14px 12px 4px}
+  header h1{margin:0;font-size:clamp(1.4rem,4vw,2.2rem);letter-spacing:.04em}
+  header h1 small{font-size:.45em;display:block;letter-spacing:.3em;color:#a9def9}
+  main{max-width:1060px;margin:0 auto;padding:10px 14px 60px}
+  .card{background:#fff;border-radius:14px;padding:18px;box-shadow:0 6px 20px rgba(0,0,0,.25);margin-bottom:14px}
+  .center{max-width:480px;margin:20px auto}
+  label{font-weight:600;display:block;margin:10px 0 4px}
+  input[type=text]{width:100%;padding:12px;font-size:1.1rem;border:2px solid var(--line);border-radius:10px}
+  input[type=text]:focus{outline:none;border-color:var(--navy2)}
+  button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:12px 18px;background:var(--navy2);color:#fff;cursor:pointer}
+  button:hover:not(:disabled){background:var(--navy)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.alt{background:var(--gold);color:#3b1f00}
+  button.ghost{background:#e7edf3;color:var(--ink)}
+  button.ghost:hover:not(:disabled){background:#d3dde8}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row>*{flex:1}
+  .or{text-align:center;color:#667;margin:14px 0 4px;font-weight:600}
+  .code{font-size:3rem;letter-spacing:.3em;font-weight:800;text-align:center;color:var(--navy2);background:#eef2f7;border-radius:12px;padding:10px 0 10px .3em;margin:10px 0}
+  .msg{margin-top:8px;font-weight:700;min-height:1.2em}
+  .msg.bad{color:var(--bad)} .msg.good{color:var(--good)}
+  .note{font-size:.88rem;color:#52627a;margin-top:8px}
+  .hidden{display:none !important}
+
+  /* score + banner */
+  .score{display:flex;justify-content:center;gap:10px;margin-bottom:10px;color:#fff;font-weight:700;flex-wrap:wrap}
+  .score>div{background:rgba(255,255,255,.12);border-radius:12px;padding:6px 14px;display:flex;align-items:center;gap:10px;min-width:160px;border:3px solid transparent}
+  .score>div.turn{border-color:#ffd166;background:rgba(255,255,255,.22)}
+  .score .wins{font-size:1.4rem}
+  .score small{display:block;font-weight:600;opacity:.85;font-size:.8rem}
+  .mini{width:26px;height:26px;border-radius:50%;flex:0 0 26px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+  .mini.p1{background:var(--p1)} .mini.p2{background:var(--p2)}
+  .banner{border-radius:12px;padding:12px 16px;font-weight:800;text-align:center;font-size:1.15rem;margin-bottom:12px}
+  .banner.you{background:#d8f3dc;color:#14532d}
+  .banner.opp{background:#fff3cd;color:#664d03}
+  .banner.over{background:var(--navy2);color:#fff;border:2px solid #a9def9}
+
+  /* layout */
+  .stage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}
+  @media (max-width:820px){.stage{grid-template-columns:1fr}#panel{order:-1}}
+
+  /* board */
+  .boardcard{padding:12px}
+  .arrows{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:0 10px;height:34px}
+  .arrows div{display:flex;align-items:center;justify-content:center;font-size:1.4rem;color:transparent}
+  .board{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:10px;border-radius:16px;
+    background:linear-gradient(160deg,#e8f7ff,#9fd3ee 55%,#74b6da);box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 rgba(0,0,0,.12),0 4px 0 #4f8db3}
+  .col{display:grid;grid-template-rows:repeat(6,1fr);gap:6px;border-radius:10px}
+  .board.pick .col{cursor:pointer}
+  .board.pick .col:hover,.board.pick .col.hov{background:rgba(255,255,255,.45)}
+  .board.pick .col.full{cursor:not-allowed;background:none}
+  .hole{aspect-ratio:1;border-radius:50%;background:#f7fcff;box-shadow:inset 0 3px 6px rgba(20,70,110,.35);position:relative;overflow:visible}
+  .chip{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.85);font-size:clamp(.9rem,3vw,1.5rem);
+    box-shadow:inset 0 -4px 0 rgba(0,0,0,.25),inset 0 3px 0 rgba(255,255,255,.3)}
+  .chip.p1{background:radial-gradient(circle at 35% 30%,#ef5b68,var(--p1) 55%,var(--p1d))}
+  .chip.p2{background:radial-gradient(circle at 35% 30%,#4cc184,var(--p2) 55%,var(--p2d))}
+  .chip.drop{animation:drop var(--dur,.45s) cubic-bezier(.45,0,.9,.6) both}
+  .chip.win{animation:glow 1s ease-in-out infinite alternate;outline:4px solid #ffd166;outline-offset:2px}
+  @keyframes drop{from{transform:translateY(var(--from,-400%))}to{transform:translateY(0)}}
+  @keyframes glow{from{filter:brightness(1)}to{filter:brightness(1.35)}}
+  .legend{display:flex;gap:14px;justify-content:center;margin-top:8px;font-size:.9rem;color:#52627a;flex-wrap:wrap}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .legend .mini{width:18px;height:18px;flex-basis:18px}
+
+  /* question panel */
+  .qtag{display:inline-block;font-size:.8rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#52627a;margin-bottom:6px}
+  .qtext{font-size:1.15rem;line-height:1.45;margin:0 0 10px}
+  .ansrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .money{display:flex;align-items:center;flex:1;min-width:180px;border:2px solid var(--line);border-radius:10px;background:#fff}
+  .money:focus-within{border-color:var(--navy2)}
+  .money b{padding-left:12px;font-size:1.2rem;color:#52627a}
+  .money input{border:0 !important;padding:12px 10px;font-size:1.2rem;width:100%}
+  .tries{font-size:.9rem;color:#52627a;margin-top:6px}
+  .waitq{background:#f4f7fb;border-radius:12px;padding:12px;margin-top:8px}
+  .waitq .qtext{font-size:1rem}
+  .formula{background:#eef4fb;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:.95rem;display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+
+  /* worked steps: one step per line going down */
+  .steps{margin-top:10px;border:2px solid #cfe3f2;border-radius:12px;padding:10px 12px;background:#f8fbff}
+  .steps h3{margin:0 0 6px;font-size:1rem}
+  .steps .sg{display:grid;grid-template-columns:auto 1fr;column-gap:16px}
+  .steps .st{display:contents}
+  .steps .lbl,.steps .mth{padding:6px 0;border-top:1px dashed #d5e3ee}
+  .steps .st:first-child .lbl,.steps .st:first-child .mth{border-top:0}
+  .steps .lbl{font-weight:700;color:#13315c}
+  .steps .mth{font-family:"Cambria Math","Times New Roman",serif;font-size:1.15rem;white-space:nowrap}
+  .steps .ans{margin-top:6px;font-weight:800;color:var(--good)}
+  .steps summary{cursor:pointer;font-weight:700;color:#13315c}
+  @media (max-width:480px){.steps .sg{grid-template-columns:1fr}.steps .mth{padding:0 0 6px 10px;border-top:0}}
+
+  .endrow{text-align:center;margin-top:6px}
+  .endrow button{background:transparent;color:#cfe0f3;text-decoration:underline;font-weight:600;padding:8px}
+  .endrow button:hover:not(:disabled){background:transparent;color:#fff}
+  .overbtns{display:flex;gap:10px;justify-content:center;margin-bottom:12px;flex-wrap:wrap}
+
+  /* pop-ups */
+  .backdrop{position:fixed;inset:0;background:rgba(5,15,30,.72);display:flex;align-items:center;justify-content:center;padding:12px;z-index:50}
+  .modal{background:#fff;border-radius:16px;width:100%;max-width:520px;max-height:96vh;overflow:auto;padding:20px}
+  .modal h2{margin:0 0 6px}
+  .howlist{list-style:none;margin:12px 0 16px;padding:0;display:grid;gap:10px}
+  .howlist li{display:flex;gap:14px;align-items:center;font-size:1.05rem;background:#eef4fb;border-radius:12px;padding:10px 14px}
+  .howlist .n{flex:0 0 36px;height:36px;border-radius:50%;background:var(--navy2);color:#fff;font-weight:800;font-size:1.15rem;display:flex;align-items:center;justify-content:center}
+  #btnHow{position:fixed;top:12px;right:12px;width:42px;height:42px;border-radius:50%;padding:0;font-size:1.25rem;background:var(--gold);color:#3b1f00;z-index:20}
+  .toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:90;width:min(92vw,420px);padding:12px 16px;border-radius:14px;color:#fff;font-weight:700;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4);pointer-events:none;animation:tin .3s ease-out both}
+  .toast.good{background:#1f8a4c} .toast.info{background:#2a6f97} .toast.bad{background:#b23a48}
+  .toast.out{opacity:0;transition:opacity .35s}
+  @keyframes tin{from{opacity:0;transform:translate(-50%,-20px)}to{opacity:1;transform:translate(-50%,0)}}
+</style>
+</head>
+<body>
+<a href="../index.html" class="cg-back" style="position:fixed;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2147483000;background:rgba(20,20,28,.85);color:#f5f5f7;border:1px solid #3a3a48;border-radius:999px;padding:6px 14px;font:600 13px/1.2 system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(4px)">&larr; All games</a>
+
+<header><h1><small>GROWTH AND DECAY</small>FOUR IN A ROW</h1></header>
+<main>
+
+<!-- LOBBY -->
+<section id="lobby" class="card center">
+  <label for="name">Your name</label>
+  <input id="name" type="text" maxlength="20" placeholder="First name" autocomplete="off">
+  <div class="or">Start a new game</div>
+  <button id="btnCreate" style="width:100%">Create game (you are Player 1, red)</button>
+  <div class="or">or join your partner</div>
+  <div class="row">
+    <input id="joinCode" type="text" maxlength="4" placeholder="Game code" style="text-transform:uppercase;letter-spacing:.2em;text-align:center" autocomplete="off">
+    <button id="btnJoin" class="alt" style="flex:0 0 auto">Join (Player 2, green)</button>
+  </div>
+  <p id="lobbyMsg" class="msg bad"></p>
+  <p class="note">One partner creates the game and tells the other the 4-letter code. Both players need internet access. You will both see the same board.</p>
+  <div class="or">Sharing one device?</div>
+  <button id="btnLocal" class="ghost" style="width:100%">Play on one device</button>
+</section>
+
+<!-- ONE DEVICE: second name -->
+<section id="localSetup" class="card center hidden">
+  <label for="name1">Player 1 (red)</label>
+  <input id="name1" type="text" maxlength="20" placeholder="First name" autocomplete="off">
+  <label for="name2">Player 2 (green)</label>
+  <input id="name2" type="text" maxlength="20" placeholder="First name" autocomplete="off">
+  <p id="localMsg" class="msg bad"></p>
+  <div class="row"><button id="btnLocalBack" class="ghost" style="flex:0 0 auto">Back</button><button id="btnLocalGo">Start</button></div>
+</section>
+
+<!-- WAITING FOR PARTNER -->
+<section id="waiting" class="card center hidden">
+  <h2 style="text-align:center;margin-top:0">Share this code with your partner</h2>
+  <div class="code" id="gameCode">----</div>
+  <p style="text-align:center">Waiting for your partner to join…</p>
+</section>
+
+<!-- GAME -->
+<section id="game" class="hidden">
+  <div class="score">
+    <div id="s1"><span class="mini p1"></span><div><span class="wins" id="w1">0</span> <small id="n1">Player 1</small></div></div>
+    <div id="s2"><span class="mini p2"></span><div><span class="wins" id="w2">0</span> <small id="n2">Player 2</small></div></div>
+  </div>
+  <div id="banner" class="banner"></div>
+  <div id="overBtns" class="overbtns hidden">
+    <button id="btnRematch" class="alt">Play again</button>
+    <button id="btnLeave" class="ghost">Back to start</button>
+  </div>
+
+  <div class="stage">
+    <div class="card boardcard">
+      <div class="arrows" id="arrows"></div>
+      <div class="board" id="board"></div>
+      <div class="legend"><span><i class="mini p1"></i><b id="l1">Player 1</b></span><span><i class="mini p2"></i><b id="l2">Player 2</b></span></div>
+    </div>
+
+    <div class="card" id="panel">
+      <!-- my question -->
+      <div id="askBox" class="hidden">
+        <span class="qtag" id="askTag">Your question</span>
+        <p class="qtext" id="askQ"></p>
+        <div class="formula"><span>Growth: A = P(1 + r)<sup>t</sup></span><span>Decay: A = P(1 − r)<sup>t</sup></span></div>
+        <div class="ansrow">
+          <label class="money" for="answer" style="margin:0"><b>$</b><input id="answer" type="text" inputmode="decimal" placeholder="nearest cent, like 1,234.56" autocomplete="off"></label>
+          <button id="btnCheck">Check</button>
+          <button id="btnHint" class="ghost">Hint</button>
+        </div>
+        <div id="askMsg" class="msg"></div>
+        <div id="tries" class="tries"></div>
+        <div id="askSteps"></div>
+      </div>
+      <!-- right answer: pick a column -->
+      <div id="pickBox" class="hidden">
+        <p class="qtext" style="font-size:1.3rem;font-weight:800;color:var(--good);margin-top:0">Correct! Now click a column to drop your chip.</p>
+        <details id="pickDetails"><summary>See the steps</summary><div id="pickSteps"></div></details>
+      </div>
+      <!-- missed twice: show the work, then pass -->
+      <div id="missBox" class="hidden">
+        <p class="qtext" style="font-weight:800;color:var(--bad);margin-top:0">Not this time. Here is how to solve it.</p>
+        <div id="missSteps"></div>
+        <button id="btnMissOk" style="width:100%;margin-top:12px"></button>
+      </div>
+      <!-- partner's turn -->
+      <div id="waitBox" class="hidden">
+        <div id="waitStatus" class="qtext" style="font-weight:800;margin-top:0"></div>
+        <div class="waitq">
+          <span class="qtag" id="waitTag">Their question (try it too!)</span>
+          <p class="qtext" id="waitQ"></p>
+          <div id="waitSteps"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="endrow"><button id="btnEnd">End game</button></div>
+</section>
+
+<!-- HOW TO PLAY -->
+<button id="btnHow" class="hidden" title="How to play" aria-label="How to play">?</button>
+<div id="howModal" class="backdrop hidden">
+  <div class="modal">
+    <h2>How to play</h2>
+    <ol class="howlist">
+      <li><span class="n">1</span><span>On your turn, answer a growth or decay question.</span></li>
+      <li><span class="n">2</span><span>Right answer: drop a chip in any column. Wrong: you get a hint and one more try.</span></li>
+      <li><span class="n">3</span><span>Wrong twice: you see the steps and lose your turn.</span></li>
+      <li><span class="n">4</span><span>First to get 4 chips in a row (across, up and down, or slanted) wins!</span></li>
+    </ol>
+    <button id="btnGot" style="width:100%;padding:14px;font-size:1.1rem">Got it!</button>
+  </div>
+</div>
+
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script>
+/* ===== Questions =====
+   [growth?, text, P, r (decimal), factor, t, factor^t (exact), answer to the cent, exact? (= instead of ≈)]
+   Card types match the Lesson 5 scavenger hunt: value of an item, a club fund, a business purchase, and "plans to purchase".
+   All values were computed with exact decimals and rounded half up. */
+const QS = [[0, "The value of a car purchased for $28,500 decreases at a rate of 12% per year. What will be the value of the car, to the nearest cent, after 3 years?", 28500, "0.12", "0.88", 3, "0.681472", "19421.95", 0],
+  [0, "The value of a snowmobile purchased for $13,800 decreases at a rate of 9% per year. What will be the value of the snowmobile, to the nearest cent, after 4 years?", 13800, "0.09", "0.91", 4, "0.68574961", "9463.34", 0],
+  [0, "The value of a truck purchased for $52,000 decreases at a rate of 14% per year. What will be the value of the truck, to the nearest cent, after 2 years?", 52000, "0.14", "0.86", 2, "0.7396", "38459.20", 1],
+  [0, "The value of a snowblower purchased for $1,650 decreases at a rate of 17% per year. What will be the value of the snowblower, to the nearest cent, after 3 years?", 1650, "0.17", "0.83", 3, "0.571787", "943.45", 0],
+  [0, "The value of a jet ski purchased for $9,400 decreases at a rate of 11% per year. What will be the value of the jet ski, to the nearest cent, after 4 years?", 9400, "0.11", "0.89", 4, "0.62742241", "5897.77", 0],
+  [0, "A ski club raised $22,000 for a ski trip fund. No more money will be placed into the fund. Each year the fund will decrease by 5%. Determine the amount of money, to the nearest cent, that will be left in the ski trip fund after 4 years.", 22000, "0.05", "0.95", 4, "0.81450625", "17919.14", 0],
+  [0, "A booster club raised $36,000 for a hockey fund. No more money will be placed into the fund. Each year the fund will decrease by 6%. Determine the amount of money, to the nearest cent, that will be left in the hockey fund after 3 years.", 36000, "0.06", "0.94", 3, "0.830584", "29901.02", 0],
+  [0, "A PTA raised $14,500 for a winter carnival fund. No more money will be placed into the fund. Each year the fund will decrease by 3%. Determine the amount of money, to the nearest cent, that will be left in the winter carnival fund after 5 years.", 14500, "0.03", "0.97", 5, "0.8587340257", "12451.64", 0],
+  [0, "A student council raised $9,600 for a holiday toy drive fund. No more money will be placed into the fund. Each year the fund will decrease by 8%. Determine the amount of money, to the nearest cent, that will be left in the holiday toy drive fund after 4 years.", 9600, "0.08", "0.92", 4, "0.71639296", "6877.37", 0],
+  [0, "A town raised $70,000 for an ice rink fund. No more money will be placed into the fund. Each year the fund will decrease by 4%. Determine the amount of money, to the nearest cent, that will be left in the ice rink fund after 6 years.", 70000, "0.04", "0.96", 6, "0.782757789696", "54793.05", 0],
+  [0, "Leo's Pizza purchased a new pizza oven for $8,700. Each year it depreciates (loses value) at a rate of 7%. What will its value be, to the nearest cent, at the end of the third year?", 8700, "0.07", "0.93", 3, "0.804357", "6997.91", 0],
+  [0, "Ana's Print Shop purchased a new printer for $32,000. Each year it depreciates (loses value) at a rate of 6%. What will its value be, to the nearest cent, at the end of the fourth year?", 32000, "0.06", "0.94", 4, "0.78074896", "24983.97", 0],
+  [0, "Kim's Bakery purchased a new mixer for $4,800. Each year it depreciates (loses value) at a rate of 9%. What will its value be, to the nearest cent, at the end of the second year?", 4800, "0.09", "0.91", 2, "0.8281", "3974.88", 1],
+  [0, "Ray's Auto Shop purchased a new car lift for $15,600. Each year it depreciates (loses value) at a rate of 5%. What will its value be, to the nearest cent, at the end of the fifth year?", 15600, "0.05", "0.95", 5, "0.7737809375", "12070.98", 0],
+  [0, "Nia's Cafe purchased a new espresso machine for $6,200. Each year it depreciates (loses value) at a rate of 12%. What will its value be, to the nearest cent, at the end of the third year?", 6200, "0.12", "0.88", 3, "0.681472", "4225.13", 0],
+  [0, "Jordan plans to purchase a car that depreciates (loses value) at a rate of 15% per year. The initial cost of the car is $23,460. What will be the value of the car, to the nearest cent, after 3 years?", 23460, "0.15", "0.85", 3, "0.614125", "14407.37", 0],
+  [0, "Maya plans to purchase a car that depreciates (loses value) at a rate of 13% per year. The initial cost of the car is $31,000. What will be the value of the car, to the nearest cent, after 2 years?", 31000, "0.13", "0.87", 2, "0.7569", "23463.90", 1],
+  [0, "Elena plans to purchase a car that depreciates (loses value) at a rate of 18% per year. The initial cost of the car is $19,500. What will be the value of the car, to the nearest cent, after 4 years?", 19500, "0.18", "0.82", 4, "0.45212176", "8816.37", 0],
+  [0, "Tyler plans to purchase a car that depreciates (loses value) at a rate of 11% per year. The initial cost of the car is $26,500. What will be the value of the car, to the nearest cent, after 3 years?", 26500, "0.11", "0.89", 3, "0.704969", "18681.68", 0],
+  [0, "Sofia plans to purchase a car that depreciates (loses value) at a rate of 16% per year. The initial cost of the car is $34,000. What will be the value of the car, to the nearest cent, after 2 years?", 34000, "0.16", "0.84", 2, "0.7056", "23990.40", 1],
+  [1, "The value of an antique sled purchased for $850 increases at a rate of 6% per year. What will be the value of the antique sled, to the nearest cent, after 3 years?", 850, "0.06", "1.06", 3, "1.191016", "1012.36", 0],
+  [1, "The value of a baseball card purchased for $1,200 increases at a rate of 9% per year. What will be the value of the baseball card, to the nearest cent, after 4 years?", 1200, "0.09", "1.09", 4, "1.41158161", "1693.90", 0],
+  [1, "The value of a rare comic book purchased for $2,400 increases at a rate of 7% per year. What will be the value of the rare comic book, to the nearest cent, after 5 years?", 2400, "0.07", "1.07", 5, "1.4025517307", "3366.12", 0],
+  [1, "The value of a painting purchased for $5,600 increases at a rate of 8% per year. What will be the value of the painting, to the nearest cent, after 3 years?", 5600, "0.08", "1.08", 3, "1.259712", "7054.39", 0],
+  [1, "The value of a vintage guitar purchased for $3,100 increases at a rate of 5% per year. What will be the value of the vintage guitar, to the nearest cent, after 4 years?", 3100, "0.05", "1.05", 4, "1.21550625", "3768.07", 0],
+  [1, "A ski club put $4,500 into a ski trip fund that earns interest. No more money will be placed into the fund. Each year the fund will increase by 4%. Determine the amount of money, to the nearest cent, that will be in the ski trip fund after 3 years.", 4500, "0.04", "1.04", 3, "1.124864", "5061.89", 0],
+  [1, "A booster club put $12,000 into a hockey fund that earns interest. No more money will be placed into the fund. Each year the fund will increase by 3%. Determine the amount of money, to the nearest cent, that will be in the hockey fund after 5 years.", 12000, "0.03", "1.03", 5, "1.1592740743", "13911.29", 0],
+  [1, "A PTA put $7,800 into a winter carnival fund that earns interest. No more money will be placed into the fund. Each year the fund will increase by 5%. Determine the amount of money, to the nearest cent, that will be in the winter carnival fund after 4 years.", 7800, "0.05", "1.05", 4, "1.21550625", "9480.95", 0],
+  [1, "A student council put $6,400 into a holiday toy drive fund that earns interest. No more money will be placed into the fund. Each year the fund will increase by 6%. Determine the amount of money, to the nearest cent, that will be in the holiday toy drive fund after 3 years.", 6400, "0.06", "1.06", 3, "1.191016", "7622.50", 0],
+  [1, "A town put $25,000 into an ice rink fund that earns interest. No more money will be placed into the fund. Each year the fund will increase by 2%. Determine the amount of money, to the nearest cent, that will be in the ice rink fund after 6 years.", 25000, "0.02", "1.02", 6, "1.126162419264", "28154.06", 0],
+  [1, "Sam's Bakery purchased a building for $185,000. Each year it appreciates (gains value) at a rate of 4%. What will its value be, to the nearest cent, at the end of the third year?", 185000, "0.04", "1.04", 3, "1.124864", "208099.84", 1],
+  [1, "Lila's Flower Shop purchased a piece of land for $62,000. Each year it appreciates (gains value) at a rate of 7%. What will its value be, to the nearest cent, at the end of the second year?", 62000, "0.07", "1.07", 2, "1.1449", "70983.80", 1],
+  [1, "Omar's Gym purchased a building for $240,000. Each year it appreciates (gains value) at a rate of 3%. What will its value be, to the nearest cent, at the end of the fourth year?", 240000, "0.03", "1.03", 4, "1.12550881", "270122.11", 0],
+  [1, "Grace's Diner purchased a lot for $48,000. Each year it appreciates (gains value) at a rate of 6%. What will its value be, to the nearest cent, at the end of the fifth year?", 48000, "0.06", "1.06", 5, "1.3382255776", "64234.83", 0],
+  [1, "Ben's Garage purchased a building for $97,350. Each year it appreciates (gains value) at a rate of 5%. What will its value be, to the nearest cent, at the end of the third year?", 97350, "0.05", "1.05", 3, "1.157625", "112694.79", 0],
+  [1, "Marcus plans to purchase a classic car that appreciates (gains value) at a rate of 8% per year. The initial cost of the car is $18,000. What will be the value of the car, to the nearest cent, after 3 years?", 18000, "0.08", "1.08", 3, "1.259712", "22674.82", 0],
+  [1, "Zoe plans to purchase a classic car that appreciates (gains value) at a rate of 6% per year. The initial cost of the car is $24,500. What will be the value of the car, to the nearest cent, after 4 years?", 24500, "0.06", "1.06", 4, "1.26247696", "30930.69", 0],
+  [1, "Eli plans to purchase a vintage truck that appreciates (gains value) at a rate of 9% per year. The initial cost of the truck is $15,200. What will be the value of the truck, to the nearest cent, after 2 years?", 15200, "0.09", "1.09", 2, "1.1881", "18059.12", 1],
+  [1, "Ava plans to purchase a classic car that appreciates (gains value) at a rate of 5% per year. The initial cost of the car is $32,000. What will be the value of the car, to the nearest cent, after 5 years?", 32000, "0.05", "1.05", 5, "1.2762815625", "40841.01", 1],
+  [1, "Noah plans to purchase a vintage motorcycle that appreciates (gains value) at a rate of 7% per year. The initial cost of the motorcycle is $11,400. What will be the value of the motorcycle, to the nearest cent, after 3 years?", 11400, "0.07", "1.07", 3, "1.225043", "13965.49", 0]]
+;
+
+/* ===== Helpers ===== */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const comma=n=>{ const [a,b]=String(n).split("."); return a.replace(/\B(?=(\d{3})+(?!\d))/g,",")+(b!==undefined?"."+b:""); };
+const ROWS=6, COLSN=7;
+
+function steps(i,full){
+  const [g,,P,r,f,t,pw,ans,ex]=QS[i];
+  const pm=g?"+":"−", word=g?"growth":"decay";
+  const key=QS[i][1].match(/(increases|increase|appreciates|decreases|decrease|depreciates)/)[1];
+  const rows=[
+    ["Step 1: Growth or decay?", "“"+key+"” → "+word],
+    ["Step 2: Write the formula.", "A = P(1 "+pm+" r)<sup>t</sup>"],
+    ["Step 3: Substitute.", "A = "+comma(P)+"(1 "+pm+" "+r+")<sup>"+t+"</sup>"],
+    ["Step 4: "+(g?"Add":"Subtract")+" inside ( ).", "A = "+comma(P)+"("+f+")<sup>"+t+"</sup>"],
+  ];
+  if(full){
+    rows.push(["Step 5: Evaluate the power.", "A = "+comma(P)+"("+pw+")"]);
+    rows.push(["Step 6: Multiply, round to the cent.", "A "+(ex?"=":"≈")+" "+comma(ans)]);
+  }
+  let h='<div class="steps"><h3>'+(full?"Worked solution":"Hint")+'</h3><div class="sg">';
+  rows.forEach(([l,m])=>{ h+='<div class="st"><span class="lbl">'+l+'</span><span class="mth">'+m+'</span></div>'; });
+  h+='</div>';
+  h+= full ? '<div class="ans">Answer: $'+comma(ans)+'</div>' : '<div class="note">Now do Steps 5 and 6 on your calculator: find the power first, then multiply. Round to the nearest cent.</div>';
+  return h+"</div>";
+}
+function parseMoney(s){
+  s=String(s).replace(/[$,\s]/g,"");
+  if(!/^\d+(\.\d*)?$|^\.\d+$/.test(s)) return null;
+  return {v:parseFloat(s), places:(s.split(".")[1]||"").length};
+}
+
+/* ===== State ===== */
+let mode=null;                 // "net" or "local"
+let peer=null, conn=null, isHost=false, me=1, finished=false;
+let names={1:"Player 1",2:"Player 2"}, wins={1:0,2:0};
+let grid, turn=1, gameNo=0, phase="lobby"; // phase: ask | pick | miss | over
+let curQ=-1, tries=0, used=new Set(), lastG=null, partnerQ=-1;
+
+function show(id){ ["lobby","localSetup","waiting","game"].forEach(s=>$(s).classList.toggle("hidden",s!==id)); }
+function send(o){ if(mode==="net"&&conn&&conn.open) conn.send(o); }
+function toast(kind,text){
+  const old=document.querySelector(".toast"); if(old) old.remove();
+  const d=document.createElement("div"); d.className="toast "+kind; d.textContent=text; document.body.appendChild(d);
+  setTimeout(()=>{ d.classList.add("out"); setTimeout(()=>d.remove(),350); },2400);
+}
+const myTurn=()=> mode==="local" || turn===me;
+
+/* ===== Lobby / connection (same pairing as Battle My Math Ship) ===== */
+function randCode(){ const L="ABCDEFGHJKMNPQRSTUVWXYZ"; let s=""; for(let i=0;i<4;i++) s+=L[Math.floor(Math.random()*L.length)]; return s; }
+const PREFIX="growdecay-4row-";
+function needName(){ const n=$("name").value.trim(); if(!n){ $("lobbyMsg").textContent="Please type your name first."; return null;} $("lobbyMsg").textContent=""; return n; }
+
+$("btnCreate").onclick=()=>{ const n=needName(); if(!n) return; mode="net"; isHost=true; me=1; names[1]=n; createPeer(randCode()); };
+function createPeer(code){
+  $("lobbyMsg").textContent="Connecting…";
+  peer=new Peer(PREFIX+code);
+  peer.on("open",()=>{ $("gameCode").textContent=code; $("lobbyMsg").textContent=""; show("waiting"); });
+  peer.on("error",e=>{
+    if(e.type==="unavailable-id"){ createPeer(randCode()); return; }
+    $("lobbyMsg").textContent="Could not connect ("+e.type+"). Check your internet and try again."; show("lobby");
+  });
+  peer.on("connection",c=>{ if(conn&&conn.open){ c.close(); return; } conn=c; wire(); });
+}
+$("btnJoin").onclick=()=>{
+  const n=needName(); if(!n) return;
+  const code=$("joinCode").value.trim().toUpperCase();
+  if(code.length!==4){ $("lobbyMsg").textContent="Enter the 4-letter code."; return; }
+  mode="net"; isHost=false; me=2; names[2]=n; $("lobbyMsg").textContent="Connecting…";
+  peer=new Peer();
+  peer.on("error",e=>{ $("lobbyMsg").textContent = e.type==="peer-unavailable" ? "No game found with that code. Check the letters." : "Connection problem ("+e.type+")."; });
+  peer.on("open",()=>{ conn=peer.connect(PREFIX+code,{reliable:true}); wire(); });
+};
+function wire(){
+  conn.on("open",()=>send({t:"hello",name:names[me]}));
+  conn.on("data",onMsg);
+  conn.on("close",()=>{ if(phase==="lobby") return; phase="over"; banner("over","Your partner disconnected."); $("overBtns").classList.remove("hidden"); $("btnRematch").classList.add("hidden"); render(); });
+}
+$("btnLocal").onclick=()=>{ $("name1").value=$("name").value.trim(); show("localSetup"); $("name1").value?$("name2").focus():$("name1").focus(); };
+$("btnLocalBack").onclick=()=>show("lobby");
+$("btnLocalGo").onclick=()=>{
+  const a=$("name1").value.trim(), b=$("name2").value.trim();
+  if(!a||!b){ $("localMsg").textContent="Type both names."; return; }
+  mode="local"; names={1:a,2:b}; startMatch();
+};
+
+/* ===== Messages from the partner's device ===== */
+function onMsg(m){
+  switch(m.t){
+    case "hello": names[me===1?2:1]=m.name||"Partner"; if(phase==="lobby") startMatch(); break;
+    case "q": partnerQ=m.i; used.add(m.i); tries=0; render(); break;
+    case "wrong": tries=m.n; render(); break;
+    case "right": phase="pick"; render(); break;
+    case "drop": dropChip(m.col,turn,true); break;
+    case "pass": toast("info",names[turn]+" missed. Your turn!"); nextTurn(); break;
+    case "new": if(phase==="over") newGame(); break;
+    case "end": endGame(null,true); break;
+  }
+}
+
+/* ===== Game flow ===== */
+function startMatch(){
+  $("n1").textContent=$("l1").textContent=names[1]; $("n2").textContent=$("l2").textContent=names[2];
+  buildBoard(); show("game"); $("btnHow").classList.remove("hidden"); $("howModal").classList.remove("hidden");
+  gameNo=0; newGame(true);
+}
+function newGame(first){
+  if(!first) gameNo++;
+  grid=Array.from({length:COLSN},()=>[]);   // grid[col] = list of players from the bottom up
+  turn = gameNo%2===0 ? 1 : 2; finished=false;
+  $("overBtns").classList.add("hidden"); $("btnRematch").classList.remove("hidden");
+  document.querySelectorAll(".chip").forEach(c=>c.remove());
+  beginTurn();
+}
+function beginTurn(){
+  phase="ask"; tries=0; curQ=-1; partnerQ=-1;
+  if(myTurn()){ curQ=pickQuestion(); send({t:"q",i:curQ}); }
+  render();
+  if(myTurn()) setTimeout(()=>{ if(!$("howModal").classList.contains("hidden")) return; if(window.innerWidth<=820) $("banner").scrollIntoView({behavior:"smooth",block:"start"}); $("answer").focus({preventScroll:true}); },mode==="local"?900:50);
+}
+function pickQuestion(){
+  // mix growth and decay: lean toward the other kind from last time, never repeat until the bank runs out
+  let pool=QS.map((q,i)=>i).filter(i=>!used.has(i));
+  if(!pool.length){ used.clear(); pool=QS.map((q,i)=>i); }
+  if(lastG!==null && Math.random()<.7){ const other=pool.filter(i=>!!QS[i][0]!==lastG); if(other.length) pool=other; }
+  const i=pool[Math.floor(Math.random()*pool.length)];
+  used.add(i); lastG=!!QS[i][0]; return i;
+}
+function check(){
+  if(phase!=="ask"||!myTurn()) return;
+  const a=parseMoney($("answer").value), ans=parseFloat(QS[curQ][7]);
+  if(!a){ msg("bad","Type a dollar amount, like 1,234.56"); return; }
+  if(Math.abs(a.v-ans)<0.0151){ // right (allows 1 cent for rounding along the way)
+    phase="pick"; send({t:"right"}); toast("good","Correct! Pick a column."); render();
+    if(window.innerWidth<=820) $("board").scrollIntoView({behavior:"smooth",block:"center"});
+    return;
+  }
+  if(a.places<2 && Math.abs(a.v-ans)<1){ msg("bad","Close! Round to the nearest cent (2 decimal places)."); return; }
+  tries++; $("answer").value="";
+  if(tries===1){ send({t:"wrong",n:1}); msg("bad","Not quite. Use the hint, then try once more."); render(); $("answer").focus({preventScroll:true}); }
+  else { send({t:"wrong",n:2}); phase="miss"; render(); }
+}
+function msg(k,t){ $("askMsg").className="msg "+k; $("askMsg").textContent=t; }
+$("btnCheck").onclick=check;
+$("answer").addEventListener("keydown",e=>{ if(e.key==="Enter") check(); });
+$("btnHint").onclick=()=>{ $("askSteps").innerHTML=steps(curQ,false); };
+$("btnMissOk").onclick=()=>{ if(phase!=="miss") return; send({t:"pass"}); nextTurn(); };
+
+function nextTurn(){ turn = turn===1?2:1; beginTurn(); }
+
+/* ===== Board ===== */
+function buildBoard(){
+  const b=$("board"), ar=$("arrows"); b.innerHTML=""; ar.innerHTML="";
+  for(let c=0;c<COLSN;c++){
+    const col=document.createElement("div"); col.className="col"; col.dataset.c=c;
+    for(let r=ROWS-1;r>=0;r--){ const h=document.createElement("div"); h.className="hole"; h.id="h"+c+"_"+r; col.appendChild(h); }
+    col.onclick=()=>tryDrop(c);
+    col.onmouseenter=()=>{ ar.children[c].style.color=phase==="pick"&&myTurn()&&grid[c].length<ROWS?"#fff":"transparent"; };
+    col.onmouseleave=()=>{ ar.children[c].style.color="transparent"; };
+    b.appendChild(col);
+    const a=document.createElement("div"); a.textContent="▼"; ar.appendChild(a);
+  }
+}
+function tryDrop(c){
+  if(phase!=="pick"||!myTurn()||grid[c].length>=ROWS) return;
+  $("arrows").children[c].style.color="transparent";
+  send({t:"drop",col:c}); dropChip(c,turn,false);
+}
+function dropChip(c,p,fromPartner){
+  if(grid[c].length>=ROWS) return;
+  const r=grid[c].length; grid[c].push(p);
+  const chip=document.createElement("div"); chip.className="chip p"+p+" drop"; chip.textContent="❄";
+  const fall=ROWS-r; chip.style.setProperty("--from",(-fall*118)+"%"); chip.style.setProperty("--dur",(0.18+fall*0.07)+"s");
+  $("h"+c+"_"+r).appendChild(chip);
+  if(fromPartner) toast("info",names[p]+" dropped a chip.");
+  const line=winLine(c,r,p);
+  if(line){ line.forEach(([cc,rr])=>{ const ch=$("h"+cc+"_"+rr).querySelector(".chip"); if(ch) ch.classList.add("win"); }); endGame(p); return; }
+  if(grid.every(col=>col.length>=ROWS)){ endGame(0); return; }
+  nextTurn();
+}
+function winLine(c,r,p){
+  const at=(cc,rr)=> cc>=0&&cc<COLSN&&rr>=0&&rr<ROWS&&grid[cc][rr]===p;
+  for(const [dc,dr] of [[1,0],[0,1],[1,1],[1,-1]]){
+    const line=[[c,r]];
+    for(let k=1;at(c+dc*k,r+dr*k);k++) line.push([c+dc*k,r+dr*k]);
+    for(let k=1;at(c-dc*k,r-dr*k);k++) line.push([c-dc*k,r-dr*k]);
+    if(line.length>=4) return line;
+  }
+  return null;
+}
+function endGame(p,fromPartner){
+  if(phase==="over") return;
+  phase="over"; finished=true;
+  if(p===1||p===2) wins[p]++;
+  let t;
+  if(p===0) t="The board is full. It's a tie!";
+  else if(p===1||p===2) t = (mode==="net" && p===me) ? "🎉 You win! Four in a row!" : "🎉 "+names[p]+" wins! Four in a row!";
+  else t="Game ended.";
+  banner("over",t); $("overBtns").classList.remove("hidden"); render();
+}
+$("btnRematch").onclick=()=>{ if(phase!=="over") return; send({t:"new"}); newGame(); };
+$("btnLeave").onclick=()=>location.reload();
+$("btnEnd").onclick=()=>{ if(phase==="over") { location.reload(); return; } if(!confirm("End this game?")) return; send({t:"end"}); endGame(null); };
+$("btnGot").onclick=()=>{ $("howModal").classList.add("hidden"); if(phase==="ask"&&myTurn()) $("answer").focus({preventScroll:true}); };
+$("btnHow").onclick=()=>$("howModal").classList.remove("hidden");
+
+/* ===== Rendering ===== */
+function banner(kind,text){ const b=$("banner"); b.className="banner "+kind; b.textContent=text; }
+function render(){
+  $("w1").textContent=wins[1]; $("w2").textContent=wins[2];
+  $("s1").classList.toggle("turn",phase!=="over"&&turn===1); $("s2").classList.toggle("turn",phase!=="over"&&turn===2);
+  const mine=myTurn(), who=names[turn];
+  $("board").classList.toggle("pick",phase==="pick"&&mine);
+  document.querySelectorAll(".col").forEach(col=>col.classList.toggle("full",grid&&grid[+col.dataset.c].length>=ROWS));
+  ["askBox","pickBox","missBox","waitBox"].forEach(id=>$(id).classList.add("hidden"));
+  $("panel").classList.toggle("hidden",phase==="over");
+  if(phase==="over"){ $("btnEnd").textContent="Back to start"; return; }
+  $("btnEnd").textContent="End game";
+  const tag = mode==="local" ? who+"'s question" : "Your question";
+  if(mine){
+    if(phase==="ask"){
+      banner("you", mode==="local" ? who+"'s turn: answer to drop a chip!" : "Your turn: answer to drop a chip!");
+      $("askBox").classList.remove("hidden"); $("askTag").textContent=tag;
+      if($("askQ").dataset.i!=String(curQ)){ $("askQ").dataset.i=curQ; $("askQ").textContent=QS[curQ][1]; $("answer").value=""; $("askMsg").textContent=""; $("askSteps").innerHTML=""; }
+      $("tries").textContent = tries===1 ? "Last try!" : "2 tries";
+      if(tries===1) $("askSteps").innerHTML=steps(curQ,false);
+    } else if(phase==="pick"){
+      banner("you", mode==="local" ? who+": pick a column!" : "Pick a column!");
+      $("pickBox").classList.remove("hidden"); $("pickDetails").open=false; $("pickSteps").innerHTML=steps(curQ,true);
+    } else if(phase==="miss"){
+      banner("opp", mode==="local" ? who+" missed this one." : "You missed this one.");
+      $("missBox").classList.remove("hidden"); $("missSteps").innerHTML=steps(curQ,true);
+      $("btnMissOk").textContent = mode==="local" ? "OK, "+names[turn===1?2:1]+"'s turn" : "OK, my partner's turn";
+    }
+  } else {
+    $("waitBox").classList.remove("hidden");
+    const st = phase==="pick" ? who+" got it right and is picking a column…" : tries>=2 ? who+" missed this one. Here are the steps." : tries===1 ? who+" missed once and is trying again…" : who+" is answering a question…";
+    banner("opp", who+"'s turn");
+    $("waitStatus").textContent=st;
+    $("waitTag").textContent=who+"'s question (try it too!)";
+    $("waitQ").textContent = partnerQ>=0 ? QS[partnerQ][1] : "…";
+    $("waitSteps").innerHTML = ((phase==="pick"||tries>=2) && partnerQ>=0) ? steps(partnerQ,true) : "";
+  }
+}
+</script>
+</body>
+</html>
