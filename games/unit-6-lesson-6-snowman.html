@@ -5,8 +5,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Mountains+of+Christmas:wght@700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Unit 6 Lesson 6: Exponential growth and decay.
-   Level 1: growth or decay? (multiple choice) -> earn snow points.
-   Level 2: growth/decay factor and percent of change (multiple choice) -> spend points to roll and build a snowman.
+   Level 1: given an equation, growth or decay? (multiple choice) -> earn snow points.
+   Level 2: given an equation, growth or decay and the rate of change (multiple choice) -> spend points to roll and build a snowman.
    Level 3: typed word problems like packet pages 48-49 -> buy decorations, race up the leaderboard.
    Solo, or a group of 2-3 on their own devices with a 4-letter code (PeerJS, like Battle My Math Ship). */
 :root{
@@ -196,8 +196,8 @@ input[type=text]:focus{border-color:var(--ice);outline:none}
     <div class="card how">
       <p class="lbl">How to play</p>
       <ol>
-        <li><b>Level 1:</b> Is it exponential growth or decay? Each right answer earns snow points.</li>
-        <li><b>Level 2:</b> Find the growth or decay factor and the percent of change. Spend points to roll the die and build your snowman.</li>
+        <li><b>Level 1:</b> Look at the equation. Is it exponential growth or decay? Each right answer earns snow points.</li>
+        <li><b>Level 2:</b> Pick growth or decay and the rate (percent) of change. Spend points to roll the die and build your snowman.</li>
         <li><b>Level 3:</b> Type the answer to word problems. Earn big points and buy decorations for your snowman.</li>
         <li>Highest score wins. Tap <b>Hint</b> any time you are stuck.</li>
       </ol>
@@ -348,68 +348,42 @@ let lastType = '';
 function chooseSit(list){ let k; do { k = pick(list); } while (k === lastType && list.length > 1); lastType = k; return SIT[k](); }
 function mcq(o){ const ch = shuffle(o.choices.map((c,i)=>({html:c, ok:i===0}))); return Object.assign(o, {choices:ch}); }
 
-// Level 1: growth or decay? (Lesson 6 Do Now, part a)
+// Equations for Levels 1 and 2: A = P(b)^t, or written as A = P(1 + r)^t / A = P(1 − r)^t like the packet
+const RG = [2,2.5,3,4,4.5,5,6,8,10,12,15,20,25,30];
+const RD = [2,3,5,8,10,12,15,17,20,25,30,35,40];
+function makeEq(g){
+  const r = pick(g ? RG : RD), d = clean(r/100), b = clean(g ? 1 + r/100 : 1 - r/100);
+  const P = pick([500,800,1200,2000,3500,21000,300,150,6000,750]);
+  const v = pick([['A','t'],['A','t'],['y','x'],['f(t)','t']]);
+  const split = Math.random() < .5;
+  const inner = split ? '1 '+(g ? '+' : '−')+' '+d : b;
+  return {g, r, d, b, P, split, html:'<span class="eq">'+v[0]+' = '+num(P)+'('+inner+')<sup>'+v[1]+'</sup></span>', eqText: v[0]+' = '+num(P)+'('+inner+')^'+v[1]};
+}
+function factorSteps(e){ return e.split ? ['##Step 1: Find the factor', '1 '+(e.g ? '+' : '−')+' '+e.d+' = '+e.b] : ['##Step 1: Find the factor', 'factor = '+e.b]; }
+
+// Level 1: given an equation, growth or decay? (Lesson 7 #1 / Unit 6 review format)
 function makeL1(force){
-  const g = force ? force.g : Math.random() < .5;
-  const s = chooseSit(g ? GROW : DECAY), per = s.per, G = s.g;
-  let choices, hint, why;
-  if (s.byFactor){
-    const f = s.f, d = clean(f-1);
-    choices = ['Exponential growth, because the factor '+f+' is greater than 1.',
-               'Exponential decay, because '+d+' is less than 1.',
-               'Exponential decay, because the factor '+f+' is close to 1.',
-               'Exponential growth, because the factor '+f+' is less than 1.'];
-    hint = ['Look at the factor.', 'A factor greater than 1 means growth.', 'A factor between 0 and 1 means decay.'];
-    why = ['##Step 1: Look at the factor', 'factor = '+f, '##Step 2: Compare it to 1', f+' > 1', '##Step 3: Decide', 'greater than 1 → exponential growth'];
-  } else if (G){
-    choices = ['Exponential growth, because '+s.noun+' '+s.chg+'.',
-               'Exponential decay, because '+s.r+'% is less than 100%.',
-               'Exponential decay, because '+s.noun+' goes down by '+s.r+'% each '+per+'.',
-               'Exponential decay, because the decay factor is '+clean(s.r/100)+'.'];
-    hint = ['Look for the key words.', 'Increases, grows, earns interest → growth.', 'Decreases, loses value, depreciates, evaporates → decay.'];
-    why = ['##Step 1: Find the key words', '"'+s.chg+'"', '##Step 2: Decide', s.noun+' goes up each '+per+' → exponential growth'];
-  } else {
-    choices = ['Exponential decay, because '+s.noun+' '+s.chg+'.',
-               'Exponential growth, because '+s.r+'% is a positive number.',
-               'Exponential growth, because '+s.noun+' changes by '+s.r+'% each '+per+'.',
-               'Exponential decay, because the decay factor is '+clean(1+s.r/100)+'.'];
-    hint = ['Look for the key words.', 'Increases, grows, earns interest → growth.', 'Decreases, loses value, depreciates, evaporates → decay.'];
-    why = ['##Step 1: Find the key words', '"'+s.chg+'"', '##Step 2: Decide', s.noun+' goes down each '+per+' → exponential decay'];
-  }
-  return mcq({lvl:1, g, tag:'Growth or decay?', html: esc(s.text) + '<span class="ask">Is this an example of exponential growth or exponential decay? Explain.</span>', choices, hint, why});
+  const g = force ? force.g : Math.random() < .5, e = makeEq(g), b = e.b;
+  const choices = g ? ['Exponential growth, because '+b+' > 1.', 'Exponential decay, because '+b+' > 1.', 'Exponential decay, because '+e.d+' < 1.', 'Exponential growth, because '+num(e.P)+' > 1.']
+                    : ['Exponential decay, because '+b+' < 1.', 'Exponential growth, because '+b+' < 1.', 'Exponential growth, because '+e.d+' < 1.', 'Exponential growth, because '+num(e.P)+' > 1.'];
+  if (!g && e.d === b) choices[2] = 'Exponential growth, because '+num(e.P)+' is the starting amount.';
+  return mcq({lvl:1, g, tag:'Growth or decay?', html:'Given '+e.html+'<span class="ask">Is this exponential growth or exponential decay?</span>', choices,
+    hint:['Find the factor (the number in the parentheses that is raised to the power).', 'Factor greater than 1 → growth', 'Factor between 0 and 1 → decay'],
+    why: factorSteps(e).concat(['##Step 2: Compare it to 1', b+(g ? ' > 1' : ' < 1'), '##Step 3: Decide', g ? 'greater than 1 → exponential growth' : 'between 0 and 1 → exponential decay'])});
 }
 
-// Level 2: factor from a situation (Lesson 6 Do Now, part c) or factor/percent from an equation (pages 32-33, 39-40)
-const EQ_G = [1.02,1.025,1.04,1.05,1.06,1.08,1.12,1.15,1.2,1.25,1.3,1.035,1.045];
-const EQ_D = [0.75,0.8,0.83,0.85,0.9,0.92,0.95,0.97,0.98,0.6,0.88,0.65];
+// Level 2: growth or decay AND the rate (percent) of change, choices in the packet's order
 function makeL2(force){
-  const kind = force ? force.kind : pick(['sit','sit','pct','both']);
-  if (kind === 'sit'){
-    let s; do { s = chooseSit(Math.random() < .5 ? GROW : DECAY); } while (s.byFactor);
-    const d = fac2(s.r/100), W = s.g ? 'growth' : 'decay';
-    const f = fac2(s.g ? 1 + s.r/100 : 1 - s.r/100);
-    const choices = s.g ? [f, fac2(1 - s.r/100), d, clean(100 + s.r)] : [f, fac2(1 + s.r/100), d, clean(100 - s.r)];
-    return mcq({lvl:2, kind, tag:'Identify the '+W+' factor', html: esc(s.text) + '<span class="ask">Identify the '+W+' factor.</span>', choices,
-      hint: s.g ? ['Growth factor = 1 + percent change as a decimal'] : ['Decay factor = 1 − percent change as a decimal'],
-      why: ['##Step 1: Change the percent to a decimal', s.r+'% = '+d,
-            '##Step 2: '+(s.g ? 'Growth: add it to 1' : 'Decay: subtract it from 1'), (s.g ? '1 + ' : '1 − ')+d+' = '+f,
-            '##Answer', W+' factor = '+f]});
-  }
-  const G = Math.random() < .5, b = pick(G ? EQ_G : EQ_D), P = pick([100,250,500,800,1200,2000,5000]);
-  const rate = clean(Math.abs(b - 1) * 100), dec = clean(Math.abs(b - 1)), W = G ? 'growth' : 'decay', eq = '<span class="eq">A = '+num(P)+'('+b+')<sup>t</sup></span>';
-  const why = ['##Step 1: Find the factor', 'the number raised to the power t is '+b,
-               '##Step 2: Compare it to 1', b+(G ? ' > 1 → growth' : ' < 1 → decay'),
-               '##Step 3: Find the rate', G ? b+' = 1 + '+dec : b+' = 1 − '+dec, dec+' = '+rate+'%'];
-  const hint = G ? ['Growth factor = 1 + percent change as a decimal', 'Find what is added to 1.'] : ['Decay factor = 1 − percent change as a decimal', 'Find what is subtracted from 1.'];
-  if (kind === 'pct'){
-    const choices = G ? [rate+'% growth, because '+b+' = 1 + '+dec+'.', clean(b*100)+'% growth, because the growth factor is '+b+'.', rate+'% decay, because '+dec+' is less than 1.', clean(100-rate)+'% decay, because 1 − '+dec+' = '+clean(1-dec)+'.']
-                      : [rate+'% decay, because '+b+' = 1 − '+dec+'.', clean(b*100)+'% decay, because the decay factor is '+b+'.', rate+'% growth, because 1 − '+b+' = '+dec+'.', b+'% decay, because the decay factor is '+b+'.'];
-    return mcq({lvl:2, kind, tag:'Percent of change', html: eq + '<span class="ask">What is the percent of change? Explain.</span>', choices, hint, why: why.concat(['##Answer', rate+'% '+W])});
-  }
-  const Wc = G ? 'Growth' : 'Decay';
-  const choices = G ? ['Growth factor: '+b+', Growth rate: '+rate+'%', 'Growth factor: '+b+', Growth rate: '+clean(b*100)+'%', 'Growth factor: '+dec+', Growth rate: '+rate+'%', 'Growth factor: '+num(P)+', Growth rate: '+rate+'%']
-                    : ['Decay factor: '+b+', Decay rate: '+rate+'%', 'Decay factor: '+b+', Decay rate: '+clean(b*100)+'%', 'Decay factor: '+dec+', Decay rate: '+rate+'%', 'Decay factor: '+clean(1+(1-b))+', Decay rate: '+rate+'%'];
-  return mcq({lvl:2, kind, tag:'Factor and rate', html: eq + '<span class="ask">Find the '+W+' factor and the '+W+' rate.</span>', choices, hint, why: why.concat(['##Answer', Wc+' factor = '+b, Wc+' rate = '+rate+'%'])});
+  const g = force ? force.g : Math.random() < .5, e = makeEq(g);
+  const other = clean(g ? 100 + e.r : 100 - e.r), lo = Math.min(e.r, +other), hi = Math.max(e.r, +other);
+  const list = [['growth',lo],['growth',hi],['decay',lo],['decay',hi]];
+  const right = g ? 'growth' : 'decay';
+  const choices = list.map(([w,p]) => ({html:'exponential '+w+' and '+p+'%', ok: w === right && p === e.r}));
+  const rateSteps = e.split ? ['##Step 3: Find the rate', 'r = '+e.d, e.d+' = '+e.r+'%']
+                            : ['##Step 3: Find the rate', g ? e.b+' = 1 + '+e.d : e.b+' = 1 − '+e.d, e.d+' = '+e.r+'%'];
+  return {lvl:2, g, tag:'Growth or decay, and rate', html:'Is the equation '+e.html+' a model of exponential growth or exponential decay, and what is the rate (percent) of change per time period?', choices,
+    hint:['Factor greater than 1 → growth. Between 0 and 1 → decay.', 'Growth factor = 1 + rate', 'Decay factor = 1 − rate'],
+    why: factorSteps(e).concat(['##Step 2: Growth or decay?', e.b+(g ? ' > 1 → growth' : ' < 1 → decay')], rateSteps, ['##Answer', 'exponential '+right+' and '+e.r+'%'])};
 }
 
 // Level 3: typed answer, worded like packet pages 48-49
@@ -544,7 +518,7 @@ function refreshRoster(){ if (!$('lobby').hidden) renderLobby(); if (!$('play').
 /* ============ PLAY ============ */
 function beginPlay(){ show('play'); renderSide(); popup(me.level); }
 function renderLevels(){
-  const L = [['Level 1','Growth or decay', me.r1, NEED1], ['Level 2','Factor and rate, build', me.r2, NEED2], ['Level 3','Word problems, decorate', me.l3, L3N]];
+  const L = [['Level 1','Growth or decay', me.r1, NEED1], ['Level 2','Growth/decay and rate, build', me.r2, NEED2], ['Level 3','Word problems, decorate', me.l3, L3N]];
   $('lvlbar').innerHTML = L.map((l,i) => { const n = i+1, on = me.level === n, done = me.level > n || (n === 3 && me.finished);
     return '<div class="lv'+(on ? ' on' : '')+(done ? ' done' : '')+'"><b>'+l[0]+'</b>'+l[1]+'<div class="prog"><i style="width:'+Math.min(100, (done ? 1 : l[2]/l[3])*100)+'%"></i></div></div>'; }).join('');
 }
@@ -568,8 +542,8 @@ function boardHTML(){ return ranked().map((p,i) => '<li class="'+(p.id === myId 
 function renderBoard(){ $('board').innerHTML = boardHTML(); if (!$('final').hidden) renderFinal(); }
 
 /* level directions pop-up: short, Go! button, closes itself after 7 seconds */
-const POP = {1:['Level 1','<p>Is it growth or decay?</p><p>Right answers earn ❄ snow points.</p>'],
-             2:['Level 2','<p>Find the factor or the percent of change.</p><p>Spend 50 ❄ to roll. Build your snowman!</p>'],
+const POP = {1:['Level 1','<p>Look at the equation. Growth or decay?</p><p>Right answers earn ❄ snow points.</p>'],
+             2:['Level 2','<p>Growth or decay, and what is the rate?</p><p>Spend 50 ❄ to roll. Build your snowman!</p>'],
              3:['Level 3','<p>Type your answer to each word problem.</p><p>Buy decorations. Highest score wins!</p>']};
 let popT = null;
 function popup(l){ $('popH').textContent = POP[l][0]; $('popB').innerHTML = POP[l][1]; $('pop').hidden = false;
