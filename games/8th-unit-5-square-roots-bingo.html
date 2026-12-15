@@ -79,6 +79,12 @@ h1 .b{background:linear-gradient(90deg,#2a9fd8,#5d7cf2,#8a6cf0);-webkit-backgrou
 .work .fin.l{justify-self:end}.work .fin.r{justify-self:start}
 .work .ps{color:#2a9fd8}
 
+.sqbtn{background:#fff;color:var(--dk);border:2px solid var(--dk);border-radius:12px;padding:10px 16px;font:700 1rem var(--display)}
+.sqbtn[aria-expanded="true"]{background:var(--dk);color:#fff}
+.sqlist{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px 14px;font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums}
+.sqlist div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 10px;text-align:center;white-space:nowrap}
+.sqlist sup{font-size:.6em}
+@media (max-width:720px){.sqlist{grid-template-columns:repeat(2,1fr);font-size:1.05rem}}
 /* winter scenery */
 .snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
 .snow b{position:absolute;top:-30px;color:#8fc9ef;opacity:.7;animation:fall linear infinite;font-weight:400}
@@ -137,6 +143,7 @@ const Q = NUMS.map((n, i) => {
   return { n, src, steps };
 });
 const N = Q.length;
+const SQ = Array.from({length: 20}, (_, k) => '<div>' + (k + 1) + '<sup>2</sup> = ' + (k + 1) * (k + 1) + '</div>').join('');
 
 const $ = id => document.getElementById(id);
 const store = {
@@ -171,9 +178,17 @@ function openQ(i){
     '<div class="row" style="align-items:center"><span class="badge">Question ' + (i + 1) + '</span><span class="src">' + q.src + '</span></div>' +
     '<div class="prompt">Simplify in simplest radical form</div>' +
     '<div class="eq"><span class="say">Simplify</span>' + rt(q.n) + '</div>' +
+    '<div><button class="sqbtn" id="sqbtn" aria-expanded="false">Show List of Perfect Squares</button></div>' +
+    '<div class="sqlist" id="sqlist" hidden>' + SQ + '</div>' +
     '<div class="row" id="actions"><button class="btn" id="reveal">Reveal Answer</button><button class="btn alt" id="back">Go Back</button></div>' +
     '<div id="workwrap"></div>';
   $('home').hidden = true; el.hidden = false; window.scrollTo(0, 0);
+  $('sqbtn').onclick = () => {
+    const open = $('sqlist').hidden;
+    $('sqlist').hidden = !open;
+    $('sqbtn').setAttribute('aria-expanded', open);
+    $('sqbtn').textContent = (open ? 'Hide' : 'Show') + ' List of Perfect Squares';
+  };
   $('reveal').onclick = reveal;
   $('back').onclick = goHome;
   $('reveal').focus();
