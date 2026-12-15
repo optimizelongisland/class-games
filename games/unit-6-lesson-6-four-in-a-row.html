@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Four in a Row: Growth and Decay</title>
+<title>Ornament Toss Four in a Row: Growth and Decay</title>
 <!-- Unit 6 Lesson 6 (Algebra): exponential growth and decay.
      Questions follow the four card types on the Lesson 5 "Winter Wonderland" exponential decay scavenger hunt,
      with new numbers and a mix of increase (growth) and decrease (decay).
@@ -68,10 +68,20 @@
   .board.pick .col:hover,.board.pick .col.hov{background:rgba(255,255,255,.45)}
   .board.pick .col.full{cursor:not-allowed;background:none}
   .hole{aspect-ratio:1;border-radius:50%;background:#f7fcff;box-shadow:inset 0 3px 6px rgba(20,70,110,.35);position:relative;overflow:visible}
-  .chip{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.85);font-size:clamp(.9rem,3vw,1.5rem);
-    box-shadow:inset 0 -4px 0 rgba(0,0,0,.25),inset 0 3px 0 rgba(255,255,255,.3)}
-  .chip.p1{background:radial-gradient(circle at 35% 30%,#ef5b68,var(--p1) 55%,var(--p1d))}
-  .chip.p2{background:radial-gradient(circle at 35% 30%,#4cc184,var(--p2) 55%,var(--p2d))}
+  .chip{position:absolute;inset:4%;border-radius:50%;box-shadow:inset -4px -6px 0 rgba(0,0,0,.22),0 2px 3px rgba(0,0,0,.25)}
+  .chip::before{content:"";position:absolute;left:38%;top:-12%;width:24%;height:16%;border-radius:3px 3px 1px 1px;background:linear-gradient(#ffe08a,#c9971c);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+  .chip::after{content:"";position:absolute;left:22%;top:18%;width:24%;height:18%;border-radius:50%;background:rgba(255,255,255,.55);transform:rotate(-30deg)}
+  .chip.p1{background:radial-gradient(circle at 35% 30%,#ff7a85,var(--p1) 50%,var(--p1d))}
+  .chip.p2{background:radial-gradient(circle at 35% 30%,#62d69a,var(--p2) 50%,var(--p2d))}
+  .chip i{position:absolute;left:8%;right:8%;top:46%;height:12%;background:repeating-linear-gradient(90deg,#ffe08a 0 6px,transparent 6px 10px);opacity:.8;border-radius:4px}
+  .spark{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#ffe08a;box-shadow:0 0 6px #fff3b0;pointer-events:none;z-index:3;animation:spark .6s ease-out forwards}
+  @keyframes spark{from{transform:translate(0,0) scale(1);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+  .fly{position:fixed;z-index:80;pointer-events:none;inset:auto}
+  .launcher{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px;min-height:56px;font-weight:800;color:#13315c}
+  .launcher .ball{position:relative;width:46px;height:46px;flex:0 0 46px}
+  .launcher .ball .chip{inset:0}
+  .launcher.ready .ball{animation:bob .9s ease-in-out infinite alternate}
+  @keyframes bob{from{transform:translateY(0)}to{transform:translateY(-6px)}}
   .chip.drop{animation:drop var(--dur,.45s) cubic-bezier(.45,0,.9,.6) both}
   .chip.win{animation:glow 1s ease-in-out infinite alternate;outline:4px solid #ffd166;outline-offset:2px}
   @keyframes drop{from{transform:translateY(var(--from,-400%))}to{transform:translateY(0)}}
@@ -128,7 +138,7 @@
 <body>
 <a href="../index.html" class="cg-back" style="position:fixed;left:calc(10px + env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2147483000;background:rgba(20,20,28,.85);color:#f5f5f7;border:1px solid #3a3a48;border-radius:999px;padding:6px 14px;font:600 13px/1.2 system-ui,sans-serif;text-decoration:none;backdrop-filter:blur(4px)">&larr; All games</a>
 
-<header><h1><small>GROWTH AND DECAY</small>FOUR IN A ROW</h1></header>
+<header><h1><small>GROWTH AND DECAY</small>ORNAMENT TOSS: FOUR IN A ROW</h1></header>
 <main>
 
 <!-- LOBBY -->
@@ -136,7 +146,7 @@
   <label for="name">Your name</label>
   <input id="name" type="text" maxlength="20" placeholder="First name" autocomplete="off">
   <div class="or">Start a new game</div>
-  <button id="btnCreate" style="width:100%">Create game (you are Player 1, red)</button>
+  <button id="btnCreate" style="width:100%">Create game (you are Player 1, red ornaments)</button>
   <div class="or">or join your partner</div>
   <div class="row">
     <input id="joinCode" type="text" maxlength="4" placeholder="Game code" style="text-transform:uppercase;letter-spacing:.2em;text-align:center" autocomplete="off">
@@ -150,9 +160,9 @@
 
 <!-- ONE DEVICE: second name -->
 <section id="localSetup" class="card center hidden">
-  <label for="name1">Player 1 (red)</label>
+  <label for="name1">Player 1 (red ornaments)</label>
   <input id="name1" type="text" maxlength="20" placeholder="First name" autocomplete="off">
-  <label for="name2">Player 2 (green)</label>
+  <label for="name2">Player 2 (green ornaments)</label>
   <input id="name2" type="text" maxlength="20" placeholder="First name" autocomplete="off">
   <p id="localMsg" class="msg bad"></p>
   <div class="row"><button id="btnLocalBack" class="ghost" style="flex:0 0 auto">Back</button><button id="btnLocalGo">Start</button></div>
@@ -181,6 +191,7 @@
     <div class="card boardcard">
       <div class="arrows" id="arrows"></div>
       <div class="board" id="board"></div>
+      <div class="launcher" id="launcher"><div class="ball" id="launchBall"></div><span id="launchTxt"></span></div>
       <div class="legend"><span><i class="mini p1"></i><b id="l1">Player 1</b></span><span><i class="mini p2"></i><b id="l2">Player 2</b></span></div>
     </div>
 
@@ -194,6 +205,7 @@
           <label class="money" for="answer" style="margin:0"><b>$</b><input id="answer" type="text" inputmode="decimal" placeholder="nearest cent, like 1,234.56" autocomplete="off"></label>
           <button id="btnCheck">Check</button>
           <button id="btnHint" class="ghost">Hint</button>
+          <button id="btnSkip" class="ghost hidden">Skip</button>
         </div>
         <div id="askMsg" class="msg"></div>
         <div id="tries" class="tries"></div>
@@ -201,12 +213,12 @@
       </div>
       <!-- right answer: pick a column -->
       <div id="pickBox" class="hidden">
-        <p class="qtext" style="font-size:1.3rem;font-weight:800;color:var(--good);margin-top:0">Correct! Now click a column to drop your chip.</p>
+        <p class="qtext" id="pickTitle" style="font-size:1.3rem;font-weight:800;color:var(--good);margin-top:0"></p>
         <details id="pickDetails"><summary>See the steps</summary><div id="pickSteps"></div></details>
       </div>
-      <!-- missed twice: show the work, then pass -->
+      <!-- steal missed or skipped: show the work, then the stealer's own turn -->
       <div id="missBox" class="hidden">
-        <p class="qtext" style="font-weight:800;color:var(--bad);margin-top:0">Not this time. Here is how to solve it.</p>
+        <p class="qtext" style="font-weight:800;color:var(--bad);margin-top:0">Here is how to solve it.</p>
         <div id="missSteps"></div>
         <button id="btnMissOk" style="width:100%;margin-top:12px"></button>
       </div>
@@ -232,9 +244,9 @@
     <h2>How to play</h2>
     <ol class="howlist">
       <li><span class="n">1</span><span>On your turn, answer a growth or decay question.</span></li>
-      <li><span class="n">2</span><span>Right answer: drop a chip in any column. Wrong: you get a hint and one more try.</span></li>
-      <li><span class="n">3</span><span>Wrong twice: you see the steps and lose your turn.</span></li>
-      <li><span class="n">4</span><span>First to get 4 chips in a row (across, up and down, or slanted) wins!</span></li>
+      <li><span class="n">2</span><span>Right answer: tap a column to toss your ornament in. Wrong: you get a hint and one more try.</span></li>
+      <li><span class="n">3</span><span>Wrong twice: your partner can <b>steal</b>! Right = they toss a bonus ornament, then take their own turn.</span></li>
+      <li><span class="n">4</span><span>First to get 4 ornaments in a row (across, up and down, or slanted) wins!</span></li>
     </ol>
     <button id="btnGot" style="width:100%;padding:14px;font-size:1.1rem">Got it!</button>
   </div>
@@ -381,16 +393,22 @@ function onMsg(m){
   switch(m.t){
     case "hello": names[me===1?2:1]=m.name||"Partner"; if(phase==="lobby") startMatch(); break;
     case "q": partnerQ=m.i; used.add(m.i); tries=0; render(); break;
-    case "wrong": tries=m.n; render(); break;
+    case "wrong": tries=m.n; if(m.n>=2) enterSteal(); else render(); break;
     case "right": phase="pick"; render(); break;
-    case "drop": dropChip(m.col,turn,true); break;
-    case "pass": toast("info",names[turn]+" missed. Your turn!"); nextTurn(); break;
+    case "sright": phase="stealpick"; render(); break;
+    case "swrong": phase="stealmiss"; stealSkipped=!!m.skip; render(); break;
+    case "sdone": stealOver(); break;
+    case "drop": { const p = phase==="stealpick" ? other(turn) : turn; toss(m.col,p,()=>dropChip(m.col,p,true)); break; }
     case "new": if(phase==="over") newGame(); break;
     case "end": endGame(null,true); break;
   }
 }
 
 /* ===== Game flow ===== */
+const other=p=>p===1?2:1;
+const qNow=()=> (mode==="local"||turn===me) ? curQ : partnerQ;   // the question on the table this turn
+const canSteal=()=> mode==="local" || turn!==me;                  // the partner of the player whose turn it is
+let stealSkipped=false;
 function startMatch(){
   $("n1").textContent=$("l1").textContent=names[1]; $("n2").textContent=$("l2").textContent=names[2];
   buildBoard(); show("game"); $("btnHow").classList.remove("hidden"); $("howModal").classList.remove("hidden");
@@ -418,57 +436,111 @@ function pickQuestion(){
   const i=pool[Math.floor(Math.random()*pool.length)];
   used.add(i); lastG=!!QS[i][0]; return i;
 }
+/* Steal: after a player misses twice, the partner gets one try at the same question.
+   Right = the partner drops a bonus chip, then takes their own regular turn.
+   Wrong or skip = no chip, and the partner takes their regular turn. */
+function enterSteal(){
+  phase="steal"; stealSkipped=false;
+  $("answer").value=""; $("askMsg").textContent=""; $("askSteps").innerHTML=""; $("askQ").dataset.i="";
+  render();
+  if(canSteal()){
+    if(mode==="net") toast("info",names[turn]+" missed. Steal it!");
+    setTimeout(()=>{ if(window.innerWidth<=820) $("banner").scrollIntoView({behavior:"smooth",block:"start"}); $("answer").focus({preventScroll:true}); }, mode==="local"?600:50);
+  }
+}
+function stealOver(){ turn=other(turn); beginTurn(); }   // the stealer's own regular turn
 function check(){
-  if(phase!=="ask"||!myTurn()) return;
-  const a=parseMoney($("answer").value), ans=parseFloat(QS[curQ][7]);
+  const stealing = phase==="steal" && canSteal();
+  if(!(phase==="ask"&&myTurn()) && !stealing) return;
+  const a=parseMoney($("answer").value), ans=parseFloat(QS[qNow()][7]);
   if(!a){ msg("bad","Type a dollar amount, like 1,234.56"); return; }
   if(Math.abs(a.v-ans)<0.0151){ // right (allows 1 cent for rounding along the way)
-    phase="pick"; send({t:"right"}); toast("good","Correct! Pick a column."); render();
+    phase = stealing ? "stealpick" : "pick"; send({t: stealing ? "sright" : "right"});
+    toast("good", stealing ? "Stolen! Tap a column to toss." : "Correct! Tap a column to toss."); render();
     if(window.innerWidth<=820) $("board").scrollIntoView({behavior:"smooth",block:"center"});
     return;
   }
   if(a.places<2 && Math.abs(a.v-ans)<1){ msg("bad","Close! Round to the nearest cent (2 decimal places)."); return; }
-  tries++; $("answer").value="";
+  $("answer").value="";
+  if(stealing){ phase="stealmiss"; send({t:"swrong"}); render(); return; }
+  tries++;
   if(tries===1){ send({t:"wrong",n:1}); msg("bad","Not quite. Use the hint, then try once more."); render(); $("answer").focus({preventScroll:true}); }
-  else { send({t:"wrong",n:2}); phase="miss"; render(); }
+  else { send({t:"wrong",n:2}); enterSteal(); }
 }
 function msg(k,t){ $("askMsg").className="msg "+k; $("askMsg").textContent=t; }
 $("btnCheck").onclick=check;
 $("answer").addEventListener("keydown",e=>{ if(e.key==="Enter") check(); });
 $("btnHint").onclick=()=>{ $("askSteps").innerHTML=steps(curQ,false); };
-$("btnMissOk").onclick=()=>{ if(phase!=="miss") return; send({t:"pass"}); nextTurn(); };
+$("btnSkip").onclick=()=>{ if(phase!=="steal"||!canSteal()) return; phase="stealmiss"; stealSkipped=true; send({t:"swrong",skip:1}); render(); };
+$("btnMissOk").onclick=()=>{ if(phase!=="stealmiss"||!canSteal()) return; send({t:"sdone"}); stealOver(); };
 
-function nextTurn(){ turn = turn===1?2:1; beginTurn(); }
+function nextTurn(){ turn=other(turn); beginTurn(); }
 
 /* ===== Board ===== */
+let tossing=false;
+const canPick=()=> !tossing && ((phase==="pick"&&myTurn()) || (phase==="stealpick"&&canSteal()));
+const ORN=p=>'<div class="chip p'+p+'"><i></i></div>';
+/* Landing: a little sparkle and a jingle (soft bell tones; quiet if the device is muted) */
+let actx=null;
+function jingle(){
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    if(actx.state==="suspended") actx.resume();
+    [1318.5,1568,2093].forEach((f,i)=>{ const o=actx.createOscillator(), g=actx.createGain(), t=actx.currentTime+i*0.07;
+      o.type="triangle"; o.frequency.value=f; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.12,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.35);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t+0.4); });
+  }catch(e){}
+}
+function sparkle(hole){
+  for(let k=0;k<10;k++){ const d=document.createElement("div"), a=k/10*Math.PI*2, r=26+Math.random()*16;
+    d.className="spark"; d.style.setProperty("--dx",Math.cos(a)*r+"px"); d.style.setProperty("--dy",Math.sin(a)*r+"px");
+    hole.appendChild(d); setTimeout(()=>d.remove(),650); }
+}
+/* Toss: the ornament flies in an arc from the launcher to the top of the chosen column, then drops. It always goes in. */
+function toss(c,p,done){
+  tossing=true; render();
+  const from=$("launchBall").getBoundingClientRect(), colEl=$("board").children[c], to=colEl.getBoundingClientRect();
+  const size=Math.min(to.width*0.9,60), f=document.createElement("div"); f.className="fly"; f.innerHTML=ORN(p);
+  f.style.width=f.style.height=size+"px"; f.style.left=f.style.top="0px"; document.body.appendChild(f);
+  $("launchBall").style.visibility="hidden";
+  const x0=from.left+from.width/2-size/2, y0=from.top+from.height/2-size/2, x1=to.left+to.width/2-size/2, y1=to.top-size*1.1;
+  const peak=Math.min(y0,y1)-Math.max(90,window.innerHeight*0.12), frames=[];
+  for(let k=0;k<=12;k++){ const t=k/12, x=x0+(x1-x0)*t, y=(1-t)*(1-t)*y0+2*(1-t)*t*peak+t*t*y1;
+    frames.push({transform:"translate("+x+"px,"+y+"px) rotate("+(t*540)+"deg) scale("+(1-0.15*Math.sin(Math.PI*t))+")"}); }
+  const anim=f.animate(frames,{duration:700,easing:"linear",fill:"forwards"});
+  anim.onfinish=()=>{ f.remove(); $("launchBall").style.visibility=""; tossing=false; done(); };
+}
 function buildBoard(){
   const b=$("board"), ar=$("arrows"); b.innerHTML=""; ar.innerHTML="";
   for(let c=0;c<COLSN;c++){
     const col=document.createElement("div"); col.className="col"; col.dataset.c=c;
     for(let r=ROWS-1;r>=0;r--){ const h=document.createElement("div"); h.className="hole"; h.id="h"+c+"_"+r; col.appendChild(h); }
     col.onclick=()=>tryDrop(c);
-    col.onmouseenter=()=>{ ar.children[c].style.color=phase==="pick"&&myTurn()&&grid[c].length<ROWS?"#fff":"transparent"; };
+    col.onmouseenter=()=>{ ar.children[c].style.color=canPick()&&grid[c].length<ROWS?"#fff":"transparent"; };
     col.onmouseleave=()=>{ ar.children[c].style.color="transparent"; };
     b.appendChild(col);
     const a=document.createElement("div"); a.textContent="▼"; ar.appendChild(a);
   }
 }
 function tryDrop(c){
-  if(phase!=="pick"||!myTurn()||grid[c].length>=ROWS) return;
+  if(!canPick()||grid[c].length>=ROWS) return;
   $("arrows").children[c].style.color="transparent";
-  send({t:"drop",col:c}); dropChip(c,turn,false);
+  const p = phase==="stealpick" ? other(turn) : turn;
+  send({t:"drop",col:c}); toss(c,p,()=>dropChip(c,p,false));
 }
 function dropChip(c,p,fromPartner){
   if(grid[c].length>=ROWS) return;
+  const wasSteal = phase==="stealpick";
   const r=grid[c].length; grid[c].push(p);
-  const chip=document.createElement("div"); chip.className="chip p"+p+" drop"; chip.textContent="❄";
+  const chip=document.createElement("div"); chip.className="chip p"+p+" drop"; chip.innerHTML="<i></i>";
   const fall=ROWS-r; chip.style.setProperty("--from",(-fall*118)+"%"); chip.style.setProperty("--dur",(0.18+fall*0.07)+"s");
   $("h"+c+"_"+r).appendChild(chip);
-  if(fromPartner) toast("info",names[p]+" dropped a chip.");
+  { const hole=$("h"+c+"_"+r), ms=(0.18+fall*0.07)*1000; setTimeout(()=>{ sparkle(hole); jingle(); },ms); }
+  if(fromPartner) toast("info", names[p]+(wasSteal?" stole a spot!":" tossed an ornament in."));
   const line=winLine(c,r,p);
   if(line){ line.forEach(([cc,rr])=>{ const ch=$("h"+cc+"_"+rr).querySelector(".chip"); if(ch) ch.classList.add("win"); }); endGame(p); return; }
   if(grid.every(col=>col.length>=ROWS)){ endGame(0); return; }
-  nextTurn();
+  if(wasSteal) stealOver(); else nextTurn();
 }
 function winLine(c,r,p){
   const at=(cc,rr)=> cc>=0&&cc<COLSN&&rr>=0&&rr<ROWS&&grid[cc][rr]===p;
@@ -493,46 +565,77 @@ function endGame(p,fromPartner){
 $("btnRematch").onclick=()=>{ if(phase!=="over") return; send({t:"new"}); newGame(); };
 $("btnLeave").onclick=()=>location.reload();
 $("btnEnd").onclick=()=>{ if(phase==="over") { location.reload(); return; } if(!confirm("End this game?")) return; send({t:"end"}); endGame(null); };
-$("btnGot").onclick=()=>{ $("howModal").classList.add("hidden"); if(phase==="ask"&&myTurn()) $("answer").focus({preventScroll:true}); };
+$("btnGot").onclick=()=>{ $("howModal").classList.add("hidden"); if((phase==="ask"&&myTurn())||(phase==="steal"&&canSteal())) $("answer").focus({preventScroll:true}); };
 $("btnHow").onclick=()=>$("howModal").classList.remove("hidden");
 
 /* ===== Rendering ===== */
 function banner(kind,text){ const b=$("banner"); b.className="banner "+kind; b.textContent=text; }
+function showAsk(q,tag,stealing){
+  $("askBox").classList.remove("hidden"); $("askTag").textContent=tag;
+  if($("askQ").dataset.i!=String(q)){ $("askQ").dataset.i=q; $("askQ").textContent=QS[q][1]; $("answer").value=""; $("askMsg").textContent=""; $("askSteps").innerHTML=""; }
+  $("btnHint").classList.toggle("hidden",stealing); $("btnSkip").classList.toggle("hidden",!stealing);
+  $("tries").textContent = stealing ? "1 try to steal" : tries===1 ? "Last try!" : "2 tries";
+  if(!stealing && tries===1) $("askSteps").innerHTML=steps(q,false);
+}
 function render(){
   $("w1").textContent=wins[1]; $("w2").textContent=wins[2];
   $("s1").classList.toggle("turn",phase!=="over"&&turn===1); $("s2").classList.toggle("turn",phase!=="over"&&turn===2);
-  const mine=myTurn(), who=names[turn];
-  $("board").classList.toggle("pick",phase==="pick"&&mine);
+  const who=names[turn], thief=names[other(turn)], local=mode==="local";
+  $("board").classList.toggle("pick",canPick());
+  if(phase!=="over"){
+    const tp = phase==="stealpick"||phase==="steal"||phase==="stealmiss" ? other(turn) : turn;
+    if($("launchBall").dataset.p!=String(tp)){ $("launchBall").dataset.p=tp; $("launchBall").innerHTML=ORN(tp); }
+    $("launcher").classList.toggle("ready",canPick());
+    $("launchTxt").textContent = tossing ? "" : canPick() ? "Tap a column to toss!" : (phase==="pick"||phase==="stealpick") ? names[tp]+" is aiming…" : "Answer right to toss";
+  } else $("launchTxt").textContent="";
   document.querySelectorAll(".col").forEach(col=>col.classList.toggle("full",grid&&grid[+col.dataset.c].length>=ROWS));
   ["askBox","pickBox","missBox","waitBox"].forEach(id=>$(id).classList.add("hidden"));
   $("panel").classList.toggle("hidden",phase==="over");
   if(phase==="over"){ $("btnEnd").textContent="Back to start"; return; }
   $("btnEnd").textContent="End game";
-  const tag = mode==="local" ? who+"'s question" : "Your question";
-  if(mine){
-    if(phase==="ask"){
-      banner("you", mode==="local" ? who+"'s turn: answer to drop a chip!" : "Your turn: answer to drop a chip!");
-      $("askBox").classList.remove("hidden"); $("askTag").textContent=tag;
-      if($("askQ").dataset.i!=String(curQ)){ $("askQ").dataset.i=curQ; $("askQ").textContent=QS[curQ][1]; $("answer").value=""; $("askMsg").textContent=""; $("askSteps").innerHTML=""; }
-      $("tries").textContent = tries===1 ? "Last try!" : "2 tries";
-      if(tries===1) $("askSteps").innerHTML=steps(curQ,false);
-    } else if(phase==="pick"){
-      banner("you", mode==="local" ? who+": pick a column!" : "Pick a column!");
-      $("pickBox").classList.remove("hidden"); $("pickDetails").open=false; $("pickSteps").innerHTML=steps(curQ,true);
-    } else if(phase==="miss"){
-      banner("opp", mode==="local" ? who+" missed this one." : "You missed this one.");
-      $("missBox").classList.remove("hidden"); $("missSteps").innerHTML=steps(curQ,true);
-      $("btnMissOk").textContent = mode==="local" ? "OK, "+names[turn===1?2:1]+"'s turn" : "OK, my partner's turn";
+  const q=qNow();
+  const steal = phase==="steal"||phase==="stealpick"||phase==="stealmiss";
+
+  if(steal && canSteal()){            // the partner who can steal (both players on one device)
+    if(phase==="steal"){
+      banner("you", local ? who+" missed. "+thief+", steal it!" : names[turn]+" missed. Steal it!");
+      showAsk(q, local ? thief+": steal "+who+"'s question" : "Steal "+who+"'s question", true);
+    } else if(phase==="stealpick"){
+      banner("you", local ? thief+" stole it! Pick a column." : "You stole it! Pick a column.");
+      $("pickBox").classList.remove("hidden"); $("pickTitle").textContent="Stolen! Tap a column to toss your ornament. Then it's "+(local?thief+"'s":"your")+" turn.";
+      $("pickDetails").open=false; $("pickSteps").innerHTML=steps(q,true);
+    } else {
+      banner("opp", stealSkipped ? "No steal this time." : (local ? thief+" didn't steal it." : "Not quite. No steal this time."));
+      $("missBox").classList.remove("hidden"); $("missSteps").innerHTML=steps(q,true);
+      $("btnMissOk").textContent = local ? "OK, "+thief+"'s turn" : "OK, my turn";
     }
-  } else {
-    $("waitBox").classList.remove("hidden");
-    const st = phase==="pick" ? who+" got it right and is picking a column…" : tries>=2 ? who+" missed this one. Here are the steps." : tries===1 ? who+" missed once and is trying again…" : who+" is answering a question…";
-    banner("opp", who+"'s turn");
-    $("waitStatus").textContent=st;
-    $("waitTag").textContent=who+"'s question (try it too!)";
-    $("waitQ").textContent = partnerQ>=0 ? QS[partnerQ][1] : "…";
-    $("waitSteps").innerHTML = ((phase==="pick"||tries>=2) && partnerQ>=0) ? steps(partnerQ,true) : "";
+    return;
   }
+  if(myTurn()){
+    if(phase==="ask"){
+      banner("you", local ? who+"'s turn: answer to toss an ornament!" : "Your turn: answer to toss an ornament!");
+      showAsk(q, local ? who+"'s question" : "Your question", false);
+    } else if(phase==="pick"){
+      banner("you", local ? who+": pick a column!" : "Pick a column!");
+      $("pickBox").classList.remove("hidden"); $("pickTitle").textContent="Correct! Tap a column to toss your ornament.";
+      $("pickDetails").open=false; $("pickSteps").innerHTML=steps(q,true);
+    } else {                            // network: I missed and my partner may steal
+      $("waitBox").classList.remove("hidden");
+      banner("opp","You missed. "+thief+" can steal!");
+      $("waitStatus").textContent = phase==="steal" ? thief+" is trying to steal your question…" : phase==="stealpick" ? thief+" stole it and is picking a column." : thief+" didn't steal it. Here is how to solve it.";
+      $("waitTag").textContent="Your question"; $("waitQ").textContent=QS[q][1];
+      $("waitSteps").innerHTML = phase==="steal" ? "" : steps(q,true);
+    }
+    return;
+  }
+  // network: partner's regular turn
+  $("waitBox").classList.remove("hidden");
+  const st = phase==="pick" ? who+" got it right and is picking a column…" : tries===1 ? who+" missed once and is trying again…" : who+" is answering a question…";
+  banner("opp", who+"'s turn");
+  $("waitStatus").textContent=st;
+  $("waitTag").textContent=who+"'s question (try it too! If "+who+" misses, you can steal it.)";
+  $("waitQ").textContent = q>=0 ? QS[q][1] : "…";
+  $("waitSteps").innerHTML = (phase==="pick" && q>=0) ? steps(q,true) : "";
 }
 </script>
 </body>
