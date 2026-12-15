@@ -81,12 +81,13 @@ h1 .b{background:linear-gradient(90deg,#2a9fd8,#5d7cf2,#8a6cf0);-webkit-backgrou
 
 .sqbtn{background:#fff;color:var(--dk);border:2px solid var(--dk);border-radius:12px;padding:10px 16px;font:700 1rem var(--display)}
 .sqbtn[aria-expanded="true"]{background:var(--dk);color:#fff}
-.sqlist{position:fixed;left:min(calc(50% + 504px),calc(100% - 84px));width:72px;top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:column;align-items:stretch;gap:2px;background:#fff;border:2px solid var(--dk);border-radius:14px;padding:8px 6px;box-shadow:0 10px 30px -12px rgba(31,95,168,.5);font-size:clamp(.85rem,2.4vh,1.2rem);font-weight:700;font-variant-numeric:tabular-nums;max-height:calc(100vh - 24px);overflow:auto}
+.sqlist{position:fixed;left:max(12px,calc(50% - 490px - 120px));width:104px;top:calc(50% - 24px);transform:translateY(-50%);z-index:5;display:flex;flex-direction:column;align-items:stretch;gap:2px;background:#fff;border:2px solid var(--dk);border-radius:14px;padding:8px 6px;box-shadow:0 10px 30px -12px rgba(31,95,168,.5);font-size:clamp(.95rem,2.75vh,1.65rem);font-weight:700;font-variant-numeric:tabular-nums;max-height:calc(100vh - 80px);overflow:auto}
+body.sqopen .snowman.l{display:none}
 .sqlist b{font:700 .7em var(--display);color:var(--dk);text-align:center;padding-bottom:2px;border-bottom:1px solid var(--line);margin-bottom:2px}
 .sqlist div{text-align:center;padding:0 4px;line-height:1.35}
 .sqlist div:nth-child(even){background:var(--panel);border-radius:6px}
-@media (max-width:1180px){body.sqopen .wrap{padding-right:84px}}
-@media (max-width:720px){.sqlist{left:auto;right:6px;width:58px;padding:6px 2px}body.sqopen .wrap{padding-right:62px}.sqlist div{padding:0 4px}}
+@media (max-width:1250px){body.sqopen .wrap{max-width:none;padding-left:124px}}
+@media (max-width:720px){.sqlist{left:6px;width:66px;padding:6px 2px;font-size:clamp(.95rem,2.7vh,1.2rem)}body.sqopen .wrap{padding-left:76px}.sqlist div{padding:0 4px}}
 /* winter scenery */
 .snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
 .snow b{position:absolute;top:-30px;color:#8fc9ef;opacity:.7;animation:fall linear infinite;font-weight:400}
