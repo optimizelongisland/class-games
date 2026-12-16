@@ -272,15 +272,16 @@ function makeL1(force){
   if (e.split){
     // written as 1 + r or 1 − r: reason with "1 plus" / "1 minus" instead of the computed factor
     const sp = (w, pm, f, cmp) => 'Exponential '+w+', since it is 1 '+pm+' '+d+', the '+f+' factor will be '+cmp+' than 1.';
-    choices = g ? [sp('growth','plus','growth','greater'), sp('decay','plus','decay','less'), sp('growth','plus','growth','less'),
+    // always 2 growth choices and 2 decay choices, so the odd word out isn't a giveaway
+    choices = g ? [sp('growth','plus','growth','greater'), sp('growth','plus','growth','less'), sp('decay','plus','decay','less'),
                    'Exponential decay, since '+d+' is less than 1.']
-                : [sp('decay','minus','decay','less'), sp('growth','minus','growth','greater'), sp('decay','minus','decay','greater'),
+                : [sp('decay','minus','decay','less'), sp('decay','minus','decay','greater'), sp('growth','minus','growth','greater'),
                    'Exponential growth, since '+num(e.P)+' is greater than 1.'];
     why = ['##Step 1: Look inside the parentheses', g ? '1 plus '+d : '1 minus '+d,
            '##Step 2: Decide', g ? '1 plus → the growth factor is greater than 1 → exponential growth' : '1 minus → the decay factor is less than 1 → exponential decay'];
   } else {
-    choices = g ? ['Exponential growth, since '+b+' is greater than 1.', 'Exponential decay, since '+b+' is greater than 1.', 'Exponential decay, since '+d+' is less than 1.', 'Exponential decay, since '+num(e.P)+' is the starting amount.']
-                : ['Exponential decay, since '+b+' is less than 1.', 'Exponential growth, since '+b+' is less than 1.', 'Exponential growth, since '+d+' is less than 1.', 'Exponential growth, since '+num(e.P)+' is greater than 1.'];
+    choices = g ? ['Exponential growth, since '+b+' is greater than 1.', 'Exponential growth, since '+num(e.P)+' is greater than 1.', 'Exponential decay, since '+b+' is greater than 1.', 'Exponential decay, since '+d+' is less than 1.']
+                : ['Exponential decay, since '+b+' is less than 1.', 'Exponential decay, since '+d+' is less than 1.', 'Exponential growth, since '+b+' is less than 1.', 'Exponential growth, since '+num(e.P)+' is greater than 1.'];
     why = factorSteps(e).concat(['##Step 2: Compare it to 1', b+(g ? ' > 1' : ' < 1'), '##Step 3: Decide', g ? 'greater than 1 → exponential growth' : 'between 0 and 1 → exponential decay']);
   }
   return mcq({lvl:1, g, tag:'Growth or decay?', html:'Given '+e.html+'<span class="ask">Is this exponential growth or exponential decay?</span>', choices,
@@ -380,7 +381,7 @@ const L3T = {
       choices:['a '+r+'% '+word+', because '+(c.g ? e.b+' = 1 + '+clean(e.b-1) : '1 − '+e.b+' = '+clean(1-e.b)),
                'a '+big+'% '+word+', because the factor is '+e.b,
                'a '+r+'% '+(c.g ? 'decrease' : 'increase')+', because '+clean(Math.abs(e.b-1))+' is less than 1',
-               'a '+clean(Math.abs(e.b-1))+'% '+word+', because '+(c.g ? e.b+' = 1 + '+clean(e.b-1) : '1 − '+e.b+' = '+clean(1-e.b))],
+               'a '+clean(Math.abs(e.b-1))+'% '+(c.g ? 'decrease' : 'increase')+', because '+(c.g ? e.b+' = 1 + '+clean(e.b-1) : '1 − '+e.b+' = '+clean(1-e.b))],
       hint:[c.g ? 'Growth factor = 1 + rate' : 'Decay factor = 1 − rate', 'Change the decimal rate to a percent.'],
       why:['##Step 1: The factor', e.b+(c.g ? ' > 1 → increase' : ' < 1 → decrease'), '##Step 2: Find the rate', c.g ? e.b+' = 1 + '+clean(e.b-1) : e.b+' = 1 − '+clean(1-e.b),
            '##Step 3: Change to a percent', clean(Math.abs(e.b-1))+' = '+r+'%']});
