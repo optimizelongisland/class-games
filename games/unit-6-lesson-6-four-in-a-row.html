@@ -172,8 +172,11 @@
   </div>
   <p id="lobbyMsg" class="msg bad"></p>
   <p class="note">One partner creates the game and tells the other the 4-letter code. Both players need internet access. You will both see the same board.</p>
-  <div class="or">Sharing one device?</div>
-  <button id="btnLocal" class="ghost" style="width:100%">Play on one device</button>
+  <div class="or">No partner, or sharing one device?</div>
+  <div class="row">
+    <button id="btnSolo" class="ghost">Play solo vs. the computer</button>
+    <button id="btnLocal" class="ghost">Play on one device</button>
+  </div>
 </section>
 
 <!-- ONE DEVICE: second name -->
@@ -397,6 +400,7 @@ function wire(){
   conn.on("data",onMsg);
   conn.on("close",()=>{ if(phase==="lobby") return; phase="over"; banner("over","Your partner disconnected."); $("overBtns").classList.remove("hidden"); $("btnRematch").classList.add("hidden"); render(); });
 }
+$("btnSolo").onclick=()=>{ const n=needName(); if(!n) return; mode="solo"; me=1; names={1:n,2:"Computer"}; startMatch(); };
 $("btnLocal").onclick=()=>{ $("name1").value=$("name").value.trim(); show("localSetup"); $("name1").value?$("name2").focus():$("name1").focus(); };
 $("btnLocalBack").onclick=()=>show("lobby");
 $("btnLocalGo").onclick=()=>{
@@ -423,7 +427,7 @@ function onMsg(m){
 
 /* ===== Game flow ===== */
 const other=p=>p===1?2:1;
-const qNow=()=> (mode==="local"||turn===me) ? curQ : partnerQ;   // the question on the table this turn
+const qNow=()=> (mode!=="net"||turn===me) ? curQ : partnerQ;   // the question on the table this turn
 const canSteal=()=> mode==="local" || turn!==me;                  // the partner of the player whose turn it is
 let stealSkipped=false;
 function startMatch(){
@@ -441,9 +445,36 @@ function newGame(first){
 }
 function beginTurn(){
   phase="ask"; tries=0; curQ=-1; partnerQ=-1;
+  turnId++;
   if(myTurn()){ curQ=pickQuestion(); send({t:"q",i:curQ}); }
+  else if(mode==="solo"){ curQ=pickQuestion(); render(); cpuTurn(); return; }
   render();
   if(myTurn()) setTimeout(()=>{ if(!$("howModal").classList.contains("hidden")) return; if(window.innerWidth<=820) $("banner").scrollIntoView({behavior:"smooth",block:"start"}); $("answer").focus({preventScroll:true}); },mode==="local"?900:50);
+}
+/* ===== Solo: the computer's turn =====
+   It "works" on its question for a moment, gets it right about 7 times out of 10, then aims and shoots.
+   When it misses, the student can steal its question. Smart enough to win or block, otherwise likes the middle. */
+let turnId=0;
+const CPU_RIGHT=0.7;
+function cpuTurn(){
+  const id=turnId, alive=()=> id===turnId && phase!=="over";
+  setTimeout(()=>{ if(!alive()) return;
+    if(Math.random()<CPU_RIGHT){
+      phase="pick"; render();
+      setTimeout(()=>{ if(!alive()) return; const c=cpuCol(); toss(c,2,()=>dropChip(c,2,true)); },1100);
+    } else { tries=1; enterSteal(); }
+  }, 2600+Math.random()*1500);
+}
+function cpuCol(){
+  const open=[...Array(COLSN).keys()].filter(c=>grid[c].length<ROWS);
+  const wins=(c,p)=>{ grid[c].push(p); const w=!!winLine(c,grid[c].length-1,p); grid[c].pop(); return w; };
+  for(const c of open) if(wins(c,2)) return c;
+  for(const c of open) if(wins(c,1)) return c;
+  const safe=open.filter(c=>{ grid[c].push(2); const ok=grid[c].length>=ROWS || !wins(c,1); grid[c].pop(); return ok; });
+  const pool=safe.length?safe:open;
+  let best=pool[0], bs=-1;
+  for(const c of pool){ const sc=3-Math.abs(c-3)+Math.random()*2.5; if(sc>bs){ bs=sc; best=c; } }
+  return best;
 }
 function pickQuestion(){
   // mix growth and decay: lean toward the other kind from last time, never repeat until the bank runs out
@@ -461,7 +492,7 @@ function enterSteal(){
   $("answer").value=""; $("askMsg").textContent=""; $("askSteps").innerHTML=""; $("askQ").dataset.i="";
   render();
   if(canSteal()){
-    if(mode==="net") toast("info",names[turn]+" missed. Steal it!");
+    if(mode!=="local") toast("info",names[turn]+" missed. Steal it!");
     setTimeout(()=>{ if(window.innerWidth<=820) $("banner").scrollIntoView({behavior:"smooth",block:"start"}); $("answer").focus({preventScroll:true}); }, mode==="local"?600:50);
   }
 }
@@ -480,13 +511,15 @@ function check(){
   if(a.places<2 && Math.abs(a.v-ans)<1){ msg("bad","Close! Round to the nearest cent (2 decimal places)."); return; }
   $("answer").value="";
   if(stealing){ phase="stealmiss"; send({t:"swrong"}); render(); return; }
-  tries=1; send({t:"wrong",n:1}); enterSteal();   // one try: a wrong answer opens the steal
+  tries=1;
+  if(mode==="solo"){ phase="solomiss"; render(); return; }   // solo: see the steps, then the computer's turn
+  send({t:"wrong",n:1}); enterSteal();   // one try: a wrong answer opens the steal
 }
 function msg(k,t){ $("askMsg").className="msg "+k; $("askMsg").textContent=t; }
 $("btnCheck").onclick=check;
 $("answer").addEventListener("keydown",e=>{ if(e.key==="Enter") check(); });
 $("btnSkip").onclick=()=>{ if(phase!=="steal"||!canSteal()) return; phase="stealmiss"; stealSkipped=true; send({t:"swrong",skip:1}); render(); };
-$("btnMissOk").onclick=()=>{ if(phase!=="stealmiss"||!canSteal()) return; send({t:"sdone"}); stealOver(); };
+$("btnMissOk").onclick=()=>{ if(phase==="solomiss"){ nextTurn(); return; } if(phase!=="stealmiss"||!canSteal()) return; send({t:"sdone"}); stealOver(); };
 
 function nextTurn(){ turn=other(turn); beginTurn(); }
 
@@ -603,7 +636,7 @@ function endGame(p,fromPartner){
   if(p===1||p===2) wins[p]++;
   let t;
   if(p===0) t="The board is full. It's a tie!";
-  else if(p===1||p===2) t = (mode==="net" && p===me) ? "🎉 You win! Four in a row!" : "🎉 "+names[p]+" wins! Four in a row!";
+  else if(p===1||p===2) t = (mode!=="local" && p===me) ? "🎉 You win! Four in a row!" : "🎉 "+names[p]+" wins! Four in a row!";
   else t="Game ended.";
   banner("over",t); $("overBtns").classList.remove("hidden"); render();
 }
@@ -654,6 +687,12 @@ function render(){
       $("missBox").classList.remove("hidden"); $("missSteps").innerHTML=steps(q,true);
       $("btnMissOk").textContent = local ? "OK, "+thief+"'s turn" : "OK, my turn";
     }
+    return;
+  }
+  if(phase==="solomiss"){
+    banner("opp","Not quite. Here is how to solve it.");
+    $("missBox").classList.remove("hidden"); $("missSteps").innerHTML=steps(q,true);
+    $("btnMissOk").textContent="OK, the computer's turn";
     return;
   }
   if(myTurn()){
