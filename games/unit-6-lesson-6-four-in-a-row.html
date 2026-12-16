@@ -33,6 +33,15 @@
   button.ghost:hover:not(:disabled){background:#d3dde8}
   .row{display:flex;gap:10px;flex-wrap:wrap}
   .row>*{flex:1}
+  .pick2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+  .pick2>div{display:flex;flex-direction:column;gap:8px;background:#f6f8fb;border-radius:12px;padding:12px}
+  .pick2 .who{font-weight:800;font-size:1.05rem;text-align:center}
+  .pick2 .side1 .who span{color:var(--p1)} .pick2 .side2 .who span{color:var(--p2)}
+  .pick2 .small{margin:0;font-size:.85rem;color:#52627a;text-align:center;flex:1;display:flex;align-items:center}
+  .pick2 input[type=text]{padding:10px;font-size:1rem}
+  .pick2 button{margin-top:auto;width:100%;font-size:1.05rem;padding:14px 10px}
+  button.p1btn{background:var(--p1);box-shadow:0 3px 0 var(--p1d)} button.p1btn:hover:not(:disabled){background:var(--p1d)}
+  button.p2btn{background:var(--p2);box-shadow:0 3px 0 var(--p2d)} button.p2btn:hover:not(:disabled){background:var(--p2d)}
   .or{text-align:center;color:#667;margin:14px 0 4px;font-weight:600}
   .code{font-size:3rem;letter-spacing:.3em;font-weight:800;text-align:center;color:var(--navy2);background:#eef2f7;border-radius:12px;padding:10px 0 10px .3em;margin:10px 0}
   .msg{margin-top:8px;font-weight:700;min-height:1.2em}
@@ -149,12 +158,17 @@
 <section id="lobby" class="card center">
   <label for="name">Your name</label>
   <input id="name" type="text" maxlength="20" placeholder="First name" autocomplete="off">
-  <div class="or">Start a new game</div>
-  <button id="btnCreate" style="width:100%">Create game (you are Player 1, red ornaments)</button>
-  <div class="or">or join your partner</div>
-  <div class="row">
-    <input id="joinCode" type="text" maxlength="4" placeholder="Game code" style="text-transform:uppercase;letter-spacing:.2em;text-align:center" autocomplete="off">
-    <button id="btnJoin" class="alt" style="flex:0 0 auto">Join (Player 2, green)</button>
+  <div class="pick2">
+    <div class="side1">
+      <div class="who">Player 1 <span>(red)</span></div>
+      <p class="small">Start a new game and get a code for your partner.</p>
+      <button id="btnCreate" class="p1btn">Create game</button>
+    </div>
+    <div class="side2">
+      <div class="who">Player 2 <span>(green)</span></div>
+      <input id="joinCode" type="text" maxlength="4" placeholder="Code" style="text-transform:uppercase;letter-spacing:.2em;text-align:center" autocomplete="off">
+      <button id="btnJoin" class="p2btn">Join game</button>
+    </div>
   </div>
   <p id="lobbyMsg" class="msg bad"></p>
   <p class="note">One partner creates the game and tells the other the 4-letter code. Both players need internet access. You will both see the same board.</p>
