@@ -77,10 +77,14 @@
   .spark{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#ffe08a;box-shadow:0 0 6px #fff3b0;pointer-events:none;z-index:3;animation:spark .6s ease-out forwards}
   @keyframes spark{from{transform:translate(0,0) scale(1);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
   .fly{position:fixed;z-index:80;pointer-events:none;inset:auto}
-  .launcher{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px;min-height:56px;font-weight:800;color:#13315c}
-  .launcher .ball{position:relative;width:46px;height:46px;flex:0 0 46px}
-  .launcher .ball .chip{inset:0}
-  .launcher.ready .ball{animation:bob .9s ease-in-out infinite alternate}
+  .track{position:relative;height:54px;margin:10px 0 0}
+  .track .ball{position:absolute;top:4px;width:46px;height:46px;left:50%;margin-left:-23px}
+  .track .ball .chip{inset:0}
+  .launchrow{display:flex;align-items:center;justify-content:center;gap:12px;min-height:52px;font-weight:800;color:#13315c;flex-wrap:wrap}
+  #btnShoot{font-size:1.25rem;padding:12px 34px;background:#c1121f;box-shadow:0 4px 0 #7d0b14}
+  #btnShoot:hover{background:#a50f1a}
+  #btnShoot:active{transform:translateY(3px);box-shadow:0 1px 0 #7d0b14}
+  .col.aim{background:rgba(255,255,255,.55);box-shadow:0 0 0 3px #ffd166 inset}
   @keyframes bob{from{transform:translateY(0)}to{transform:translateY(-6px)}}
   .chip.drop{animation:drop var(--dur,.45s) cubic-bezier(.45,0,.9,.6) both}
   .chip.win{animation:glow 1s ease-in-out infinite alternate;outline:4px solid #ffd166;outline-offset:2px}
@@ -191,7 +195,8 @@
     <div class="card boardcard">
       <div class="arrows" id="arrows"></div>
       <div class="board" id="board"></div>
-      <div class="launcher" id="launcher"><div class="ball" id="launchBall"></div><span id="launchTxt"></span></div>
+      <div class="track" id="track"><div class="ball" id="launchBall"></div></div>
+      <div class="launchrow"><button id="btnShoot" class="hidden">Shoot! 🎯</button><span id="launchTxt"></span></div>
       <div class="legend"><span><i class="mini p1"></i><b id="l1">Player 1</b></span><span><i class="mini p2"></i><b id="l2">Player 2</b></span></div>
     </div>
 
@@ -204,14 +209,13 @@
         <div class="ansrow">
           <label class="money" for="answer" style="margin:0"><b>$</b><input id="answer" type="text" inputmode="decimal" placeholder="nearest cent, like 1,234.56" autocomplete="off"></label>
           <button id="btnCheck">Check</button>
-          <button id="btnHint" class="ghost">Hint</button>
           <button id="btnSkip" class="ghost hidden">Skip</button>
         </div>
         <div id="askMsg" class="msg"></div>
         <div id="tries" class="tries"></div>
         <div id="askSteps"></div>
       </div>
-      <!-- right answer: pick a column -->
+      <!-- right answer: aim and shoot -->
       <div id="pickBox" class="hidden">
         <p class="qtext" id="pickTitle" style="font-size:1.3rem;font-weight:800;color:var(--good);margin-top:0"></p>
         <details id="pickDetails"><summary>See the steps</summary><div id="pickSteps"></div></details>
@@ -244,8 +248,8 @@
     <h2>How to play</h2>
     <ol class="howlist">
       <li><span class="n">1</span><span>On your turn, answer a growth or decay question.</span></li>
-      <li><span class="n">2</span><span>Right answer: tap a column to toss your ornament in. Wrong: you get a hint and one more try.</span></li>
-      <li><span class="n">3</span><span>Wrong twice: your partner can <b>steal</b>! Right = they toss a bonus ornament, then take their own turn.</span></li>
+      <li><span class="n">2</span><span>Right answer: the ornament slides back and forth. Press <b>Shoot</b> when it is under the column you want. You get 1 try.</span></li>
+      <li><span class="n">3</span><span>Wrong: your partner can <b>steal</b>! Right = they toss a bonus ornament, then take their own turn.</span></li>
       <li><span class="n">4</span><span>First to get 4 ornaments in a row (across, up and down, or slanted) wins!</span></li>
     </ol>
     <button id="btnGot" style="width:100%;padding:14px;font-size:1.1rem">Got it!</button>
@@ -270,16 +274,16 @@ const QS = [[0, "The value of a car purchased for $28,500 decreases at a rate of
   [0, "A PTA raised $14,500 for a winter carnival fund. No more money will be placed into the fund. Each year the fund will decrease by 3%. Determine the amount of money, to the nearest cent, that will be left in the winter carnival fund after 5 years.", 14500, "0.03", "0.97", 5, "0.8587340257", "12451.64", 0],
   [0, "A student council raised $9,600 for a holiday toy drive fund. No more money will be placed into the fund. Each year the fund will decrease by 8%. Determine the amount of money, to the nearest cent, that will be left in the holiday toy drive fund after 4 years.", 9600, "0.08", "0.92", 4, "0.71639296", "6877.37", 0],
   [0, "A town raised $70,000 for an ice rink fund. No more money will be placed into the fund. Each year the fund will decrease by 4%. Determine the amount of money, to the nearest cent, that will be left in the ice rink fund after 6 years.", 70000, "0.04", "0.96", 6, "0.782757789696", "54793.05", 0],
-  [0, "Leo's Pizza purchased a new pizza oven for $8,700. Each year it depreciates (loses value) at a rate of 7%. What will its value be, to the nearest cent, at the end of the third year?", 8700, "0.07", "0.93", 3, "0.804357", "6997.91", 0],
-  [0, "Ana's Print Shop purchased a new printer for $32,000. Each year it depreciates (loses value) at a rate of 6%. What will its value be, to the nearest cent, at the end of the fourth year?", 32000, "0.06", "0.94", 4, "0.78074896", "24983.97", 0],
-  [0, "Kim's Bakery purchased a new mixer for $4,800. Each year it depreciates (loses value) at a rate of 9%. What will its value be, to the nearest cent, at the end of the second year?", 4800, "0.09", "0.91", 2, "0.8281", "3974.88", 1],
-  [0, "Ray's Auto Shop purchased a new car lift for $15,600. Each year it depreciates (loses value) at a rate of 5%. What will its value be, to the nearest cent, at the end of the fifth year?", 15600, "0.05", "0.95", 5, "0.7737809375", "12070.98", 0],
-  [0, "Nia's Cafe purchased a new espresso machine for $6,200. Each year it depreciates (loses value) at a rate of 12%. What will its value be, to the nearest cent, at the end of the third year?", 6200, "0.12", "0.88", 3, "0.681472", "4225.13", 0],
-  [0, "Jordan plans to purchase a car that depreciates (loses value) at a rate of 15% per year. The initial cost of the car is $23,460. What will be the value of the car, to the nearest cent, after 3 years?", 23460, "0.15", "0.85", 3, "0.614125", "14407.37", 0],
-  [0, "Maya plans to purchase a car that depreciates (loses value) at a rate of 13% per year. The initial cost of the car is $31,000. What will be the value of the car, to the nearest cent, after 2 years?", 31000, "0.13", "0.87", 2, "0.7569", "23463.90", 1],
-  [0, "Elena plans to purchase a car that depreciates (loses value) at a rate of 18% per year. The initial cost of the car is $19,500. What will be the value of the car, to the nearest cent, after 4 years?", 19500, "0.18", "0.82", 4, "0.45212176", "8816.37", 0],
-  [0, "Tyler plans to purchase a car that depreciates (loses value) at a rate of 11% per year. The initial cost of the car is $26,500. What will be the value of the car, to the nearest cent, after 3 years?", 26500, "0.11", "0.89", 3, "0.704969", "18681.68", 0],
-  [0, "Sofia plans to purchase a car that depreciates (loses value) at a rate of 16% per year. The initial cost of the car is $34,000. What will be the value of the car, to the nearest cent, after 2 years?", 34000, "0.16", "0.84", 2, "0.7056", "23990.40", 1],
+  [0, "Leo's Pizza purchased a new pizza oven for $8,700. Each year it depreciates at a rate of 7%. What will its value be, to the nearest cent, at the end of the third year?", 8700, "0.07", "0.93", 3, "0.804357", "6997.91", 0],
+  [0, "Ana's Print Shop purchased a new printer for $32,000. Each year it depreciates at a rate of 6%. What will its value be, to the nearest cent, at the end of the fourth year?", 32000, "0.06", "0.94", 4, "0.78074896", "24983.97", 0],
+  [0, "Kim's Bakery purchased a new mixer for $4,800. Each year it loses value at a rate of 9%. What will its value be, to the nearest cent, at the end of the second year?", 4800, "0.09", "0.91", 2, "0.8281", "3974.88", 1],
+  [0, "Ray's Auto Shop purchased a new car lift for $15,600. Each year it depreciates at a rate of 5%. What will its value be, to the nearest cent, at the end of the fifth year?", 15600, "0.05", "0.95", 5, "0.7737809375", "12070.98", 0],
+  [0, "Nia's Cafe purchased a new espresso machine for $6,200. Each year it loses value at a rate of 12%. What will its value be, to the nearest cent, at the end of the third year?", 6200, "0.12", "0.88", 3, "0.681472", "4225.13", 0],
+  [0, "Jordan plans to purchase a car that depreciates at a rate of 15% per year. The initial cost of the car is $23,460. What will be the value of the car, to the nearest cent, after 3 years?", 23460, "0.15", "0.85", 3, "0.614125", "14407.37", 0],
+  [0, "Maya plans to purchase a car that loses value at a rate of 13% per year. The initial cost of the car is $31,000. What will be the value of the car, to the nearest cent, after 2 years?", 31000, "0.13", "0.87", 2, "0.7569", "23463.90", 1],
+  [0, "Elena plans to purchase a car that depreciates at a rate of 18% per year. The initial cost of the car is $19,500. What will be the value of the car, to the nearest cent, after 4 years?", 19500, "0.18", "0.82", 4, "0.45212176", "8816.37", 0],
+  [0, "Tyler plans to purchase a car that loses value at a rate of 11% per year. The initial cost of the car is $26,500. What will be the value of the car, to the nearest cent, after 3 years?", 26500, "0.11", "0.89", 3, "0.704969", "18681.68", 0],
+  [0, "Sofia plans to purchase a car that depreciates at a rate of 16% per year. The initial cost of the car is $34,000. What will be the value of the car, to the nearest cent, after 2 years?", 34000, "0.16", "0.84", 2, "0.7056", "23990.40", 1],
   [1, "The value of an antique sled purchased for $850 increases at a rate of 6% per year. What will be the value of the antique sled, to the nearest cent, after 3 years?", 850, "0.06", "1.06", 3, "1.191016", "1012.36", 0],
   [1, "The value of a baseball card purchased for $1,200 increases at a rate of 9% per year. What will be the value of the baseball card, to the nearest cent, after 4 years?", 1200, "0.09", "1.09", 4, "1.41158161", "1693.90", 0],
   [1, "The value of a rare comic book purchased for $2,400 increases at a rate of 7% per year. What will be the value of the rare comic book, to the nearest cent, after 5 years?", 2400, "0.07", "1.07", 5, "1.4025517307", "3366.12", 0],
@@ -290,17 +294,16 @@ const QS = [[0, "The value of a car purchased for $28,500 decreases at a rate of
   [1, "A PTA put $7,800 into a winter carnival fund that earns interest. No more money will be placed into the fund. Each year the fund will increase by 5%. Determine the amount of money, to the nearest cent, that will be in the winter carnival fund after 4 years.", 7800, "0.05", "1.05", 4, "1.21550625", "9480.95", 0],
   [1, "A student council put $6,400 into a holiday toy drive fund that earns interest. No more money will be placed into the fund. Each year the fund will increase by 6%. Determine the amount of money, to the nearest cent, that will be in the holiday toy drive fund after 3 years.", 6400, "0.06", "1.06", 3, "1.191016", "7622.50", 0],
   [1, "A town put $25,000 into an ice rink fund that earns interest. No more money will be placed into the fund. Each year the fund will increase by 2%. Determine the amount of money, to the nearest cent, that will be in the ice rink fund after 6 years.", 25000, "0.02", "1.02", 6, "1.126162419264", "28154.06", 0],
-  [1, "Sam's Bakery purchased a building for $185,000. Each year it appreciates (gains value) at a rate of 4%. What will its value be, to the nearest cent, at the end of the third year?", 185000, "0.04", "1.04", 3, "1.124864", "208099.84", 1],
-  [1, "Lila's Flower Shop purchased a piece of land for $62,000. Each year it appreciates (gains value) at a rate of 7%. What will its value be, to the nearest cent, at the end of the second year?", 62000, "0.07", "1.07", 2, "1.1449", "70983.80", 1],
-  [1, "Omar's Gym purchased a building for $240,000. Each year it appreciates (gains value) at a rate of 3%. What will its value be, to the nearest cent, at the end of the fourth year?", 240000, "0.03", "1.03", 4, "1.12550881", "270122.11", 0],
-  [1, "Grace's Diner purchased a lot for $48,000. Each year it appreciates (gains value) at a rate of 6%. What will its value be, to the nearest cent, at the end of the fifth year?", 48000, "0.06", "1.06", 5, "1.3382255776", "64234.83", 0],
-  [1, "Ben's Garage purchased a building for $97,350. Each year it appreciates (gains value) at a rate of 5%. What will its value be, to the nearest cent, at the end of the third year?", 97350, "0.05", "1.05", 3, "1.157625", "112694.79", 0],
-  [1, "Marcus plans to purchase a classic car that appreciates (gains value) at a rate of 8% per year. The initial cost of the car is $18,000. What will be the value of the car, to the nearest cent, after 3 years?", 18000, "0.08", "1.08", 3, "1.259712", "22674.82", 0],
-  [1, "Zoe plans to purchase a classic car that appreciates (gains value) at a rate of 6% per year. The initial cost of the car is $24,500. What will be the value of the car, to the nearest cent, after 4 years?", 24500, "0.06", "1.06", 4, "1.26247696", "30930.69", 0],
-  [1, "Eli plans to purchase a vintage truck that appreciates (gains value) at a rate of 9% per year. The initial cost of the truck is $15,200. What will be the value of the truck, to the nearest cent, after 2 years?", 15200, "0.09", "1.09", 2, "1.1881", "18059.12", 1],
-  [1, "Ava plans to purchase a classic car that appreciates (gains value) at a rate of 5% per year. The initial cost of the car is $32,000. What will be the value of the car, to the nearest cent, after 5 years?", 32000, "0.05", "1.05", 5, "1.2762815625", "40841.01", 1],
-  [1, "Noah plans to purchase a vintage motorcycle that appreciates (gains value) at a rate of 7% per year. The initial cost of the motorcycle is $11,400. What will be the value of the motorcycle, to the nearest cent, after 3 years?", 11400, "0.07", "1.07", 3, "1.225043", "13965.49", 0]]
-;
+  [1, "Sam's Bakery purchased a building for $185,000. Each year it appreciates at a rate of 4%. What will its value be, to the nearest cent, at the end of the third year?", 185000, "0.04", "1.04", 3, "1.124864", "208099.84", 1],
+  [1, "Lila's Flower Shop purchased a piece of land for $62,000. Each year it gains value at a rate of 7%. What will its value be, to the nearest cent, at the end of the second year?", 62000, "0.07", "1.07", 2, "1.1449", "70983.80", 1],
+  [1, "Omar's Gym purchased a building for $240,000. Each year it appreciates at a rate of 3%. What will its value be, to the nearest cent, at the end of the fourth year?", 240000, "0.03", "1.03", 4, "1.12550881", "270122.11", 0],
+  [1, "Grace's Diner purchased a lot for $48,000. Each year it appreciates at a rate of 6%. What will its value be, to the nearest cent, at the end of the fifth year?", 48000, "0.06", "1.06", 5, "1.3382255776", "64234.83", 0],
+  [1, "Ben's Garage purchased a building for $97,350. Each year it gains value at a rate of 5%. What will its value be, to the nearest cent, at the end of the third year?", 97350, "0.05", "1.05", 3, "1.157625", "112694.79", 0],
+  [1, "Marcus plans to purchase a classic car that appreciates at a rate of 8% per year. The initial cost of the car is $18,000. What will be the value of the car, to the nearest cent, after 3 years?", 18000, "0.08", "1.08", 3, "1.259712", "22674.82", 0],
+  [1, "Zoe plans to purchase a classic car that gains value at a rate of 6% per year. The initial cost of the car is $24,500. What will be the value of the car, to the nearest cent, after 4 years?", 24500, "0.06", "1.06", 4, "1.26247696", "30930.69", 0],
+  [1, "Eli plans to purchase a vintage truck that appreciates at a rate of 9% per year. The initial cost of the truck is $15,200. What will be the value of the truck, to the nearest cent, after 2 years?", 15200, "0.09", "1.09", 2, "1.1881", "18059.12", 1],
+  [1, "Ava plans to purchase a classic car that appreciates at a rate of 5% per year. The initial cost of the car is $32,000. What will be the value of the car, to the nearest cent, after 5 years?", 32000, "0.05", "1.05", 5, "1.2762815625", "40841.01", 1],
+  [1, "Noah plans to purchase a vintage motorcycle that gains value at a rate of 7% per year. The initial cost of the motorcycle is $11,400. What will be the value of the motorcycle, to the nearest cent, after 3 years?", 11400, "0.07", "1.07", 3, "1.225043", "13965.49", 0]];
 
 /* ===== Helpers ===== */
 const $=id=>document.getElementById(id);
@@ -311,7 +314,7 @@ const ROWS=6, COLSN=7;
 function steps(i,full){
   const [g,,P,r,f,t,pw,ans,ex]=QS[i];
   const pm=g?"+":"−", word=g?"growth":"decay";
-  const key=QS[i][1].match(/(increases|increase|appreciates|decreases|decrease|depreciates)/)[1];
+  const key=QS[i][1].match(/(increases|increase|appreciates|gains value|decreases|decrease|depreciates|loses value)/)[1];
   const rows=[
     ["Step 1: Growth or decay?", "“"+key+"” → "+word],
     ["Step 2: Write the formula.", "A = P(1 "+pm+" r)<sup>t</sup>"],
@@ -393,7 +396,7 @@ function onMsg(m){
   switch(m.t){
     case "hello": names[me===1?2:1]=m.name||"Partner"; if(phase==="lobby") startMatch(); break;
     case "q": partnerQ=m.i; used.add(m.i); tries=0; render(); break;
-    case "wrong": tries=m.n; if(m.n>=2) enterSteal(); else render(); break;
+    case "wrong": tries=m.n; enterSteal(); break;
     case "right": phase="pick"; render(); break;
     case "sright": phase="stealpick"; render(); break;
     case "swrong": phase="stealmiss"; stealSkipped=!!m.skip; render(); break;
@@ -436,7 +439,7 @@ function pickQuestion(){
   const i=pool[Math.floor(Math.random()*pool.length)];
   used.add(i); lastG=!!QS[i][0]; return i;
 }
-/* Steal: after a player misses twice, the partner gets one try at the same question.
+/* Steal: after a player misses (one try, no hints), the partner gets one try at the same question.
    Right = the partner drops a bonus chip, then takes their own regular turn.
    Wrong or skip = no chip, and the partner takes their regular turn. */
 function enterSteal(){
@@ -456,21 +459,18 @@ function check(){
   if(!a){ msg("bad","Type a dollar amount, like 1,234.56"); return; }
   if(Math.abs(a.v-ans)<0.0151){ // right (allows 1 cent for rounding along the way)
     phase = stealing ? "stealpick" : "pick"; send({t: stealing ? "sright" : "right"});
-    toast("good", stealing ? "Stolen! Tap a column to toss." : "Correct! Tap a column to toss."); render();
-    if(window.innerWidth<=820) $("board").scrollIntoView({behavior:"smooth",block:"center"});
+    toast("good", stealing ? "Stolen! Aim and shoot." : "Correct! Aim and shoot."); render();
+    if(window.innerWidth<=820) $("board").closest(".card").scrollIntoView({behavior:"smooth",block:"center"});
     return;
   }
   if(a.places<2 && Math.abs(a.v-ans)<1){ msg("bad","Close! Round to the nearest cent (2 decimal places)."); return; }
   $("answer").value="";
   if(stealing){ phase="stealmiss"; send({t:"swrong"}); render(); return; }
-  tries++;
-  if(tries===1){ send({t:"wrong",n:1}); msg("bad","Not quite. Use the hint, then try once more."); render(); $("answer").focus({preventScroll:true}); }
-  else { send({t:"wrong",n:2}); enterSteal(); }
+  tries=1; send({t:"wrong",n:1}); enterSteal();   // one try: a wrong answer opens the steal
 }
 function msg(k,t){ $("askMsg").className="msg "+k; $("askMsg").textContent=t; }
 $("btnCheck").onclick=check;
 $("answer").addEventListener("keydown",e=>{ if(e.key==="Enter") check(); });
-$("btnHint").onclick=()=>{ $("askSteps").innerHTML=steps(curQ,false); };
 $("btnSkip").onclick=()=>{ if(phase!=="steal"||!canSteal()) return; phase="stealmiss"; stealSkipped=true; send({t:"swrong",skip:1}); render(); };
 $("btnMissOk").onclick=()=>{ if(phase!=="stealmiss"||!canSteal()) return; send({t:"sdone"}); stealOver(); };
 
@@ -496,8 +496,42 @@ function sparkle(hole){
     d.className="spark"; d.style.setProperty("--dx",Math.cos(a)*r+"px"); d.style.setProperty("--dy",Math.sin(a)*r+"px");
     hole.appendChild(d); setTimeout(()=>d.remove(),650); }
 }
+/* Aim and shoot: the ornament slides back and forth under the board.
+   Press Shoot (or tap the board, or the space bar) to launch it into the column it is under.
+   If that column is full, it goes into the nearest open column. */
+let aimPos=3, aimDir=1, aimLast=0, aimOn=false;
+const AIM_SPEED=4.2;   // columns per second
+function colCenter(c){ const t=$("track").getBoundingClientRect(), r=$("board").children[c].getBoundingClientRect(); return r.left+r.width/2-t.left; }
+function placeBall(pos){
+  const lo=Math.floor(pos), hi=Math.min(6,lo+1), f=pos-lo, x=colCenter(lo)*(1-f)+colCenter(hi)*f;
+  $("launchBall").style.left=x+"px";
+}
+function aimCol(){
+  let c=Math.round(aimPos);
+  if(grid[c].length<ROWS) return c;
+  for(let d=1;d<7;d++){ for(const cc of [c-d,c+d]) if(cc>=0&&cc<COLSN&&grid[cc].length<ROWS) return cc; }
+  return c;
+}
+function showAim(c){
+  [...$("board").children].forEach((col,i)=>col.classList.toggle("aim",i===c));
+  [...$("arrows").children].forEach((a,i)=>a.style.color= i===c ? "#ffd166" : "transparent");
+}
+function aimLoop(t){
+  if(!canPick()){ aimOn=false; showAim(-1); return; }
+  const dt=aimLast?Math.min(0.05,(t-aimLast)/1000):0; aimLast=t;
+  aimPos+=aimDir*AIM_SPEED*dt;
+  if(aimPos>=6){ aimPos=6; aimDir=-1; } if(aimPos<=0){ aimPos=0; aimDir=1; }
+  placeBall(aimPos); showAim(aimCol());
+  requestAnimationFrame(aimLoop);
+}
+function startAim(){ if(aimOn) return; aimOn=true; aimLast=0; aimPos=Math.random()*6; aimDir=Math.random()<.5?-1:1; requestAnimationFrame(aimLoop); }
+function shoot(){ if(!canPick()) return; const c=aimCol(); showAim(-1); tryDrop(c); }
+$("btnShoot").onclick=shoot;
+document.addEventListener("keydown",e=>{ if(e.code==="Space" && canPick() && document.activeElement!==$("answer")){ e.preventDefault(); shoot(); } });
+
 /* Toss: the ornament flies in an arc from the launcher to the top of the chosen column, then drops. It always goes in. */
 function toss(c,p,done){
+  if(!aimOn) placeBall(c);   // on the partner's screen, line the ornament up under the column first
   tossing=true; render();
   const from=$("launchBall").getBoundingClientRect(), colEl=$("board").children[c], to=colEl.getBoundingClientRect();
   const size=Math.min(to.width*0.9,60), f=document.createElement("div"); f.className="fly"; f.innerHTML=ORN(p);
@@ -515,16 +549,13 @@ function buildBoard(){
   for(let c=0;c<COLSN;c++){
     const col=document.createElement("div"); col.className="col"; col.dataset.c=c;
     for(let r=ROWS-1;r>=0;r--){ const h=document.createElement("div"); h.className="hole"; h.id="h"+c+"_"+r; col.appendChild(h); }
-    col.onclick=()=>tryDrop(c);
-    col.onmouseenter=()=>{ ar.children[c].style.color=canPick()&&grid[c].length<ROWS?"#fff":"transparent"; };
-    col.onmouseleave=()=>{ ar.children[c].style.color="transparent"; };
+    col.onclick=()=>shoot();
     b.appendChild(col);
     const a=document.createElement("div"); a.textContent="▼"; ar.appendChild(a);
   }
 }
 function tryDrop(c){
   if(!canPick()||grid[c].length>=ROWS) return;
-  $("arrows").children[c].style.color="transparent";
   const p = phase==="stealpick" ? other(turn) : turn;
   send({t:"drop",col:c}); toss(c,p,()=>dropChip(c,p,false));
 }
@@ -573,9 +604,8 @@ function banner(kind,text){ const b=$("banner"); b.className="banner "+kind; b.t
 function showAsk(q,tag,stealing){
   $("askBox").classList.remove("hidden"); $("askTag").textContent=tag;
   if($("askQ").dataset.i!=String(q)){ $("askQ").dataset.i=q; $("askQ").textContent=QS[q][1]; $("answer").value=""; $("askMsg").textContent=""; $("askSteps").innerHTML=""; }
-  $("btnHint").classList.toggle("hidden",stealing); $("btnSkip").classList.toggle("hidden",!stealing);
-  $("tries").textContent = stealing ? "1 try to steal" : tries===1 ? "Last try!" : "2 tries";
-  if(!stealing && tries===1) $("askSteps").innerHTML=steps(q,false);
+  $("btnSkip").classList.toggle("hidden",!stealing);
+  $("tries").textContent = stealing ? "1 try to steal" : "1 try. If you miss, your partner can steal it!";
 }
 function render(){
   $("w1").textContent=wins[1]; $("w2").textContent=wins[2];
@@ -585,9 +615,10 @@ function render(){
   if(phase!=="over"){
     const tp = phase==="stealpick"||phase==="steal"||phase==="stealmiss" ? other(turn) : turn;
     if($("launchBall").dataset.p!=String(tp)){ $("launchBall").dataset.p=tp; $("launchBall").innerHTML=ORN(tp); }
-    $("launcher").classList.toggle("ready",canPick());
-    $("launchTxt").textContent = tossing ? "" : canPick() ? "Tap a column to toss!" : (phase==="pick"||phase==="stealpick") ? names[tp]+" is aiming…" : "Answer right to toss";
-  } else $("launchTxt").textContent="";
+    $("btnShoot").classList.toggle("hidden",!canPick());
+    $("launchTxt").textContent = tossing ? "" : canPick() ? "Shoot when it's under your column!" : (phase==="pick"||phase==="stealpick") ? names[tp]+" is aiming…" : "Answer right to shoot";
+    if(canPick()) startAim(); else if(!tossing && !aimOn) placeBall(3);
+  } else { $("launchTxt").textContent=""; $("btnShoot").classList.add("hidden"); }
   document.querySelectorAll(".col").forEach(col=>col.classList.toggle("full",grid&&grid[+col.dataset.c].length>=ROWS));
   ["askBox","pickBox","missBox","waitBox"].forEach(id=>$(id).classList.add("hidden"));
   $("panel").classList.toggle("hidden",phase==="over");
@@ -601,8 +632,8 @@ function render(){
       banner("you", local ? who+" missed. "+thief+", steal it!" : names[turn]+" missed. Steal it!");
       showAsk(q, local ? thief+": steal "+who+"'s question" : "Steal "+who+"'s question", true);
     } else if(phase==="stealpick"){
-      banner("you", local ? thief+" stole it! Pick a column." : "You stole it! Pick a column.");
-      $("pickBox").classList.remove("hidden"); $("pickTitle").textContent="Stolen! Tap a column to toss your ornament. Then it's "+(local?thief+"'s":"your")+" turn.";
+      banner("you", local ? thief+" stole it! Aim and shoot." : "You stole it! Aim and shoot.");
+      $("pickBox").classList.remove("hidden"); $("pickTitle").textContent="Stolen! Aim and shoot your ornament. Then it's "+(local?thief+"'s":"your")+" turn.";
       $("pickDetails").open=false; $("pickSteps").innerHTML=steps(q,true);
     } else {
       banner("opp", stealSkipped ? "No steal this time." : (local ? thief+" didn't steal it." : "Not quite. No steal this time."));
@@ -616,13 +647,13 @@ function render(){
       banner("you", local ? who+"'s turn: answer to toss an ornament!" : "Your turn: answer to toss an ornament!");
       showAsk(q, local ? who+"'s question" : "Your question", false);
     } else if(phase==="pick"){
-      banner("you", local ? who+": pick a column!" : "Pick a column!");
-      $("pickBox").classList.remove("hidden"); $("pickTitle").textContent="Correct! Tap a column to toss your ornament.";
+      banner("you", local ? who+": aim and shoot!" : "Aim and shoot!");
+      $("pickBox").classList.remove("hidden"); $("pickTitle").textContent="Correct! Aim and shoot your ornament.";
       $("pickDetails").open=false; $("pickSteps").innerHTML=steps(q,true);
     } else {                            // network: I missed and my partner may steal
       $("waitBox").classList.remove("hidden");
       banner("opp","You missed. "+thief+" can steal!");
-      $("waitStatus").textContent = phase==="steal" ? thief+" is trying to steal your question…" : phase==="stealpick" ? thief+" stole it and is picking a column." : thief+" didn't steal it. Here is how to solve it.";
+      $("waitStatus").textContent = phase==="steal" ? thief+" is trying to steal your question…" : phase==="stealpick" ? thief+" stole it and is aiming." : thief+" didn't steal it. Here is how to solve it.";
       $("waitTag").textContent="Your question"; $("waitQ").textContent=QS[q][1];
       $("waitSteps").innerHTML = phase==="steal" ? "" : steps(q,true);
     }
@@ -630,7 +661,7 @@ function render(){
   }
   // network: partner's regular turn
   $("waitBox").classList.remove("hidden");
-  const st = phase==="pick" ? who+" got it right and is picking a column…" : tries===1 ? who+" missed once and is trying again…" : who+" is answering a question…";
+  const st = phase==="pick" ? who+" got it right and is aiming…" : who+" is answering a question…";
   banner("opp", who+"'s turn");
   $("waitStatus").textContent=st;
   $("waitTag").textContent=who+"'s question (try it too! If "+who+" misses, you can steal it.)";
