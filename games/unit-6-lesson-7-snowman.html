@@ -72,7 +72,7 @@ input[type=text]:focus{border-color:var(--ice);outline:none}
 
 /* play */
 .game{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
-@media (max-width:900px){.game{grid-template-columns:1fr}}
+@media (max-width:1100px){.game{grid-template-columns:1fr}}
 .lvlbar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
 .lv{flex:1;min-width:120px;border:2px solid var(--line);border-radius:14px;padding:8px 12px;background:var(--panel);color:var(--muted);font-weight:700;font-size:.9rem}
 .lv b{display:block;font:800 1.05rem var(--display);color:var(--fg)}
@@ -87,8 +87,7 @@ input[type=text]:focus{border-color:var(--ice);outline:none}
 .qtext{font-size:1.15rem;line-height:1.6}
 .qtext .ask{display:block;margin-top:10px;font-weight:700}
 .qtext .eq{font:600 1.35rem var(--mono);display:inline-block;background:#0a0d15;border:1px solid var(--line);border-radius:10px;padding:6px 14px;margin:6px 0}
-.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
-@media (max-width:640px){.choices{grid-template-columns:1fr}}
+.choices{display:grid;grid-template-columns:1fr;gap:10px;margin-top:16px}   /* one column so each answer fits on one line */
 .ch{display:flex;gap:12px;align-items:center;text-align:left;background:var(--panel2);border:2px solid var(--line);border-radius:14px;padding:12px 14px;font-size:1.02rem;min-height:56px}
 .ch:hover:not(:disabled){border-color:var(--ice)}
 .ch .n{flex:none;width:30px;height:30px;border-radius:50%;background:#0a0d15;border:2px solid var(--line);display:grid;place-items:center;font:700 .95rem var(--mono)}
@@ -369,14 +368,14 @@ function makeL1(force){
   let choices, why;
   if (e.split){
     // written as 1 + r or 1 − r: reason with "1 plus" / "1 minus" instead of the computed factor
-    choices = g ? ['Exponential growth, because it is 1 plus '+d+', so the growth factor is greater than 1.',
-                   'Exponential decay, because it is 1 plus '+d+', so the decay factor is less than 1.',
-                   'Exponential growth, because it is 1 plus '+d+', so the growth factor is less than 1.',
-                   'Exponential decay, because '+d+' is less than 1.']
-                : ['Exponential decay, because it is 1 minus '+d+', so the decay factor is less than 1.',
-                   'Exponential growth, because it is 1 minus '+d+', so the growth factor is greater than 1.',
-                   'Exponential decay, because it is 1 minus '+d+', so the decay factor is greater than 1.',
-                   'Exponential growth, because '+num(e.P)+' is greater than 1.'];
+    choices = g ? ['Exponential growth: 1 plus '+d+', so the growth factor is > 1.',
+                   'Exponential decay: 1 plus '+d+', so the decay factor is < 1.',
+                   'Exponential growth: 1 plus '+d+', so the growth factor is < 1.',
+                   'Exponential decay, because '+d+' < 1.']
+                : ['Exponential decay: 1 minus '+d+', so the decay factor is < 1.',
+                   'Exponential growth: 1 minus '+d+', so the growth factor is > 1.',
+                   'Exponential decay: 1 minus '+d+', so the decay factor is > 1.',
+                   'Exponential growth, because '+num(e.P)+' > 1.'];
     why = ['##Step 1: Look inside the parentheses', g ? '1 plus '+d : '1 minus '+d,
            '##Step 2: Decide', g ? '1 plus → the growth factor is greater than 1 → exponential growth' : '1 minus → the decay factor is less than 1 → exponential decay'];
   } else {
@@ -439,10 +438,10 @@ const L3T = {
   explain(){
     const c = pick(CTX), e = ctxEq(c), r = pctOf(e.b), W = c.g ? 'growth' : 'decay';
     return mcq({tag:'What the numbers mean', html:esc(c.thing)+' '+eqSpan(e.eq)+', '+esc(c.vdesc)+'.<span class="ask">Explain what '+num(e.a)+' and '+e.b+' represent.</span>',
-      choices:[num(e.a)+' is the '+c.start+'. '+e.b+' is the '+W+' factor, so '+c.noun+' '+UPDOWN(c.g)+' by '+r+'% each '+c.per+'.',
-               num(e.a)+' is the '+c.start+'. '+e.b+' is the '+W+' factor, so '+c.noun+' '+UPDOWN(c.g)+' by '+clean(e.b*100)+'% each '+c.per+'.',
-               num(e.a)+' is the '+c.start+'. '+e.b+' is the '+W+' factor, so '+c.noun+' '+UPDOWN(!c.g)+' by '+r+'% each '+c.per+'.',
-               num(e.a)+' is how much '+c.noun+' changes each '+c.per+'. '+e.b+' is the '+c.start+'.'],
+      choices:[num(e.a)+' = starting amount; '+e.b+' = '+W+' factor ('+UPDOWN(c.g)+' '+r+'% each '+c.per+')',
+               num(e.a)+' = starting amount; '+e.b+' = '+W+' factor ('+UPDOWN(c.g)+' '+clean(e.b*100)+'% each '+c.per+')',
+               num(e.a)+' = starting amount; '+e.b+' = '+W+' factor ('+UPDOWN(!c.g)+' '+r+'% each '+c.per+')',
+               num(e.a)+' = change each '+c.per+'; '+e.b+' = starting amount'],
       hint:['The number in front is the starting (initial) amount.', 'The number in the parentheses is the factor.', c.g ? 'Growth factor = 1 + rate' : 'Decay factor = 1 − rate'],
       why:['##Step 1: The number in front', num(e.a)+' = '+c.start, '##Step 2: The factor', e.b+(c.g ? ' > 1 → growth' : ' < 1 → decay'), '##Step 3: The rate',
            c.g ? e.b+' = 1 + '+clean(e.b-1) : e.b+' = 1 − '+clean(1-e.b), clean(Math.abs(e.b-1))+' = '+r+'%', '##Answer', c.noun+' '+UPDOWN(c.g)+' by '+r+'% each '+c.per]});
@@ -486,7 +485,7 @@ const L3T = {
     return fixed({tag:'Parts of the equation', html:'Mike uses the equation '+eqSpan('B = '+a+'('+b+')^t')+' to determine the growth of bacteria in a laboratory setting.<span class="ask">'+asks[which]+'</span>',
       hint:['B = a(b)^t', 'a = initial amount, b = growth factor, t = number of time periods'],
       why:['##Parts of B = a(b)^t', 'B = total amount after t time periods', 'a = '+a+' = initial amount', 'b = '+b+' = growth factor', 't = number of time periods']},
-      ['the total number of bacteria currently present', 'the growth factor (what the bacteria are multiplied by each time period)', 'the initial amount of bacteria', 'the number of time periods'], ok);
+      ['the total number of bacteria currently present', 'the growth factor', 'the initial amount of bacteria', 'the number of time periods'], ok);
   },
   // Lesson 7 #8: y-intercept and what it represents (packet order)
   yint(){
@@ -500,7 +499,7 @@ const L3T = {
   relates(){
     const G = shuffle([1.25,1.12,1.08,1.35,1.04]), D = shuffle([0.68,0.86,0.75,0.92,0.6]);
     const okG = Math.random() < .5, g1 = G[0], g2 = G[1], d1 = D[0], d2 = D[1];
-    const s = (b, word, p) => 'For A = P('+b+')^t, the principal amount of money is '+word+' at a '+p+'% interest rate.';
+    const s = (b, word, p) => 'For A = P('+b+')^t, the money is '+word+' at a '+p+'% interest rate.';
     const list = okG ? [s(g1,'increasing',pctOf(g1)), s(d1,'increasing',clean(d1*100)), s(g2,'decreasing',pctOf(g2)), s(d2,'decreasing',clean(d2*100))]
                      : [s(g1,'increasing',clean(g1*100)), s(d1,'increasing',pctOf(d1)), s(g2,'decreasing',pctOf(g2)), s(d2,'decreasing',pctOf(d2))];
     const okB = okG ? g1 : d2;
@@ -685,7 +684,7 @@ function nextQ(){
     $('answerArea').innerHTML = '<p class="round">'+q.round+'</p><div class="typed"><input type="text" id="ans" inputmode="decimal" placeholder="Type your answer" autocomplete="off"><button class="btn" id="btnCheck">Check</button></div>';
     $('btnCheck').onclick = checkTyped; $('ans').onkeydown = e => { if (e.key === 'Enter') checkTyped(); }; $('ans').focus();
   } else {
-    $('answerArea').innerHTML = '<div class="choices">'+q.choices.map((c,i) => '<button class="ch" data-i="'+i+'"><span class="n">'+(i+1)+'</span><span>'+sup(esc(c.html))+'</span></button>').join('')+'</div>';
+    $('answerArea').innerHTML = '<div class="choices">'+q.choices.map((c,i) => '<button class="ch" data-i="'+i+'"><span class="n">'+(i+1)+'</span><span>'+sup(esc(c.html)).replace(/ (&lt;|&gt;|=) /g, '\u00a0$1\u00a0')+'</span></button>').join('')+'</div>';
     document.querySelectorAll('.ch').forEach(b => b.onclick = () => choose(+b.dataset.i, b));
   }
   renderLevels();
