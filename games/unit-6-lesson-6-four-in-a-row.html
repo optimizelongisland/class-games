@@ -77,10 +77,14 @@
   .spark{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#ffe08a;box-shadow:0 0 6px #fff3b0;pointer-events:none;z-index:3;animation:spark .6s ease-out forwards}
   @keyframes spark{from{transform:translate(0,0) scale(1);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
   .fly{position:fixed;z-index:80;pointer-events:none;inset:auto}
-  .launcher{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px;min-height:56px;font-weight:800;color:#13315c}
-  .launcher .ball{position:relative;width:46px;height:46px;flex:0 0 46px}
-  .launcher .ball .chip{inset:0}
-  .launcher.ready .ball{animation:bob .9s ease-in-out infinite alternate}
+  .track{position:relative;height:54px;margin:10px 0 0}
+  .track .ball{position:absolute;top:4px;width:46px;height:46px;left:50%;margin-left:-23px}
+  .track .ball .chip{inset:0}
+  .launchrow{display:flex;align-items:center;justify-content:center;gap:12px;min-height:52px;font-weight:800;color:#13315c;flex-wrap:wrap}
+  #btnShoot{font-size:1.25rem;padding:12px 34px;background:#c1121f;box-shadow:0 4px 0 #7d0b14}
+  #btnShoot:hover{background:#a50f1a}
+  #btnShoot:active{transform:translateY(3px);box-shadow:0 1px 0 #7d0b14}
+  .col.aim{background:rgba(255,255,255,.55);box-shadow:0 0 0 3px #ffd166 inset}
   @keyframes bob{from{transform:translateY(0)}to{transform:translateY(-6px)}}
   .chip.drop{animation:drop var(--dur,.45s) cubic-bezier(.45,0,.9,.6) both}
   .chip.win{animation:glow 1s ease-in-out infinite alternate;outline:4px solid #ffd166;outline-offset:2px}
@@ -191,7 +195,8 @@
     <div class="card boardcard">
       <div class="arrows" id="arrows"></div>
       <div class="board" id="board"></div>
-      <div class="launcher" id="launcher"><div class="ball" id="launchBall"></div><span id="launchTxt"></span></div>
+      <div class="track" id="track"><div class="ball" id="launchBall"></div></div>
+      <div class="launchrow"><button id="btnShoot" class="hidden">Shoot! 🎯</button><span id="launchTxt"></span></div>
       <div class="legend"><span><i class="mini p1"></i><b id="l1">Player 1</b></span><span><i class="mini p2"></i><b id="l2">Player 2</b></span></div>
     </div>
 
@@ -210,7 +215,7 @@
         <div id="tries" class="tries"></div>
         <div id="askSteps"></div>
       </div>
-      <!-- right answer: pick a column -->
+      <!-- right answer: aim and shoot -->
       <div id="pickBox" class="hidden">
         <p class="qtext" id="pickTitle" style="font-size:1.3rem;font-weight:800;color:var(--good);margin-top:0"></p>
         <details id="pickDetails"><summary>See the steps</summary><div id="pickSteps"></div></details>
@@ -243,7 +248,7 @@
     <h2>How to play</h2>
     <ol class="howlist">
       <li><span class="n">1</span><span>On your turn, answer a growth or decay question.</span></li>
-      <li><span class="n">2</span><span>Right answer: tap a column to toss your ornament in. You get 1 try.</span></li>
+      <li><span class="n">2</span><span>Right answer: the ornament slides back and forth. Press <b>Shoot</b> when it is under the column you want. You get 1 try.</span></li>
       <li><span class="n">3</span><span>Wrong: your partner can <b>steal</b>! Right = they toss a bonus ornament, then take their own turn.</span></li>
       <li><span class="n">4</span><span>First to get 4 ornaments in a row (across, up and down, or slanted) wins!</span></li>
     </ol>
@@ -455,8 +460,8 @@ function check(){
   if(!a){ msg("bad","Type a dollar amount, like 1,234.56"); return; }
   if(Math.abs(a.v-ans)<0.0151){ // right (allows 1 cent for rounding along the way)
     phase = stealing ? "stealpick" : "pick"; send({t: stealing ? "sright" : "right"});
-    toast("good", stealing ? "Stolen! Tap a column to toss." : "Correct! Tap a column to toss."); render();
-    if(window.innerWidth<=820) $("board").scrollIntoView({behavior:"smooth",block:"center"});
+    toast("good", stealing ? "Stolen! Aim and shoot." : "Correct! Aim and shoot."); render();
+    if(window.innerWidth<=820) $("board").closest(".card").scrollIntoView({behavior:"smooth",block:"center"});
     return;
   }
   if(a.places<2 && Math.abs(a.v-ans)<1){ msg("bad","Close! Round to the nearest cent (2 decimal places)."); return; }
@@ -492,8 +497,42 @@ function sparkle(hole){
     d.className="spark"; d.style.setProperty("--dx",Math.cos(a)*r+"px"); d.style.setProperty("--dy",Math.sin(a)*r+"px");
     hole.appendChild(d); setTimeout(()=>d.remove(),650); }
 }
+/* Aim and shoot: the ornament slides back and forth under the board.
+   Press Shoot (or tap the board, or the space bar) to launch it into the column it is under.
+   If that column is full, it goes into the nearest open column. */
+let aimPos=3, aimDir=1, aimLast=0, aimOn=false;
+const AIM_SPEED=4.2;   // columns per second
+function colCenter(c){ const t=$("track").getBoundingClientRect(), r=$("board").children[c].getBoundingClientRect(); return r.left+r.width/2-t.left; }
+function placeBall(pos){
+  const lo=Math.floor(pos), hi=Math.min(6,lo+1), f=pos-lo, x=colCenter(lo)*(1-f)+colCenter(hi)*f;
+  $("launchBall").style.left=x+"px";
+}
+function aimCol(){
+  let c=Math.round(aimPos);
+  if(grid[c].length<ROWS) return c;
+  for(let d=1;d<7;d++){ for(const cc of [c-d,c+d]) if(cc>=0&&cc<COLSN&&grid[cc].length<ROWS) return cc; }
+  return c;
+}
+function showAim(c){
+  [...$("board").children].forEach((col,i)=>col.classList.toggle("aim",i===c));
+  [...$("arrows").children].forEach((a,i)=>a.style.color= i===c ? "#ffd166" : "transparent");
+}
+function aimLoop(t){
+  if(!canPick()){ aimOn=false; showAim(-1); return; }
+  const dt=aimLast?Math.min(0.05,(t-aimLast)/1000):0; aimLast=t;
+  aimPos+=aimDir*AIM_SPEED*dt;
+  if(aimPos>=6){ aimPos=6; aimDir=-1; } if(aimPos<=0){ aimPos=0; aimDir=1; }
+  placeBall(aimPos); showAim(aimCol());
+  requestAnimationFrame(aimLoop);
+}
+function startAim(){ if(aimOn) return; aimOn=true; aimLast=0; aimPos=Math.random()*6; aimDir=Math.random()<.5?-1:1; requestAnimationFrame(aimLoop); }
+function shoot(){ if(!canPick()) return; const c=aimCol(); showAim(-1); tryDrop(c); }
+$("btnShoot").onclick=shoot;
+document.addEventListener("keydown",e=>{ if(e.code==="Space" && canPick() && document.activeElement!==$("answer")){ e.preventDefault(); shoot(); } });
+
 /* Toss: the ornament flies in an arc from the launcher to the top of the chosen column, then drops. It always goes in. */
 function toss(c,p,done){
+  if(!aimOn) placeBall(c);   // on the partner's screen, line the ornament up under the column first
   tossing=true; render();
   const from=$("launchBall").getBoundingClientRect(), colEl=$("board").children[c], to=colEl.getBoundingClientRect();
   const size=Math.min(to.width*0.9,60), f=document.createElement("div"); f.className="fly"; f.innerHTML=ORN(p);
@@ -511,16 +550,13 @@ function buildBoard(){
   for(let c=0;c<COLSN;c++){
     const col=document.createElement("div"); col.className="col"; col.dataset.c=c;
     for(let r=ROWS-1;r>=0;r--){ const h=document.createElement("div"); h.className="hole"; h.id="h"+c+"_"+r; col.appendChild(h); }
-    col.onclick=()=>tryDrop(c);
-    col.onmouseenter=()=>{ ar.children[c].style.color=canPick()&&grid[c].length<ROWS?"#fff":"transparent"; };
-    col.onmouseleave=()=>{ ar.children[c].style.color="transparent"; };
+    col.onclick=()=>shoot();
     b.appendChild(col);
     const a=document.createElement("div"); a.textContent="▼"; ar.appendChild(a);
   }
 }
 function tryDrop(c){
   if(!canPick()||grid[c].length>=ROWS) return;
-  $("arrows").children[c].style.color="transparent";
   const p = phase==="stealpick" ? other(turn) : turn;
   send({t:"drop",col:c}); toss(c,p,()=>dropChip(c,p,false));
 }
@@ -580,9 +616,10 @@ function render(){
   if(phase!=="over"){
     const tp = phase==="stealpick"||phase==="steal"||phase==="stealmiss" ? other(turn) : turn;
     if($("launchBall").dataset.p!=String(tp)){ $("launchBall").dataset.p=tp; $("launchBall").innerHTML=ORN(tp); }
-    $("launcher").classList.toggle("ready",canPick());
-    $("launchTxt").textContent = tossing ? "" : canPick() ? "Tap a column to toss!" : (phase==="pick"||phase==="stealpick") ? names[tp]+" is aiming…" : "Answer right to toss";
-  } else $("launchTxt").textContent="";
+    $("btnShoot").classList.toggle("hidden",!canPick());
+    $("launchTxt").textContent = tossing ? "" : canPick() ? "Shoot when it's under your column!" : (phase==="pick"||phase==="stealpick") ? names[tp]+" is aiming…" : "Answer right to shoot";
+    if(canPick()) startAim(); else if(!tossing && !aimOn) placeBall(3);
+  } else { $("launchTxt").textContent=""; $("btnShoot").classList.add("hidden"); }
   document.querySelectorAll(".col").forEach(col=>col.classList.toggle("full",grid&&grid[+col.dataset.c].length>=ROWS));
   ["askBox","pickBox","missBox","waitBox"].forEach(id=>$(id).classList.add("hidden"));
   $("panel").classList.toggle("hidden",phase==="over");
@@ -596,8 +633,8 @@ function render(){
       banner("you", local ? who+" missed. "+thief+", steal it!" : names[turn]+" missed. Steal it!");
       showAsk(q, local ? thief+": steal "+who+"'s question" : "Steal "+who+"'s question", true);
     } else if(phase==="stealpick"){
-      banner("you", local ? thief+" stole it! Pick a column." : "You stole it! Pick a column.");
-      $("pickBox").classList.remove("hidden"); $("pickTitle").textContent="Stolen! Tap a column to toss your ornament. Then it's "+(local?thief+"'s":"your")+" turn.";
+      banner("you", local ? thief+" stole it! Aim and shoot." : "You stole it! Aim and shoot.");
+      $("pickBox").classList.remove("hidden"); $("pickTitle").textContent="Stolen! Aim and shoot your ornament. Then it's "+(local?thief+"'s":"your")+" turn.";
       $("pickDetails").open=false; $("pickSteps").innerHTML=steps(q,true);
     } else {
       banner("opp", stealSkipped ? "No steal this time." : (local ? thief+" didn't steal it." : "Not quite. No steal this time."));
@@ -611,13 +648,13 @@ function render(){
       banner("you", local ? who+"'s turn: answer to toss an ornament!" : "Your turn: answer to toss an ornament!");
       showAsk(q, local ? who+"'s question" : "Your question", false);
     } else if(phase==="pick"){
-      banner("you", local ? who+": pick a column!" : "Pick a column!");
-      $("pickBox").classList.remove("hidden"); $("pickTitle").textContent="Correct! Tap a column to toss your ornament.";
+      banner("you", local ? who+": aim and shoot!" : "Aim and shoot!");
+      $("pickBox").classList.remove("hidden"); $("pickTitle").textContent="Correct! Aim and shoot your ornament.";
       $("pickDetails").open=false; $("pickSteps").innerHTML=steps(q,true);
     } else {                            // network: I missed and my partner may steal
       $("waitBox").classList.remove("hidden");
       banner("opp","You missed. "+thief+" can steal!");
-      $("waitStatus").textContent = phase==="steal" ? thief+" is trying to steal your question…" : phase==="stealpick" ? thief+" stole it and is picking a column." : thief+" didn't steal it. Here is how to solve it.";
+      $("waitStatus").textContent = phase==="steal" ? thief+" is trying to steal your question…" : phase==="stealpick" ? thief+" stole it and is aiming." : thief+" didn't steal it. Here is how to solve it.";
       $("waitTag").textContent="Your question"; $("waitQ").textContent=QS[q][1];
       $("waitSteps").innerHTML = phase==="steal" ? "" : steps(q,true);
     }
@@ -625,7 +662,7 @@ function render(){
   }
   // network: partner's regular turn
   $("waitBox").classList.remove("hidden");
-  const st = phase==="pick" ? who+" got it right and is picking a column…" : who+" is answering a question…";
+  const st = phase==="pick" ? who+" got it right and is aiming…" : who+" is answering a question…";
   banner("opp", who+"'s turn");
   $("waitStatus").textContent=st;
   $("waitTag").textContent=who+"'s question (try it too! If "+who+" misses, you can steal it.)";
