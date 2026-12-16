@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="robots" content="noindex">
+<title>Class Name Board</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: #0f1b2d;
+    color: #fff;
+    display: flex; flex-direction: column;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
+  }
+  header {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 10px 16px; background: #0a1322; border-bottom: 3px solid #26406a;
+  }
+  .tabs { display: flex; gap: 8px; }
+  .tab, .btn {
+    font: inherit; font-weight: 700; border: none; border-radius: 12px; cursor: pointer;
+    padding: 12px 22px; font-size: 22px; color: #fff; background: #26406a;
+    touch-action: manipulation;
+  }
+  .tab.on[data-p="7"] { background: #2f7de1; }
+  .tab.on[data-p="8"] { background: #20a36b; }
+  .spacer { flex: 1; }
+  .btn { font-size: 18px; padding: 10px 16px; background: #1d3152; }
+  .btn:active, .tab:active { transform: scale(.96); }
+  .help { font-size: 15px; color: #9fb4d6; }
+
+  #board {
+    position: relative; flex: 1; overflow: hidden;
+    background-color: #f4f7fb;
+    background-image:
+      linear-gradient(#e2e8f2 1px, transparent 1px),
+      linear-gradient(90deg, #e2e8f2 1px, transparent 1px);
+    background-size: 40px 40px;
+    touch-action: none;
+  }
+  .title {
+    position: absolute; left: 0; right: 0; top: 8px; text-align: center;
+    font-size: 30px; font-weight: 800; color: #b9c6da; pointer-events: none;
+  }
+  .name {
+    position: absolute; left: 0; top: 0;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0 18px; border-radius: 16px;
+    font-weight: 800; color: #fff; white-space: nowrap;
+    box-shadow: 0 4px 0 rgba(0,0,0,.25), 0 6px 14px rgba(0,0,0,.18);
+    cursor: grab; touch-action: none;
+    will-change: transform;
+    transition: box-shadow .12s;
+  }
+  .p7 .name { background: #2f7de1; }
+  .p8 .name { background: #20a36b; }
+  .name.drag {
+    cursor: grabbing; z-index: 1000 !important;
+    box-shadow: 0 10px 0 rgba(0,0,0,.18), 0 18px 30px rgba(0,0,0,.3);
+  }
+  .name.drag .lbl { transform: scale(1.08); }
+  .name.unknown { background: #e08a1e !important; border: 3px dashed #fff; }
+  .name[contenteditable="true"] { outline: 4px solid #ffd23f; cursor: text; -webkit-user-select: text; user-select: text; }
+  .page { position: absolute; inset: 0; }
+  .page[hidden] { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="tabs">
+    <button class="tab" data-p="7">Period 7</button>
+    <button class="tab" data-p="8">Period 8</button>
+  </div>
+  <span class="help">Drag names anywhere. Double-tap a name to fix it.</span>
+  <span class="spacer"></span>
+  <button class="btn" id="shuffle">🔀 Shuffle</button>
+  <button class="btn" id="reset">↺ Line up</button>
+  <button class="btn" id="full">⛶ Full screen</button>
+</header>
+<div id="board"></div>
+
+<script>
+// First names only. Names marked with "?" were cut off on the class list.
+const CLASSES = {
+  7: ['Benchley', '?', 'Uras', 'James', 'Alannah', 'Vito', 'Jacob', 'T?', 'Chad',
+      'Francis', 'Tabitha', 'Tyler', 'Hooria', 'Aidan', 'Braylen', 'Zamyr', 'Kayla'],
+  8: ['Idair', 'Jack', 'Tristan', 'Jazlyn', 'Gino', 'Anders', 'E?', 'Nyla', 'Evan',
+      'Olivia', 'Liliana', 'Kuljapan', 'Gabriella', 'Kaylee']
+};
+const KEY = 'classNameBoard.v1';
+const board = document.getElementById('board');
+let state = load();
+let current = state.page || '7';
+let z = 10;
+const pages = {};
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
+}
+function save() {
+  state.page = current;
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+// Positions are stored as fractions of the board so they survive a resize.
+function layout(p, order) {
+  const list = state[p].names;
+  const W = board.clientWidth, H = board.clientHeight;
+  const cols = W > H ? 5 : 3;
+  const rows = Math.ceil(list.length / cols);
+  const top = 60, padX = 24;
+  const cellW = (W - padX * 2) / cols, cellH = (H - top - 20) / rows;
+  (order || list.map((_, i) => i)).forEach((idx, slot) => {
+    const c = slot % cols, r = Math.floor(slot / cols);
+    state[p].pos[idx] = [(padX + c * cellW + cellW / 2) / W, (top + r * cellH + cellH / 2) / H];
+  });
+}
+
+function tileSize() {
+  const W = board.clientWidth, H = board.clientHeight;
+  return Math.max(24, Math.min(52, Math.min(W / 22, H / 13)));
+}
+
+function build(p) {
+  if (!state[p] || !state[p].names || state[p].names.length !== CLASSES[p].length) {
+    state[p] = { names: CLASSES[p].slice(), pos: [] };
+    layout(p);
+  }
+  const page = document.createElement('div');
+  page.className = 'page p' + p;
+  page.innerHTML = '<div class="title">Period ' + p + '</div>';
+  state[p].names.forEach((n, i) => {
+    const t = document.createElement('div');
+    t.className = 'name';
+    t.dataset.i = i;
+    t.innerHTML = '<span class="lbl"></span>';
+    setLabel(t, n);
+    page.appendChild(t);
+    wire(t, p);
+  });
+  board.appendChild(page);
+  pages[p] = page;
+}
+
+function setLabel(t, n) {
+  t.querySelector('.lbl').textContent = n;
+  t.classList.toggle('unknown', n.includes('?'));
+}
+
+function place(p) {
+  const W = board.clientWidth, H = board.clientHeight, fs = tileSize();
+  pages[p].querySelectorAll('.name').forEach(t => {
+    const [fx, fy] = state[p].pos[t.dataset.i];
+    t.style.fontSize = fs + 'px';
+    t.style.height = (fs * 1.7) + 'px';
+    const w = t.offsetWidth, h = t.offsetHeight;
+    const x = Math.min(Math.max(fx * W - w / 2, 0), W - w);
+    const y = Math.min(Math.max(fy * H - h / 2, 0), H - h);
+    t.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+    t._x = x; t._y = y;
+  });
+}
+
+function wire(t, p) {
+  let id = null, ox = 0, oy = 0, moved = false, lastTap = 0;
+  t.addEventListener('pointerdown', e => {
+    if (t.isContentEditable) return;
+    e.preventDefault();
+    id = e.pointerId; moved = false;
+    try { t.setPointerCapture(id); } catch (err) {}
+    const r = board.getBoundingClientRect();
+    ox = e.clientX - r.left - t._x; oy = e.clientY - r.top - t._y;
+    t.style.zIndex = ++z;
+    t.classList.add('drag');
+  });
+  t.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    const r = board.getBoundingClientRect();
+    const W = r.width, H = r.height, w = t.offsetWidth, h = t.offsetHeight;
+    const x = Math.min(Math.max(e.clientX - r.left - ox, 0), W - w);
+    const y = Math.min(Math.max(e.clientY - r.top - oy, 0), H - h);
+    if (Math.abs(x - t._x) + Math.abs(y - t._y) > 2) moved = true;
+    t._x = x; t._y = y;
+    t.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+  });
+  const end = e => {
+    if (e.pointerId !== id) return;
+    id = null;
+    t.classList.remove('drag');
+    const W = board.clientWidth, H = board.clientHeight;
+    state[p].pos[t.dataset.i] = [(t._x + t.offsetWidth / 2) / W, (t._y + t.offsetHeight / 2) / H];
+    save();
+    if (!moved) {
+      const now = Date.now();
+      if (now - lastTap < 400) { edit(t, p); lastTap = 0; } else lastTap = now;
+    }
+  };
+  t.addEventListener('pointerup', end);
+  t.addEventListener('pointercancel', end);
+}
+
+function edit(t, p) {
+  const lbl = t.querySelector('.lbl');
+  t.contentEditable = 'true';
+  t.classList.remove('unknown');
+  if (lbl.textContent.includes('?')) lbl.textContent = lbl.textContent.replace('?', '');
+  t.focus();
+  const sel = getSelection(), range = document.createRange();
+  range.selectNodeContents(lbl); sel.removeAllRanges(); sel.addRange(range);
+  const done = () => {
+    t.contentEditable = 'false';
+    t.removeEventListener('blur', done);
+    const n = (t.textContent || '').trim() || CLASSES[p][t.dataset.i];
+    state[p].names[t.dataset.i] = n;
+    t.innerHTML = '<span class="lbl"></span>';
+    setLabel(t, n);
+    save(); place(p);
+  };
+  t.addEventListener('blur', done);
+  t.addEventListener('keydown', function k(e) {
+    if (e.key === 'Enter') { e.preventDefault(); t.removeEventListener('keydown', k); t.blur(); }
+  });
+}
+
+function show(p) {
+  current = p;
+  Object.keys(pages).forEach(k => pages[k].hidden = k !== p);
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.p === p));
+  place(p); save();
+}
+
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => show(b.dataset.p)));
+document.getElementById('reset').addEventListener('click', () => { layout(current); place(current); save(); });
+document.getElementById('shuffle').addEventListener('click', () => {
+  const order = state[current].names.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  layout(current, order); place(current); save();
+});
+document.getElementById('full').addEventListener('click', () => {
+  const d = document;
+  if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+  else { const el = d.documentElement; (el.requestFullscreen || el.webkitRequestFullscreen).call(el); }
+});
+addEventListener('resize', () => place(current));
+document.addEventListener('fullscreenchange', () => setTimeout(() => place(current), 50));
+
+build('7'); build('8');
+save();
+show(current);
+</script>
+</body>
+</html>
