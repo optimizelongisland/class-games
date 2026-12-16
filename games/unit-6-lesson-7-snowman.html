@@ -124,6 +124,15 @@ input[type=text]:focus{border-color:var(--ice);outline:none}
 .rollmsg{min-height:1.4em;font:800 1.25rem var(--display);color:var(--gold);margin:12px 0 0}
 
 /* pop-up */
+.lock{z-index:30}
+.lock .card{text-align:center;max-width:520px;width:100%}
+.lock .big{font-size:4.2rem;line-height:1}
+.lock h2{font-size:2.2rem;margin:8px 0 4px}
+.lock p{font-size:1.3rem;margin:4px 0}
+.lock .call{font-size:1.45rem;font-weight:800;color:#ffd23f;margin:14px 0}
+.lock label{display:block;color:var(--muted);margin-top:10px}
+.lock input{font:600 1.2rem var(--body);background:#0a0d15;color:var(--fg);border:2px solid var(--line);border-radius:12px;padding:10px 12px;width:min(100%,240px);text-align:center;margin:6px 0 12px}
+.lock .lmsg{color:#ff8a8a;min-height:1.4em;font-size:1.1rem}
 .pop{position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:20;padding:16px}
 .pop .card{max-width:440px;width:100%;text-align:center;border-color:var(--ice)}
 .pop h2{font:800 2.4rem var(--display);margin:0 0 8px;color:var(--ice)}
@@ -141,6 +150,11 @@ input[type=text]:focus{border-color:var(--ice);outline:none}
 .sman .crumble{transform-box:fill-box;transform-origin:center bottom;animation:shake .6s ease-in-out}
 .chunk{position:absolute;z-index:2;border-radius:46% 54% 50% 50%;background:#fff;border:2px solid #1b1d22;pointer-events:none;animation:chunkFall 1.1s cubic-bezier(.4,0,.9,.6) forwards}
 @keyframes chunkFall{from{opacity:1;transform:translate(0,0) rotate(0)}45%{opacity:1}to{opacity:0;transform:translate(var(--dx),120px) rotate(140deg)}}
+@keyframes blowAway{15%{transform:translate(-4px,2px) rotate(-6deg)}to{opacity:0;transform:translate(190px,-70px) rotate(260deg)}}
+.sman .blow{transform-box:fill-box;transform-origin:center;animation:blowAway 1s cubic-bezier(.5,0,.9,.5) .15s forwards}
+.gust{position:absolute;left:-15%;z-index:2;font-size:2rem;pointer-events:none;animation:gust 1s ease-in forwards}
+@keyframes gust{from{opacity:0;transform:translateX(0)}20%{opacity:1}to{opacity:0;transform:translateX(130%)}}
+.scene .gust{left:-12%;width:100%}
 @keyframes drip{from{opacity:0;transform:translateY(-10px)}30%{opacity:1}to{opacity:0;transform:translateY(60px)}}
 .sman .roller{transform-box:view-box;transform-origin:0 0;animation:rollIn 1.5s cubic-bezier(.2,.7,.3,1) forwards}
 .sman .roller>*{transform-box:fill-box;transform-origin:center;animation:spin 1.5s cubic-bezier(.2,.7,.3,1) forwards}
@@ -174,7 +188,7 @@ input[type=text]:focus{border-color:var(--ice);outline:none}
       <ol>
         <li><span class="ic">🫙</span><span><b>Level 1:</b> Growth or decay? Fill your snow jar. Wrong answers melt it!</span></li>
         <li><span class="ic">⚪</span><span><b>Level 2:</b> Find the factor or rate. Roll a snowman! Wrong answers knock snow off!</span></li>
-        <li><span class="ic">🎩</span><span><b>Level 3:</b> What do the numbers mean? Dress him up!</span></li>
+        <li><span class="ic">🎩</span><span><b>Level 3:</b> What do the numbers mean? Dress him up! Watch out for wind!</span></li>
       </ol>
       <p class="tip">Stuck? Tap <b>💡 Hint</b>.</p>
     </div>
@@ -215,6 +229,10 @@ input[type=text]:focus{border-color:var(--ice);outline:none}
   </section>
 </div>
 
+<div class="pop lock" id="lock" hidden><div class="card"><div class="big">🥶🔒</div><h2>Frozen!</h2>
+  <p>You missed it twice.</p><p class="call">✋ Raise your hand and call your teacher over.</p>
+  <label for="lockTc">Teacher code</label><input type="password" id="lockTc" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <button class="btn" id="lockGo">Unfreeze</button><p class="lmsg" id="lockMsg"></p></div></div>
 <div class="pop" id="pop" hidden><div class="card"><h2 id="popH"></h2><div id="popB"></div><div class="bar"><i id="popBar"></i></div><button class="btn" id="popGo">Go!</button></div></div>
 
 <script>
@@ -481,27 +499,32 @@ function blob(cx, cy, r, seed){
 }
 const snowBall = (cx, cy, r, seed, extra) => '<path'+(extra || '')+' d="'+blob(cx, cy, r, seed)+'" fill="#fff" stroke="'+INK+'" stroke-width="3" stroke-linejoin="round"/>';
 // a stick arm: ink outline under a brown stroke, with a forked tip
-function stickArm(dir){
+function stickArm(dir, gloved){
   const x = v => 100 + dir*(v - 100);
-  const d = 'M'+x(70)+' 136 Q'+x(52)+' 128 '+x(34)+' 113 M'+x(34)+' 113 Q'+x(26)+' 104 '+x(20)+' 93 M'+x(34)+' 113 Q'+x(24)+' 112 '+x(13)+' 108 M'+x(27)+' 103 Q'+x(30)+' 95 '+x(29)+' 88';
+  // with mittens on, the stick ends at the wrist (the mitten is the hand); otherwise it ends in a forked twig
+  const d = gloved ? 'M'+x(70)+' 136 Q'+x(52)+' 128 '+x(33)+' 112'
+                   : 'M'+x(70)+' 136 Q'+x(52)+' 128 '+x(34)+' 113 M'+x(34)+' 113 Q'+x(26)+' 104 '+x(20)+' 93 M'+x(34)+' 113 Q'+x(24)+' 112 '+x(13)+' 108 M'+x(27)+' 103 Q'+x(30)+' 95 '+x(29)+' 88';
   return '<path d="'+d+'" stroke="'+INK+'" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'+
          '<path d="'+d+'" stroke="#9a5a2c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
 }
+// a mitten on the end of the arm: drawn pointing up from the wrist, then turned to follow the arm (mirrored for the right arm)
 function mitten(dir){
-  const x = v => 100 + dir*(v - 100);
-  return '<path d="M'+x(12)+' 104 Q'+x(8)+' 90 '+x(19)+' 86 Q'+x(30)+' 84 '+x(30)+' 97 Q'+x(29)+' 107 '+x(19)+' 108 Q'+x(13)+' 108 '+x(12)+' 104 Z" fill="#2c7be5" stroke="'+INK+'" stroke-width="2.5" stroke-linejoin="round"/>'+
-         '<path d="M'+x(27)+' 96 Q'+x(36)+' 92 '+x(34)+' 101 Q'+x(31)+' 104 '+x(28)+' 101" fill="#2c7be5" stroke="'+INK+'" stroke-width="2.5" stroke-linejoin="round"/>'+
-         '<path d="M'+x(13)+' 103 Q'+x(20)+' 106 '+x(28)+' 102" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>';
+  const m = '<g transform="translate(31 110) rotate(-34)" stroke="'+INK+'" stroke-width="2.4" stroke-linejoin="round">'+
+    '<path d="M9 -9 Q17 -12 17 -19 Q16 -25 10 -22" fill="#2c7be5"/>'+
+    '<path d="M-9 0 L-10 -17 Q-10 -30 0 -30 Q10 -30 10 -17 L9 0 Z" fill="#2c7be5"/>'+
+    '<path d="M-5 -24 Q-6 -16 -5 -8" stroke="#ffffff88" stroke-width="2.4" fill="none" stroke-linecap="round"/>'+
+    '<rect x="-11" y="-3" width="22" height="8" rx="3" fill="#f4f7fb"/></g>';
+  return dir > 0 ? m : '<g transform="translate(200 0) scale(-1 1)">'+m+'</g>';
 }
 function snowmanSVG(p, ghost){
   if (p.level === 1) return jarSVG(p, ghost);
   const [fb, fm, fh] = ballsOf(p), n = p.level >= 3 ? Math.min(p.l3 || 0, L3N) : 0;
   const has = k => PIECES.findIndex(x => x[0] === k) < n, fresh = ghost ? freshKey(p) : '';
   const rolling = ghost && rollNow && p.level === 2 && /^b/.test(fresh);
-  const cls = k => k === fresh ? (rolling ? ' class="placed"' : ' class="new"') : '';
+  const cls = k => (k === fresh ? (rolling ? ' class="placed"' : ' class="new"') : '')+' data-p="'+k+'"';
   let s = '<ellipse cx="100" cy="254" rx="70" ry="7" fill="#9fbfdc66"/>';
-  if (has('armL')) s += '<g'+cls('armL')+'>'+stickArm(1)+'</g>';
-  if (has('armR')) s += '<g'+cls('armR')+'>'+stickArm(-1)+'</g>';
+  if (has('armL')) s += '<g'+cls('armL')+'>'+stickArm(1, has('mittens'))+'</g>';
+  if (has('armR')) s += '<g'+cls('armR')+'>'+stickArm(-1, has('mittens'))+'</g>';
   // balls, one at a time: the ball being rolled grows on the snow beside the snowman and is stacked once it is finished
   const R = [48,36,26], BASE = [253,168,100], F = [fb,fm,fh];
   const sideX = r => 100 - (48 + r - 10);                     // ground spot left of the bottom ball
@@ -584,7 +607,7 @@ function renderSide(){
 /* level directions pop-up: short, Go! button, closes itself after 7 seconds */
 const POP = {1:['Level 1','<p>Growth or decay?</p><p>10 right answers fill your snow jar. A wrong answer melts a layer!</p>'],
              2:['Level 2','<p>Factor, rate or percent change.</p><p>Right answers roll your snowman: 5 bottom, 3 middle, 2 head. A wrong answer knocks snow off!</p>'],
-             3:['Level 3','<p>What do the numbers mean?</p><p>Each right answer adds a piece to your snowman.</p>']};
+             3:['Level 3','<p>What do the numbers mean?</p><p>Each right answer adds a piece to your snowman. A wrong answer brings a gust of wind!</p>']};
 let popT = null;
 function popup(l){ $('popH').textContent = POP[l][0]; $('popB').innerHTML = POP[l][1]; $('pop').hidden = false;
   const bar = $('popBar'); bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = '';
@@ -626,14 +649,31 @@ function right(){
 function wrong(){
   tries++;
   if (tries === 1){
-    const melted = meltJar(), fell = !melted && crumbleBall();
-    showHint(); $('fb').innerHTML = '<div class="fb try"><h3>'+(melted ? 'Oh no, some snow melted! 💧' : fell ? 'Oh no, your snowball lost a layer! ❄' : 'Not quite.')+' Try again!</h3><p style="margin:0">Use the hint.</p></div>'; return; }
+    const melted = meltJar(), fell = !melted && crumbleBall(), blown = !melted && !fell && windGust();
+    showHint(); $('fb').innerHTML = '<div class="fb try"><h3>'+(melted ? 'Oh no, some snow melted! 💧' : fell ? 'Oh no, your snowball lost a layer! ❄' : blown ? 'Whoosh! The wind blew off '+blown+'! 💨' : 'Not quite.')+' Try again!</h3><p style="margin:0">Use the hint.</p></div>'; return; }
   locked = true; disableChoices(); $('btnHint').hidden = true; $('hint').innerHTML = '';
   const ansLine = q.choices.find(c => c.ok).html;
-  $('fb').innerHTML = '<div class="fb bad"><h3>Answer: '+sup(esc(ansLine))+'</h3>'+stepsHTML(q.why)+'</div>';
   redo = q;     // no progress; a similar question of the same type comes next
-  afterAnswer();
+  // wrong twice: frozen until the teacher types the code; then the answer and steps show
+  $('fb').innerHTML = '<div class="fb bad"><h3>Wrong twice. 🥶</h3></div>';
+  lockOut(() => { $('fb').innerHTML = '<div class="fb bad"><h3>Answer: '+sup(esc(ansLine))+'</h3>'+stepsHTML(q.why)+'</div>'; afterAnswer(); });
 }
+/* lockout: the teacher comes over and types the code. The code is stored backwards so it isn't plain in the page.
+   The lock is remembered, so reloading the page doesn't get around it. */
+const TCODE = '7l6u', LOCKKEY = 'u6l7-snowman-locked';
+function lockOut(then){
+  try { localStorage.setItem(LOCKKEY, '1'); } catch(e){}
+  setTimeout(() => {
+    $('lockTc').value = ''; $('lockMsg').textContent = ''; $('lock').hidden = false; $('lockTc').focus();
+    const go = () => {
+      if ($('lockTc').value.trim().toLowerCase().split('').reverse().join('') !== TCODE){ $('lockMsg').textContent = 'That is not the teacher code.'; $('lockTc').value = ''; return; }
+      try { localStorage.removeItem(LOCKKEY); } catch(e){}
+      $('lock').hidden = true; if (then) then();
+    };
+    $('lockGo').onclick = go; $('lockTc').onkeydown = e => { if (e.key === 'Enter') go(); };
+  }, 700);
+}
+if ((() => { try { return localStorage.getItem(LOCKKEY); } catch(e){ return null; } })()) lockOut(null);
 // Level 1 only: a wrong answer melts one layer of snow out of the jar (once per question)
 function meltJar(){
   if (me.level !== 1 || me.r1 <= 0) return false;
@@ -666,6 +706,20 @@ function crumbleBall(){
   $('progTxt').textContent = 'Snow fell off! '+progressText(me);
   setTimeout(() => { if (me.level === 2) renderSide(); }, 900);
   return true;
+}
+// Level 3 only: a wrong answer brings a gust of wind that blows off the last piece added (once per question)
+function windGust(){
+  if (me.level !== 3 || me.l3 <= 0 || me.finished) return false;
+  const [key, name] = PIECES[me.l3 - 1];
+  $('mySman').innerHTML = snowmanSVG(me, false);
+  const el = $('mySman').querySelector('[data-p="'+key+'"]'); if (el) el.classList.add('blow');
+  [[18,0],[42,.12],[64,.24]].forEach(([y,dl]) => { const g = document.createElement('div'); g.className = 'gust'; g.textContent = '💨';
+    g.style.top = y+'%'; g.style.animationDelay = dl+'s'; $('scene').appendChild(g); setTimeout(() => g.remove(), 1400); });
+  me.l3--;
+  $('qcount').textContent = me.l3+' of '+L3N+' right';
+  $('progTxt').textContent = 'Blown off! '+progressText(me);
+  setTimeout(() => { if (me.level === 3) renderSide(); }, 1100);
+  const nm = name.replace(/^(a|an) /, 'the '); return /^the /.test(nm) ? nm : 'the '+nm;
 }
 function disableChoices(){ document.querySelectorAll('.ch').forEach(b => b.disabled = true); }
 function afterAnswer(){
