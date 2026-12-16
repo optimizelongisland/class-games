@@ -52,8 +52,16 @@ input[type=text]:focus{border-color:var(--ice);outline:none}
 .btn.plain{background:var(--panel2);color:var(--fg);border:2px solid var(--line);box-shadow:none;font-family:var(--body);font-weight:700;font-size:1rem}
 .go{display:block;width:100%;margin-top:20px;font-size:1.5rem;padding:16px}
 .msg{min-height:1.4em;color:var(--red);font-weight:600;margin:10px 0 0}
-.how ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:8px}
-.how li::marker{color:var(--ice);font-weight:700}
+.how ol{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:16px}
+.how li{display:flex;gap:14px;align-items:center;font-size:1.55rem;line-height:1.3}
+.how .ic{font-size:2.2rem;flex:none;width:2.6rem;text-align:center}
+.how .tip{font-size:1.3rem;margin:20px 0 0;color:var(--muted)}
+.startcard{display:flex;flex-direction:column;justify-content:center}
+.preview{display:flex;justify-content:center;border-radius:18px;padding:16px 10px 6px;background:radial-gradient(circle at 85% 18%,#fff8d6 0 12px,#fff3b020 13px 34px,transparent 35px),linear-gradient(180deg,#1d4a85,#3a78b8 75%,#e8f3fc 75%)}
+.how .lbl{font-size:1.05rem}
+.preview .sman{width:min(260px,70%);height:auto;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-2deg)}}
+.startcard .go{font-size:2rem;padding:20px}
 .startlvl{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .len{background:var(--panel2);border:2px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700;min-height:40px}
 .len[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
@@ -157,27 +165,18 @@ input[type=text]:focus{border-color:var(--ice);outline:none}
 
   <!-- SETUP -->
   <section id="setup" class="setup">
-    <div class="card">
-      <label class="field">Your name<input type="text" id="name" maxlength="16" placeholder="First name" autocomplete="off"></label>
-      <div id="startBox">
-        <p class="lbl" style="margin-top:18px">Start at</p>
-        <div class="startlvl" id="startLvl">
-          <button class="len" data-l="1" aria-pressed="true">Level 1</button>
-          <button class="len" data-l="2" aria-pressed="false">Level 2</button>
-          <button class="len" data-l="3" aria-pressed="false">Level 3</button>
-        </div>
-      </div>
-      <button class="btn go" id="btnSolo">Let's go!</button>
-      <p class="msg" id="setupMsg"></p>
-    </div>
     <div class="card how">
       <p class="lbl">How to play</p>
       <ol>
-        <li><b>Level 1:</b> Look at the equation. Is it exponential growth or decay? 10 right answers fill your snow jar, but a wrong answer melts a layer.</li>
-        <li><b>Level 2:</b> Find the factor, rate or percent change. Right answers roll your snowman: 5 for the bottom, 3 for the middle, 2 for the head.</li>
-        <li><b>Level 3:</b> What do the numbers in the equation mean? Each right answer adds arms, a nose, a hat, eyes, buttons, a mouth, a scarf and mittens.</li>
-        <li>Try to beat your best score. Tap <b>Hint</b> any time you are stuck.</li>
+        <li><span class="ic">🫙</span><span><b>Level 1:</b> Growth or decay? Fill your snow jar. Wrong answers melt it!</span></li>
+        <li><span class="ic">⚪</span><span><b>Level 2:</b> Find the factor or rate. Roll a snowman!</span></li>
+        <li><span class="ic">🎩</span><span><b>Level 3:</b> What do the numbers mean? Dress him up!</span></li>
       </ol>
+      <p class="tip">Stuck? Tap <b>💡 Hint</b>.</p>
+    </div>
+    <div class="card startcard">
+      <div class="preview" id="preview"></div>
+      <button class="btn go" id="btnSolo">Let's go! ⛄</button>
     </div>
   </section>
 
@@ -557,16 +556,14 @@ function progressText(p){
 
 /* ============ STATE ============ */
 const PTS = {1:[100,50], 2:[100,50], 3:[300,150]};
-let startAt = 1;
 let me = null, q = null, tries = 0, locked = false;
-function newMe(name, lvl){
-  return {name, score:0, level:lvl, r1: lvl > 1 ? NEED1 : 0, r2: lvl > 2 ? NEED2 : 0, l3:0, finished:false, left:false};
+function newMe(name, lvl, dressed){
+  return {name, score:0, level:lvl, r1: lvl > 1 ? NEED1 : 0, r2: lvl > 2 ? NEED2 : 0, l3: dressed ? L3N : 0, finished:false, left:false};
 }
 
 /* ============ SETUP ============ */
-document.querySelectorAll('#startLvl .len').forEach(b => b.onclick = () => { startAt = +b.dataset.l; document.querySelectorAll('#startLvl .len').forEach(x => x.setAttribute('aria-pressed', x === b)); });
-function needName(){ const n = $('name').value.trim(); if (!n){ $('setupMsg').textContent = 'Type your name first.'; $('name').focus(); return null; } return n.slice(0,16); }
-$('btnSolo').onclick = () => { const n = needName(); if (!n) return; me = newMe(n, startAt); beginPlay(); };
+$('preview').innerHTML = snowmanSVG(newMe('', 3, true), false);   // a finished snowman on the start screen
+$('btnSolo').onclick = () => { me = newMe('', 1); beginPlay(); };
 function show(id){ ['setup','play','final'].forEach(s => $(s).hidden = s !== id); window.scrollTo(0,0); }
 
 /* ============ PLAY ============ */
@@ -668,7 +665,7 @@ function renderFinal(){
   if (isBest) localStorage.setItem(key, me.score);
   $('finalSman').innerHTML = snowmanSVG(me, false);
   $('finalHead').textContent = 'Final score: '+num(me.score);
-  $('finalSub').textContent = isBest ? '⭐ New best score! You built and dressed your snowman, '+me.name+'!' : 'You built and dressed your snowman! Your best: '+num(best);
+  $('finalSub').textContent = isBest ? '⭐ New best score! You built and dressed your snowman!' : 'You built and dressed your snowman! Your best: '+num(best);
 }
 $('btnAgain').onclick = () => location.reload();
 </script>
