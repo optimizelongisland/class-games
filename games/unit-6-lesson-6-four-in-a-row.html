@@ -410,7 +410,12 @@ $("btnLocalGo").onclick=()=>{
 };
 
 /* ===== Messages from the partner's device ===== */
-function onMsg(m){
+/* Messages that arrive while an ornament is still flying wait until it lands, so both screens
+   always handle moves in the same order (this keeps every ornament the right color). */
+let inbox=[];
+function onMsg(m){ if(tossing){ inbox.push(m); return; } handleMsg(m); }
+function drainInbox(){ while(inbox.length && !tossing) handleMsg(inbox.shift()); }
+function handleMsg(m){
   switch(m.t){
     case "hello": names[me===1?2:1]=m.name||"Partner"; if(phase==="lobby") startMatch(); break;
     case "q": partnerQ=m.i; used.add(m.i); tries=0; render(); break;
@@ -419,7 +424,7 @@ function onMsg(m){
     case "sright": phase="stealpick"; render(); break;
     case "swrong": phase="stealmiss"; stealSkipped=!!m.skip; render(); break;
     case "sdone": stealOver(); break;
-    case "drop": { const p = phase==="stealpick" ? other(turn) : turn; toss(m.col,p,()=>dropChip(m.col,p,true)); break; }
+    case "drop": { const st=phase==="stealpick", p = st ? other(turn) : turn; toss(m.col,p,()=>dropChip(m.col,p,true,st)); break; }
     case "new": if(phase==="over") newGame(); break;
     case "end": endGame(null,true); break;
   }
@@ -461,7 +466,7 @@ function cpuTurn(){
   setTimeout(()=>{ if(!alive()) return;
     if(Math.random()<CPU_RIGHT){
       phase="pick"; render();
-      setTimeout(()=>{ if(!alive()) return; const c=cpuCol(); toss(c,2,()=>dropChip(c,2,true)); },1100);
+      setTimeout(()=>{ if(!alive()) return; const c=cpuCol(); toss(c,2,()=>dropChip(c,2,true,false)); },1100);
     } else { tries=1; enterSteal(); }
   }, 2600+Math.random()*1500);
 }
@@ -589,7 +594,7 @@ function toss(c,p,done){
   for(let k=0;k<=12;k++){ const t=k/12, x=x0+(x1-x0)*t, y=(1-t)*(1-t)*y0+2*(1-t)*t*peak+t*t*y1;
     frames.push({transform:"translate("+x+"px,"+y+"px) rotate("+(t*540)+"deg) scale("+(1-0.15*Math.sin(Math.PI*t))+")"}); }
   const anim=f.animate(frames,{duration:700,easing:"linear",fill:"forwards"});
-  anim.onfinish=()=>{ f.remove(); $("launchBall").style.visibility=""; tossing=false; done(); };
+  anim.onfinish=()=>{ f.remove(); $("launchBall").style.visibility=""; tossing=false; done(); drainInbox(); };
 }
 function buildBoard(){
   const b=$("board"), ar=$("arrows"); b.innerHTML=""; ar.innerHTML="";
@@ -603,12 +608,11 @@ function buildBoard(){
 }
 function tryDrop(c){
   if(!canPick()||grid[c].length>=ROWS) return;
-  const p = phase==="stealpick" ? other(turn) : turn;
-  send({t:"drop",col:c}); toss(c,p,()=>dropChip(c,p,false));
+  const st=phase==="stealpick", p = st ? other(turn) : turn;
+  send({t:"drop",col:c}); toss(c,p,()=>dropChip(c,p,false,st));
 }
-function dropChip(c,p,fromPartner){
+function dropChip(c,p,fromPartner,wasSteal){
   if(grid[c].length>=ROWS) return;
-  const wasSteal = phase==="stealpick";
   const r=grid[c].length; grid[c].push(p);
   const chip=document.createElement("div"); chip.className="chip p"+p+" drop"; chip.innerHTML="<i></i>";
   const fall=ROWS-r; chip.style.setProperty("--from",(-fall*118)+"%"); chip.style.setProperty("--dur",(0.18+fall*0.07)+"s");
