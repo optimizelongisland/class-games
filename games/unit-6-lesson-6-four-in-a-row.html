@@ -33,6 +33,15 @@
   button.ghost:hover:not(:disabled){background:#d3dde8}
   .row{display:flex;gap:10px;flex-wrap:wrap}
   .row>*{flex:1}
+  .pick2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+  .pick2>div{display:flex;flex-direction:column;gap:8px;background:#f6f8fb;border-radius:12px;padding:12px}
+  .pick2 .who{font-weight:800;font-size:1.05rem;text-align:center}
+  .pick2 .side1 .who span{color:var(--p1)} .pick2 .side2 .who span{color:var(--p2)}
+  .pick2 .small{margin:0;font-size:.85rem;color:#52627a;text-align:center;flex:1;display:flex;align-items:center}
+  .pick2 input[type=text]{padding:10px;font-size:1rem}
+  .pick2 button{margin-top:auto;width:100%;font-size:1.05rem;padding:14px 10px}
+  button.p1btn{background:var(--p1);box-shadow:0 3px 0 var(--p1d)} button.p1btn:hover:not(:disabled){background:var(--p1d)}
+  button.p2btn{background:var(--p2);box-shadow:0 3px 0 var(--p2d)} button.p2btn:hover:not(:disabled){background:var(--p2d)}
   .or{text-align:center;color:#667;margin:14px 0 4px;font-weight:600}
   .code{font-size:3rem;letter-spacing:.3em;font-weight:800;text-align:center;color:var(--navy2);background:#eef2f7;border-radius:12px;padding:10px 0 10px .3em;margin:10px 0}
   .msg{margin-top:8px;font-weight:700;min-height:1.2em}
@@ -149,17 +158,25 @@
 <section id="lobby" class="card center">
   <label for="name">Your name</label>
   <input id="name" type="text" maxlength="20" placeholder="First name" autocomplete="off">
-  <div class="or">Start a new game</div>
-  <button id="btnCreate" style="width:100%">Create game (you are Player 1, red ornaments)</button>
-  <div class="or">or join your partner</div>
-  <div class="row">
-    <input id="joinCode" type="text" maxlength="4" placeholder="Game code" style="text-transform:uppercase;letter-spacing:.2em;text-align:center" autocomplete="off">
-    <button id="btnJoin" class="alt" style="flex:0 0 auto">Join (Player 2, green)</button>
+  <div class="pick2">
+    <div class="side1">
+      <div class="who">Player 1 <span>(red)</span></div>
+      <p class="small">Start a new game and get a code for your partner.</p>
+      <button id="btnCreate" class="p1btn">Create game</button>
+    </div>
+    <div class="side2">
+      <div class="who">Player 2 <span>(green)</span></div>
+      <input id="joinCode" type="text" maxlength="4" placeholder="Code" style="text-transform:uppercase;letter-spacing:.2em;text-align:center" autocomplete="off">
+      <button id="btnJoin" class="p2btn">Join game</button>
+    </div>
   </div>
   <p id="lobbyMsg" class="msg bad"></p>
   <p class="note">One partner creates the game and tells the other the 4-letter code. Both players need internet access. You will both see the same board.</p>
-  <div class="or">Sharing one device?</div>
-  <button id="btnLocal" class="ghost" style="width:100%">Play on one device</button>
+  <div class="or">No partner, or sharing one device?</div>
+  <div class="row">
+    <button id="btnSolo" class="ghost">Play solo vs. the computer</button>
+    <button id="btnLocal" class="ghost">Play on one device</button>
+  </div>
 </section>
 
 <!-- ONE DEVICE: second name -->
@@ -383,6 +400,7 @@ function wire(){
   conn.on("data",onMsg);
   conn.on("close",()=>{ if(phase==="lobby") return; phase="over"; banner("over","Your partner disconnected."); $("overBtns").classList.remove("hidden"); $("btnRematch").classList.add("hidden"); render(); });
 }
+$("btnSolo").onclick=()=>{ const n=needName(); if(!n) return; mode="solo"; me=1; names={1:n,2:"Computer"}; startMatch(); };
 $("btnLocal").onclick=()=>{ $("name1").value=$("name").value.trim(); show("localSetup"); $("name1").value?$("name2").focus():$("name1").focus(); };
 $("btnLocalBack").onclick=()=>show("lobby");
 $("btnLocalGo").onclick=()=>{
@@ -392,7 +410,12 @@ $("btnLocalGo").onclick=()=>{
 };
 
 /* ===== Messages from the partner's device ===== */
-function onMsg(m){
+/* Messages that arrive while an ornament is still flying wait until it lands, so both screens
+   always handle moves in the same order (this keeps every ornament the right color). */
+let inbox=[];
+function onMsg(m){ if(tossing){ inbox.push(m); return; } handleMsg(m); }
+function drainInbox(){ while(inbox.length && !tossing) handleMsg(inbox.shift()); }
+function handleMsg(m){
   switch(m.t){
     case "hello": names[me===1?2:1]=m.name||"Partner"; if(phase==="lobby") startMatch(); break;
     case "q": partnerQ=m.i; used.add(m.i); tries=0; render(); break;
@@ -401,7 +424,7 @@ function onMsg(m){
     case "sright": phase="stealpick"; render(); break;
     case "swrong": phase="stealmiss"; stealSkipped=!!m.skip; render(); break;
     case "sdone": stealOver(); break;
-    case "drop": { const p = phase==="stealpick" ? other(turn) : turn; toss(m.col,p,()=>dropChip(m.col,p,true)); break; }
+    case "drop": { const st=phase==="stealpick", p = st ? other(turn) : turn; toss(m.col,p,()=>dropChip(m.col,p,true,st)); break; }
     case "new": if(phase==="over") newGame(); break;
     case "end": endGame(null,true); break;
   }
@@ -409,7 +432,7 @@ function onMsg(m){
 
 /* ===== Game flow ===== */
 const other=p=>p===1?2:1;
-const qNow=()=> (mode==="local"||turn===me) ? curQ : partnerQ;   // the question on the table this turn
+const qNow=()=> (mode!=="net"||turn===me) ? curQ : partnerQ;   // the question on the table this turn
 const canSteal=()=> mode==="local" || turn!==me;                  // the partner of the player whose turn it is
 let stealSkipped=false;
 function startMatch(){
@@ -427,9 +450,36 @@ function newGame(first){
 }
 function beginTurn(){
   phase="ask"; tries=0; curQ=-1; partnerQ=-1;
+  turnId++;
   if(myTurn()){ curQ=pickQuestion(); send({t:"q",i:curQ}); }
+  else if(mode==="solo"){ curQ=pickQuestion(); render(); cpuTurn(); return; }
   render();
   if(myTurn()) setTimeout(()=>{ if(!$("howModal").classList.contains("hidden")) return; if(window.innerWidth<=820) $("banner").scrollIntoView({behavior:"smooth",block:"start"}); $("answer").focus({preventScroll:true}); },mode==="local"?900:50);
+}
+/* ===== Solo: the computer's turn =====
+   It "works" on its question for a moment, gets it right about 7 times out of 10, then aims and shoots.
+   When it misses, the student can steal its question. Smart enough to win or block, otherwise likes the middle. */
+let turnId=0;
+const CPU_RIGHT=0.7;
+function cpuTurn(){
+  const id=turnId, alive=()=> id===turnId && phase!=="over";
+  setTimeout(()=>{ if(!alive()) return;
+    if(Math.random()<CPU_RIGHT){
+      phase="pick"; render();
+      setTimeout(()=>{ if(!alive()) return; const c=cpuCol(); toss(c,2,()=>dropChip(c,2,true,false)); },1100);
+    } else { tries=1; enterSteal(); }
+  }, 2600+Math.random()*1500);
+}
+function cpuCol(){
+  const open=[...Array(COLSN).keys()].filter(c=>grid[c].length<ROWS);
+  const wins=(c,p)=>{ grid[c].push(p); const w=!!winLine(c,grid[c].length-1,p); grid[c].pop(); return w; };
+  for(const c of open) if(wins(c,2)) return c;
+  for(const c of open) if(wins(c,1)) return c;
+  const safe=open.filter(c=>{ grid[c].push(2); const ok=grid[c].length>=ROWS || !wins(c,1); grid[c].pop(); return ok; });
+  const pool=safe.length?safe:open;
+  let best=pool[0], bs=-1;
+  for(const c of pool){ const sc=3-Math.abs(c-3)+Math.random()*2.5; if(sc>bs){ bs=sc; best=c; } }
+  return best;
 }
 function pickQuestion(){
   // mix growth and decay: lean toward the other kind from last time, never repeat until the bank runs out
@@ -447,7 +497,7 @@ function enterSteal(){
   $("answer").value=""; $("askMsg").textContent=""; $("askSteps").innerHTML=""; $("askQ").dataset.i="";
   render();
   if(canSteal()){
-    if(mode==="net") toast("info",names[turn]+" missed. Steal it!");
+    if(mode!=="local") toast("info",names[turn]+" missed. Steal it!");
     setTimeout(()=>{ if(window.innerWidth<=820) $("banner").scrollIntoView({behavior:"smooth",block:"start"}); $("answer").focus({preventScroll:true}); }, mode==="local"?600:50);
   }
 }
@@ -466,13 +516,15 @@ function check(){
   if(a.places<2 && Math.abs(a.v-ans)<1){ msg("bad","Close! Round to the nearest cent (2 decimal places)."); return; }
   $("answer").value="";
   if(stealing){ phase="stealmiss"; send({t:"swrong"}); render(); return; }
-  tries=1; send({t:"wrong",n:1}); enterSteal();   // one try: a wrong answer opens the steal
+  tries=1;
+  if(mode==="solo"){ phase="solomiss"; render(); return; }   // solo: see the steps, then the computer's turn
+  send({t:"wrong",n:1}); enterSteal();   // one try: a wrong answer opens the steal
 }
 function msg(k,t){ $("askMsg").className="msg "+k; $("askMsg").textContent=t; }
 $("btnCheck").onclick=check;
 $("answer").addEventListener("keydown",e=>{ if(e.key==="Enter") check(); });
 $("btnSkip").onclick=()=>{ if(phase!=="steal"||!canSteal()) return; phase="stealmiss"; stealSkipped=true; send({t:"swrong",skip:1}); render(); };
-$("btnMissOk").onclick=()=>{ if(phase!=="stealmiss"||!canSteal()) return; send({t:"sdone"}); stealOver(); };
+$("btnMissOk").onclick=()=>{ if(phase==="solomiss"){ nextTurn(); return; } if(phase!=="stealmiss"||!canSteal()) return; send({t:"sdone"}); stealOver(); };
 
 function nextTurn(){ turn=other(turn); beginTurn(); }
 
@@ -500,7 +552,7 @@ function sparkle(hole){
    Press Shoot (or tap the board, or the space bar) to launch it into the column it is under.
    If that column is full, it goes into the nearest open column. */
 let aimPos=3, aimDir=1, aimLast=0, aimOn=false;
-const AIM_SPEED=4.2;   // columns per second
+const AIM_SPEED=3;   // columns per second
 function colCenter(c){ const t=$("track").getBoundingClientRect(), r=$("board").children[c].getBoundingClientRect(); return r.left+r.width/2-t.left; }
 function placeBall(pos){
   const lo=Math.floor(pos), hi=Math.min(6,lo+1), f=pos-lo, x=colCenter(lo)*(1-f)+colCenter(hi)*f;
@@ -542,7 +594,7 @@ function toss(c,p,done){
   for(let k=0;k<=12;k++){ const t=k/12, x=x0+(x1-x0)*t, y=(1-t)*(1-t)*y0+2*(1-t)*t*peak+t*t*y1;
     frames.push({transform:"translate("+x+"px,"+y+"px) rotate("+(t*540)+"deg) scale("+(1-0.15*Math.sin(Math.PI*t))+")"}); }
   const anim=f.animate(frames,{duration:700,easing:"linear",fill:"forwards"});
-  anim.onfinish=()=>{ f.remove(); $("launchBall").style.visibility=""; tossing=false; done(); };
+  anim.onfinish=()=>{ f.remove(); $("launchBall").style.visibility=""; tossing=false; done(); drainInbox(); };
 }
 function buildBoard(){
   const b=$("board"), ar=$("arrows"); b.innerHTML=""; ar.innerHTML="";
@@ -556,12 +608,11 @@ function buildBoard(){
 }
 function tryDrop(c){
   if(!canPick()||grid[c].length>=ROWS) return;
-  const p = phase==="stealpick" ? other(turn) : turn;
-  send({t:"drop",col:c}); toss(c,p,()=>dropChip(c,p,false));
+  const st=phase==="stealpick", p = st ? other(turn) : turn;
+  send({t:"drop",col:c}); toss(c,p,()=>dropChip(c,p,false,st));
 }
-function dropChip(c,p,fromPartner){
+function dropChip(c,p,fromPartner,wasSteal){
   if(grid[c].length>=ROWS) return;
-  const wasSteal = phase==="stealpick";
   const r=grid[c].length; grid[c].push(p);
   const chip=document.createElement("div"); chip.className="chip p"+p+" drop"; chip.innerHTML="<i></i>";
   const fall=ROWS-r; chip.style.setProperty("--from",(-fall*118)+"%"); chip.style.setProperty("--dur",(0.18+fall*0.07)+"s");
@@ -589,7 +640,7 @@ function endGame(p,fromPartner){
   if(p===1||p===2) wins[p]++;
   let t;
   if(p===0) t="The board is full. It's a tie!";
-  else if(p===1||p===2) t = (mode==="net" && p===me) ? "🎉 You win! Four in a row!" : "🎉 "+names[p]+" wins! Four in a row!";
+  else if(p===1||p===2) t = (mode!=="local" && p===me) ? "🎉 You win! Four in a row!" : "🎉 "+names[p]+" wins! Four in a row!";
   else t="Game ended.";
   banner("over",t); $("overBtns").classList.remove("hidden"); render();
 }
@@ -640,6 +691,12 @@ function render(){
       $("missBox").classList.remove("hidden"); $("missSteps").innerHTML=steps(q,true);
       $("btnMissOk").textContent = local ? "OK, "+thief+"'s turn" : "OK, my turn";
     }
+    return;
+  }
+  if(phase==="solomiss"){
+    banner("opp","Not quite. Here is how to solve it.");
+    $("missBox").classList.remove("hidden"); $("missSteps").innerHTML=steps(q,true);
+    $("btnMissOk").textContent="OK, the computer's turn";
     return;
   }
   if(myTurn()){
