@@ -106,7 +106,7 @@ input[type=text]:focus{border-color:var(--ice);outline:none}
 .wallet div{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:8px 12px}
 .wallet small{display:block;color:var(--muted);font-size:.95rem;font-weight:700}
 .wallet b{font:800 2.2rem var(--display);font-variant-numeric:tabular-nums}
-.sman{display:block;width:100%;max-width:250px;margin:0 auto;position:relative}
+.sman{display:block;width:100%;max-width:250px;margin:0 auto;position:relative;overflow:visible}
 .scene{position:relative;margin-top:12px;border-radius:18px;overflow:hidden;padding:18px 10px 0;background:radial-gradient(circle at 82% 16%,#fff8d6 0 16px,#fff3b020 17px 46px,transparent 47px),linear-gradient(180deg,#0b1d3d,#163a6b 70%,#2a5f99)}
 .scene::after{content:'';position:absolute;left:-10%;right:-10%;bottom:-38px;height:74px;border-radius:50%;background:linear-gradient(180deg,#f4faff,#cfe3f5)}
 .scene .sman{z-index:1}
@@ -130,6 +130,18 @@ input[type=text]:focus{border-color:var(--ice);outline:none}
 @keyframes melt{to{transform:translateY(17px);opacity:.55}}
 .drip{position:absolute;font-size:1.4rem;z-index:2;animation:drip 1s ease-in forwards;pointer-events:none}
 @keyframes drip{from{opacity:0;transform:translateY(-10px)}30%{opacity:1}to{opacity:0;transform:translateY(60px)}}
+.sman .roller{transform-box:view-box;transform-origin:0 0;animation:rollIn 1.5s cubic-bezier(.2,.7,.3,1) forwards}
+.sman .roller>*{transform-box:fill-box;transform-origin:center;animation:spin 1.5s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes rollStay{0%{transform:translate(calc(var(--sx) - 170px),0)}85%{transform:translate(var(--sx),0);opacity:1}100%{transform:translate(var(--sx),0);opacity:0}}
+.sman .roller.stay{animation-name:rollStay}
+.sman .roller.stay>*{animation-name:spinStay}
+@keyframes spinStay{0%{transform:rotate(-720deg) scale(var(--s0))}85%{transform:rotate(0) scale(1)}100%{transform:rotate(0) scale(1)}}
+@keyframes rollIn{0%{transform:translate(calc(var(--sx) - 170px),0)}60%{transform:translate(var(--sx),0)}80%{transform:translate(calc(var(--sx)*.5),calc(var(--dy) - 18px));opacity:1}100%{transform:translate(0,var(--dy));opacity:0}}
+@keyframes spin{0%{transform:rotate(-720deg) scale(var(--s0))}60%{transform:rotate(0) scale(1)}100%{transform:rotate(0) scale(1)}}
+.sman .placed{animation:appear 1.5s step-end forwards;opacity:0}
+@keyframes appear{0%{opacity:0}95%{opacity:1}100%{opacity:1}}
+.sman .trail{animation:trail 1.6s ease-out forwards}
+@keyframes trail{0%{opacity:0}30%{opacity:.7}100%{opacity:0}}
 .sman .new{transform-box:fill-box;transform-origin:center;animation:popIn .6s cubic-bezier(.3,1.6,.5,1)}
 @keyframes popIn{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 .sman .fill{animation:fillUp .6s ease-out}
@@ -457,18 +469,38 @@ function snowmanSVG(p, ghost){
   if (p.level === 1) return jarSVG(p, ghost);
   const gid = 'sg' + (++svgN), [fb, fm, fh] = ballsOf(p), n = p.level >= 3 ? Math.min(p.l3 || 0, L3N) : 0;
   const has = k => PIECES.findIndex(x => x[0] === k) < n, fresh = ghost ? freshKey(p) : '';
-  const cls = k => k === fresh ? ' class="new"' : '';
+  const rolling = ghost && rollNow && p.level === 2 && /^b/.test(fresh);
+  const cls = k => k === fresh ? (rolling ? ' class="placed"' : ' class="new"') : '';
   let s = '<defs><radialGradient id="'+gid+'" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c7dcf0"/></radialGradient></defs>';
   s += '<ellipse cx="100" cy="254" rx="78" ry="9" fill="#ffffff22"/>';
   if (has('armL')) s += '<path'+cls('armL')+' d="M70 128 L28 98 M42 108 L34 92" stroke="#7a4a21" stroke-width="5" stroke-linecap="round" fill="none"/>';
   if (has('armR')) s += '<path'+cls('armR')+' d="M130 128 L172 98 M158 108 L166 92" stroke="#7a4a21" stroke-width="5" stroke-linecap="round" fill="none"/>';
-  // balls: each one grows as it is rolled; bottom of each ball rests on the one below
-  const ball = (key, R, frac, base) => {
-    if (frac <= 0) return ghost ? '<circle cx="100" cy="'+(base - R)+'" r="'+R+'" fill="none" stroke="#ffffff33" stroke-width="2" stroke-dasharray="6 6"/>' : '';
-    const r = R * (0.3 + 0.7*frac);
-    return '<circle'+cls(key)+' cx="100" cy="'+(base - r)+'" r="'+r+'" fill="url(#'+gid+')" stroke="#cfe3f5" stroke-width="2"/>';
+  // balls, one at a time: the ball being rolled grows on the snow beside the snowman and is stacked once it is finished
+  const R = [48,36,26], BASE = [253,168,100], F = [fb,fm,fh];
+  const sideX = r => 100 - (48 + r - 10);                     // ground spot left of the bottom ball
+  const spot = (i, frac) => { const r = R[i]*(0.3 + 0.7*frac), ground = i > 0 && frac < 1;
+    return {r, cx: ground ? sideX(r) : 100, cy: (ground ? 253 : BASE[i]) - r}; };
+  const ball = i => {
+    const key = 'b'+i, frac = F[i];
+    if (frac <= 0) return ghost && (i === 0 || F[i-1] >= 1) ? '<circle cx="100" cy="'+(BASE[i] - R[i])+'" r="'+R[i]+'" fill="none" stroke="#ffffff33" stroke-width="2" stroke-dasharray="6 6"/>' : '';
+    const o = spot(i, frac);
+    return '<circle'+cls(key)+' cx="'+o.cx+'" cy="'+o.cy+'" r="'+o.r+'" fill="url(#'+gid+')" stroke="#cfe3f5" stroke-width="2"/>';
   };
-  s += ball('b0', 48, fb, 253) + ball('b1', 36, fm, 168) + ball('b2', 26, fh, 100);
+  // a ball still on the ground is drawn behind the bottom ball
+  [1,2].forEach(i => { if (F[i] > 0 && F[i] < 1) s += ball(i); });
+  [0,1,2].forEach(i => { if (i === 0 || F[i] >= 1 || F[i] <= 0) s += ball(i); });
+  // Level 2 right answer: the snowball rolls in across the snow, growing; a finished middle or head hops up onto the stack
+  if (rolling){
+    const i = +fresh[1], prev = ballsOf({r2:p.r2 - 1})[i], now = F[i], o = spot(i, now);
+    const r0 = prev > 0 ? R[i]*(0.3 + 0.7*prev) : o.r*0.35;
+    const hop = i > 0 && now >= 1, gx = hop ? sideX(o.r) : o.cx;          // where it stops rolling
+    const sx = gx - 100, dy = hop ? (BASE[i] - 253) : 0;
+    s += '<path class="trail" d="M'+(gx - 150)+' 250 L'+gx+' 250" stroke="#ffffff" stroke-width="8" stroke-linecap="round" opacity=".7"/>';
+    s += '<g class="roller'+(hop ? '' : ' stay')+'" style="--sx:'+sx+'px;--dy:'+dy+'px;--s0:'+(r0/o.r).toFixed(3)+'">'+
+         '<circle cx="100" cy="'+(253 - o.r)+'" r="'+o.r+'" fill="url(#'+gid+')" stroke="#cfe3f5" stroke-width="2"/>'+
+         '<path d="M'+(100 - o.r*.55)+' '+(253 - o.r)+' Q100 '+(253 - o.r*1.6)+' '+(100 + o.r*.55)+' '+(253 - o.r)+'" stroke="#a9c6e2" stroke-width="2.5" fill="none" stroke-linecap="round"/>'+
+         '<circle cx="'+(100 + o.r*.35)+'" cy="'+(253 - o.r*.55)+'" r="'+(o.r*.09)+'" fill="#b7d0e8"/><circle cx="'+(100 - o.r*.4)+'" cy="'+(253 - o.r*.45)+'" r="'+(o.r*.07)+'" fill="#b7d0e8"/></g>';
+  }
   if (has('buttons')) s += '<g'+cls('buttons')+'>'+[118,134,150].map(y => '<circle cx="100" cy="'+y+'" r="4.5" fill="#1d2330"/>').join('')+'</g>';
   if (has('eyes')) s += '<g'+cls('eyes')+'><circle cx="91" cy="68" r="3.4" fill="#1d2330"/><circle cx="109" cy="68" r="3.4" fill="#1d2330"/></g>';
   if (has('mouth')) s += '<g'+cls('mouth')+'>'+[[88,82],[93,86],[100,87],[107,86],[112,82]].map(q => '<circle cx="'+q[0]+'" cy="'+q[1]+'" r="1.9" fill="#1d2330"/>').join('')+'</g>';
@@ -507,9 +539,10 @@ function renderLevels(){
   $('lvlbar').innerHTML = L.map((l,i) => { const n = i+1, on = me.level === n, done = me.level > n || (n === 3 && me.finished);
     return '<div class="lv'+(on ? ' on' : '')+(done ? ' done' : '')+'"><b>'+l[0]+'</b>'+l[1]+'<div class="prog"><i style="width:'+Math.min(100, (done ? 1 : l[2]/l[3])*100)+'%"></i></div></div>'; }).join('');
 }
+let rollNow = false;   // set by a Level 2 right answer so the snowball rolls in
 function renderSide(){
   $('score').textContent = num(me.score);
-  $('mySman').innerHTML = snowmanSVG(me, true);
+  $('mySman').innerHTML = snowmanSVG(me, true); rollNow = false;
   $('progTxt').textContent = progressText(me);
   renderLevels();
 }
@@ -549,7 +582,7 @@ function choose(i, btn){
 function right(){
   locked = true; const pts = PTS[me.level][tries ? 1 : 0];
   me.score += pts;
-  if (me.level === 1) me.r1++; else if (me.level === 2) me.r2++; else me.l3++;
+  if (me.level === 1) me.r1++; else if (me.level === 2){ me.r2++; rollNow = true; } else me.l3++;
   $('fb').innerHTML = '<div class="fb good"><h3>Nice! +'+pts+' ❄</h3></div>';
   $('btnHint').hidden = true; disableChoices();
   afterAnswer();
