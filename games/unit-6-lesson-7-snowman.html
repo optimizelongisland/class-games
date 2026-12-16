@@ -52,8 +52,16 @@ input[type=text]:focus{border-color:var(--ice);outline:none}
 .btn.plain{background:var(--panel2);color:var(--fg);border:2px solid var(--line);box-shadow:none;font-family:var(--body);font-weight:700;font-size:1rem}
 .go{display:block;width:100%;margin-top:20px;font-size:1.5rem;padding:16px}
 .msg{min-height:1.4em;color:var(--red);font-weight:600;margin:10px 0 0}
-.how ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:8px}
-.how li::marker{color:var(--ice);font-weight:700}
+.how ol{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:16px}
+.how li{display:flex;gap:14px;align-items:center;font-size:1.55rem;line-height:1.3}
+.how .ic{font-size:2.2rem;flex:none;width:2.6rem;text-align:center}
+.how .tip{font-size:1.3rem;margin:20px 0 0;color:var(--muted)}
+.startcard{display:flex;flex-direction:column;justify-content:center}
+.preview{display:flex;justify-content:center;border-radius:18px;padding:16px 10px 6px;background:radial-gradient(circle at 85% 18%,#fff8d6 0 12px,#fff3b020 13px 34px,transparent 35px),linear-gradient(180deg,#1d4a85,#3a78b8 75%,#e8f3fc 75%)}
+.how .lbl{font-size:1.05rem}
+.preview .sman{width:min(260px,70%);height:auto;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(-2deg)}}
+.startcard .go{font-size:2rem;padding:20px}
 .startlvl{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .len{background:var(--panel2);border:2px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:700;min-height:40px}
 .len[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
@@ -157,27 +165,18 @@ input[type=text]:focus{border-color:var(--ice);outline:none}
 
   <!-- SETUP -->
   <section id="setup" class="setup">
-    <div class="card">
-      <label class="field">Your name<input type="text" id="name" maxlength="16" placeholder="First name" autocomplete="off"></label>
-      <div id="startBox">
-        <p class="lbl" style="margin-top:18px">Start at</p>
-        <div class="startlvl" id="startLvl">
-          <button class="len" data-l="1" aria-pressed="true">Level 1</button>
-          <button class="len" data-l="2" aria-pressed="false">Level 2</button>
-          <button class="len" data-l="3" aria-pressed="false">Level 3</button>
-        </div>
-      </div>
-      <button class="btn go" id="btnSolo">Let's go!</button>
-      <p class="msg" id="setupMsg"></p>
-    </div>
     <div class="card how">
       <p class="lbl">How to play</p>
       <ol>
-        <li><b>Level 1:</b> Look at the equation. Is it exponential growth or decay? 10 right answers fill your snow jar, but a wrong answer melts a layer.</li>
-        <li><b>Level 2:</b> Find the factor, rate or percent change. Right answers roll your snowman: 5 for the bottom, 3 for the middle, 2 for the head.</li>
-        <li><b>Level 3:</b> What do the numbers in the equation mean? Each right answer adds arms, a nose, a hat, eyes, buttons, a mouth, a scarf and mittens.</li>
-        <li>Try to beat your best score. Tap <b>Hint</b> any time you are stuck.</li>
+        <li><span class="ic">🫙</span><span><b>Level 1:</b> Growth or decay? Fill your snow jar. Wrong answers melt it!</span></li>
+        <li><span class="ic">⚪</span><span><b>Level 2:</b> Find the factor or rate. Roll a snowman!</span></li>
+        <li><span class="ic">🎩</span><span><b>Level 3:</b> What do the numbers mean? Dress him up!</span></li>
       </ol>
+      <p class="tip">Stuck? Tap <b>💡 Hint</b>.</p>
+    </div>
+    <div class="card startcard">
+      <div class="preview" id="preview"></div>
+      <button class="btn go" id="btnSolo">Let's go! ⛄</button>
     </div>
   </section>
 
@@ -250,19 +249,16 @@ function makeL1(force){
   let choices, why;
   if (e.split){
     // written as 1 + r or 1 − r: reason with "1 plus" / "1 minus" instead of the computed factor
-    choices = g ? ['Exponential growth: 1 plus '+d+', so the growth factor is > 1.',
-                   'Exponential decay: 1 plus '+d+', so the decay factor is < 1.',
-                   'Exponential growth: 1 plus '+d+', so the growth factor is < 1.',
-                   'Exponential decay, because '+d+' < 1.']
-                : ['Exponential decay: 1 minus '+d+', so the decay factor is < 1.',
-                   'Exponential growth: 1 minus '+d+', so the growth factor is > 1.',
-                   'Exponential decay: 1 minus '+d+', so the decay factor is > 1.',
-                   'Exponential growth, because '+num(e.P)+' > 1.'];
+    const sp = (w, pm, f, cmp) => 'Exponential '+w+', since it is 1 '+pm+' '+d+', the '+f+' factor will be '+cmp+' than 1.';
+    choices = g ? [sp('growth','plus','growth','greater'), sp('decay','plus','decay','less'), sp('growth','plus','growth','less'),
+                   'Exponential decay, since '+d+' is less than 1.']
+                : [sp('decay','minus','decay','less'), sp('growth','minus','growth','greater'), sp('decay','minus','decay','greater'),
+                   'Exponential growth, since '+num(e.P)+' is greater than 1.'];
     why = ['##Step 1: Look inside the parentheses', g ? '1 plus '+d : '1 minus '+d,
            '##Step 2: Decide', g ? '1 plus → the growth factor is greater than 1 → exponential growth' : '1 minus → the decay factor is less than 1 → exponential decay'];
   } else {
-    choices = g ? ['Exponential growth, because '+b+' > 1.', 'Exponential decay, because '+b+' > 1.', 'Exponential decay, because '+d+' < 1.', 'Exponential decay, because '+num(e.P)+' is the starting amount.']
-                : ['Exponential decay, because '+b+' < 1.', 'Exponential growth, because '+b+' < 1.', 'Exponential growth, because '+d+' < 1.', 'Exponential growth, because '+num(e.P)+' > 1.'];
+    choices = g ? ['Exponential growth, since '+b+' is greater than 1.', 'Exponential decay, since '+b+' is greater than 1.', 'Exponential decay, since '+d+' is less than 1.', 'Exponential decay, since '+num(e.P)+' is the starting amount.']
+                : ['Exponential decay, since '+b+' is less than 1.', 'Exponential growth, since '+b+' is less than 1.', 'Exponential growth, since '+d+' is less than 1.', 'Exponential growth, since '+num(e.P)+' is greater than 1.'];
     why = factorSteps(e).concat(['##Step 2: Compare it to 1', b+(g ? ' > 1' : ' < 1'), '##Step 3: Decide', g ? 'greater than 1 → exponential growth' : 'between 0 and 1 → exponential decay']);
   }
   return mcq({lvl:1, g, tag:'Growth or decay?', html:'Given '+e.html+'<span class="ask">Is this exponential growth or exponential decay?</span>', choices,
@@ -465,16 +461,43 @@ function jarSVG(p, big, melting){
   s += '<text x="105" y="160" text-anchor="middle" font-size="44" opacity="'+(f > .45 ? .9 : .35)+'">❄</text>';
   return '<svg class="sman" viewBox="0 0 210 264" role="img" aria-label="Snow jar">'+s+'</svg>';
 }
+/* hand-drawn look: snowballs are slightly lumpy closed curves with a dark ink outline, not perfect circles */
+const INK = '#1b1d22', LUMP = [.015,-.012,.018,-.007,.011,-.017,.007,-.004,.013,-.01];
+function blob(cx, cy, r, seed){
+  const n = 10, pts = [];
+  for (let k = 0; k < n; k++){ const t = k/n*Math.PI*2 - Math.PI/2, rr = r*(1 + LUMP[(k + seed) % n]);
+    pts.push([cx + rr*Math.cos(t), cy + rr*Math.sin(t)]); }
+  const f = v => v.toFixed(1);
+  let d = 'M'+f(pts[0][0])+' '+f(pts[0][1]);
+  for (let k = 0; k < n; k++){                                   // Catmull-Rom through the points, as smooth curves
+    const p0 = pts[(k-1+n)%n], p1 = pts[k], p2 = pts[(k+1)%n], p3 = pts[(k+2)%n];
+    d += ' C'+f(p1[0]+(p2[0]-p0[0])/6)+' '+f(p1[1]+(p2[1]-p0[1])/6)+' '+f(p2[0]-(p3[0]-p1[0])/6)+' '+f(p2[1]-(p3[1]-p1[1])/6)+' '+f(p2[0])+' '+f(p2[1]);
+  }
+  return d+' Z';
+}
+const snowBall = (cx, cy, r, seed, extra) => '<path'+(extra || '')+' d="'+blob(cx, cy, r, seed)+'" fill="#fff" stroke="'+INK+'" stroke-width="3" stroke-linejoin="round"/>';
+// a stick arm: ink outline under a brown stroke, with a forked tip
+function stickArm(dir){
+  const x = v => 100 + dir*(v - 100);
+  const d = 'M'+x(70)+' 136 Q'+x(52)+' 128 '+x(34)+' 113 M'+x(34)+' 113 Q'+x(26)+' 104 '+x(20)+' 93 M'+x(34)+' 113 Q'+x(24)+' 112 '+x(13)+' 108 M'+x(27)+' 103 Q'+x(30)+' 95 '+x(29)+' 88';
+  return '<path d="'+d+'" stroke="'+INK+'" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'+
+         '<path d="'+d+'" stroke="#9a5a2c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
+}
+function mitten(dir){
+  const x = v => 100 + dir*(v - 100);
+  return '<path d="M'+x(12)+' 104 Q'+x(8)+' 90 '+x(19)+' 86 Q'+x(30)+' 84 '+x(30)+' 97 Q'+x(29)+' 107 '+x(19)+' 108 Q'+x(13)+' 108 '+x(12)+' 104 Z" fill="#2c7be5" stroke="'+INK+'" stroke-width="2.5" stroke-linejoin="round"/>'+
+         '<path d="M'+x(27)+' 96 Q'+x(36)+' 92 '+x(34)+' 101 Q'+x(31)+' 104 '+x(28)+' 101" fill="#2c7be5" stroke="'+INK+'" stroke-width="2.5" stroke-linejoin="round"/>'+
+         '<path d="M'+x(13)+' 103 Q'+x(20)+' 106 '+x(28)+' 102" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>';
+}
 function snowmanSVG(p, ghost){
   if (p.level === 1) return jarSVG(p, ghost);
-  const gid = 'sg' + (++svgN), [fb, fm, fh] = ballsOf(p), n = p.level >= 3 ? Math.min(p.l3 || 0, L3N) : 0;
+  const [fb, fm, fh] = ballsOf(p), n = p.level >= 3 ? Math.min(p.l3 || 0, L3N) : 0;
   const has = k => PIECES.findIndex(x => x[0] === k) < n, fresh = ghost ? freshKey(p) : '';
   const rolling = ghost && rollNow && p.level === 2 && /^b/.test(fresh);
   const cls = k => k === fresh ? (rolling ? ' class="placed"' : ' class="new"') : '';
-  let s = '<defs><radialGradient id="'+gid+'" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c7dcf0"/></radialGradient></defs>';
-  s += '<ellipse cx="100" cy="254" rx="78" ry="9" fill="#ffffff22"/>';
-  if (has('armL')) s += '<path'+cls('armL')+' d="M70 128 L28 98 M42 108 L34 92" stroke="#7a4a21" stroke-width="5" stroke-linecap="round" fill="none"/>';
-  if (has('armR')) s += '<path'+cls('armR')+' d="M130 128 L172 98 M158 108 L166 92" stroke="#7a4a21" stroke-width="5" stroke-linecap="round" fill="none"/>';
+  let s = '<ellipse cx="100" cy="254" rx="70" ry="7" fill="#9fbfdc66"/>';
+  if (has('armL')) s += '<g'+cls('armL')+'>'+stickArm(1)+'</g>';
+  if (has('armR')) s += '<g'+cls('armR')+'>'+stickArm(-1)+'</g>';
   // balls, one at a time: the ball being rolled grows on the snow beside the snowman and is stacked once it is finished
   const R = [48,36,26], BASE = [253,168,100], F = [fb,fm,fh];
   const sideX = r => 100 - (48 + r - 10);                     // ground spot left of the bottom ball
@@ -482,9 +505,9 @@ function snowmanSVG(p, ghost){
     return {r, cx: ground ? sideX(r) : 100, cy: (ground ? 253 : BASE[i]) - r}; };
   const ball = i => {
     const key = 'b'+i, frac = F[i];
-    if (frac <= 0) return ghost && (i === 0 || F[i-1] >= 1) ? '<circle cx="100" cy="'+(BASE[i] - R[i])+'" r="'+R[i]+'" fill="none" stroke="#ffffff33" stroke-width="2" stroke-dasharray="6 6"/>' : '';
+    if (frac <= 0) return ghost && (i === 0 || F[i-1] >= 1) ? '<circle cx="100" cy="'+(BASE[i] - R[i])+'" r="'+R[i]+'" fill="none" stroke="#ffffff40" stroke-width="2" stroke-dasharray="6 6"/>' : '';
     const o = spot(i, frac);
-    return '<circle'+cls(key)+' cx="'+o.cx+'" cy="'+o.cy+'" r="'+o.r+'" fill="url(#'+gid+')" stroke="#cfe3f5" stroke-width="2"/>';
+    return snowBall(o.cx, o.cy, o.r, i*3, cls(key));
   };
   // a ball still on the ground is drawn behind the bottom ball
   [1,2].forEach(i => { if (F[i] > 0 && F[i] < 1) s += ball(i); });
@@ -497,17 +520,27 @@ function snowmanSVG(p, ghost){
     const sx = gx - 100, dy = hop ? (BASE[i] - 253) : 0;
     s += '<path class="trail" d="M'+(gx - 150)+' 250 L'+gx+' 250" stroke="#ffffff" stroke-width="8" stroke-linecap="round" opacity=".7"/>';
     s += '<g class="roller'+(hop ? '' : ' stay')+'" style="--sx:'+sx+'px;--dy:'+dy+'px;--s0:'+(r0/o.r).toFixed(3)+'">'+
-         '<circle cx="100" cy="'+(253 - o.r)+'" r="'+o.r+'" fill="url(#'+gid+')" stroke="#cfe3f5" stroke-width="2"/>'+
-         '<path d="M'+(100 - o.r*.55)+' '+(253 - o.r)+' Q100 '+(253 - o.r*1.6)+' '+(100 + o.r*.55)+' '+(253 - o.r)+'" stroke="#a9c6e2" stroke-width="2.5" fill="none" stroke-linecap="round"/>'+
-         '<circle cx="'+(100 + o.r*.35)+'" cy="'+(253 - o.r*.55)+'" r="'+(o.r*.09)+'" fill="#b7d0e8"/><circle cx="'+(100 - o.r*.4)+'" cy="'+(253 - o.r*.45)+'" r="'+(o.r*.07)+'" fill="#b7d0e8"/></g>';
+         snowBall(100, 253 - o.r, o.r, i*3)+
+         '<path d="M'+(100 - o.r*.5)+' '+(253 - o.r*1.05)+' Q100 '+(253 - o.r*1.55)+' '+(100 + o.r*.5)+' '+(253 - o.r*1.05)+'" stroke="#8fb2d4" stroke-width="2.5" fill="none" stroke-linecap="round"/>'+
+         '<path d="M'+(100 + o.r*.2)+' '+(253 - o.r*.5)+' q'+(o.r*.12)+' '+(o.r*.06)+' '+(o.r*.22)+' 0" stroke="#8fb2d4" stroke-width="2.5" fill="none" stroke-linecap="round"/></g>';
   }
-  if (has('buttons')) s += '<g'+cls('buttons')+'>'+[118,134,150].map(y => '<circle cx="100" cy="'+y+'" r="4.5" fill="#1d2330"/>').join('')+'</g>';
-  if (has('eyes')) s += '<g'+cls('eyes')+'><circle cx="91" cy="68" r="3.4" fill="#1d2330"/><circle cx="109" cy="68" r="3.4" fill="#1d2330"/></g>';
-  if (has('mouth')) s += '<g'+cls('mouth')+'>'+[[88,82],[93,86],[100,87],[107,86],[112,82]].map(q => '<circle cx="'+q[0]+'" cy="'+q[1]+'" r="1.9" fill="#1d2330"/>').join('')+'</g>';
-  if (has('nose')) s += '<path'+cls('nose')+' d="M99 73 L128 79 L99 81 Z" fill="#ff8a1f"/>';
-  if (has('scarf')) s += '<g'+cls('scarf')+'><path d="M72 98 Q100 110 128 98 L128 108 Q100 120 72 108 Z" fill="#e63946"/><path d="M110 108 L124 108 L120 140 L108 138 Z" fill="#e63946"/><path d="M108 132 L120 134" stroke="#fff" stroke-width="2"/></g>';
-  if (has('hat')) s += '<g'+cls('hat')+'><rect x="70" y="48" width="60" height="7" rx="2" fill="#11151f" stroke="#5b6a88" stroke-width="2"/><rect x="80" y="12" width="40" height="38" rx="3" fill="#11151f" stroke="#5b6a88" stroke-width="2"/><rect x="80" y="40" width="40" height="7" fill="#e63946"/></g>';
-  if (has('mittens')) s += '<g'+cls('mittens')+'><ellipse cx="28" cy="97" rx="9" ry="10" fill="#2fd27d"/><ellipse cx="172" cy="97" rx="9" ry="10" fill="#2fd27d"/></g>';
+  const coal = (x, y, r) => '<path d="'+blob(x, y, r, Math.round(x+y))+'" fill="'+INK+'"/>';
+  if (has('buttons')) s += '<g'+cls('buttons')+'>'+[[104,124,4.2],[103,146,4.2],[104,190,4.6],[103,214,4.6]].map(c => coal(c[0], c[1], c[2])).join('')+'</g>';
+  if (has('eyes')) s += '<g'+cls('eyes')+'>'+coal(91, 66, 3.8)+coal(109, 65, 3.8)+'</g>';
+  if (has('mouth')) s += '<g'+cls('mouth')+'>'+[[87,80,2],[92,85,2.1],[99,87,2.2],[106,86,2.1],[111,82,2]].map(c => coal(c[0], c[1], c[2])).join('')+'</g>';
+  if (has('nose')) s += '<g'+cls('nose')+'><path d="M101 70 Q100 77 103 80 Q120 79 135 75 Q121 72 101 70 Z" fill="#f47b20" stroke="'+INK+'" stroke-width="2.2" stroke-linejoin="round"/>'+
+                        '<path d="M110 73 L111 76 M118 74 L119 77" stroke="#b5520f" stroke-width="1.6" stroke-linecap="round"/></g>';
+  if (has('scarf')) s += '<g'+cls('scarf')+' stroke="'+INK+'" stroke-width="2.5" stroke-linejoin="round">'+
+      '<path d="M84 104 Q83 125 81 146 L96 148 Q97 127 99 106 Z" fill="#d62b2b"/>'+
+      '<path d="M82 146 L81 155 M86 147 L85 156 M90 147 L90 156 M94 148 L94 156" stroke-width="3.2" stroke-linecap="round" stroke="#d62b2b"/>'+
+      '<path d="M82 146 L81 155 M86 147 L85 156 M90 147 L90 156 M94 148 L94 156" stroke-width="1" stroke-linecap="round" stroke="'+INK+'" opacity=".55"/>'+
+      '<path d="M71 93 Q100 104 129 92 Q133 99 130 106 Q100 119 71 106 Q68 99 71 93 Z" fill="#e63434"/>'+
+      '<path d="M86 101 Q91 104 96 104" stroke="#a81d1d" stroke-width="1.6" fill="none" stroke-linecap="round"/></g>';
+  if (has('hat')) s += '<g'+cls('hat')+' stroke="'+INK+'" stroke-width="2.8" stroke-linejoin="round">'+
+      '<path d="M79 49 Q78 30 76 13 Q100 9 124 12 Q122 30 121 49 Z" fill="#26323d"/>'+
+      '<path d="M66 50 Q100 44 134 49 Q137 53 133 56 Q100 52 67 57 Q63 54 66 50 Z" fill="#26323d"/>'+
+      '<path d="M82 18 Q83 30 83 44" stroke="#4b5c6c" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>';
+  if (has('mittens')) s += '<g'+cls('mittens')+'>'+mitten(1)+mitten(-1)+'</g>';
   return '<svg class="sman" viewBox="0 0 210 264" role="img" aria-label="Snowman">'+s+'</svg>';
 }
 function progressText(p){
@@ -520,16 +553,14 @@ function progressText(p){
 
 /* ============ STATE ============ */
 const PTS = {1:[100,50], 2:[100,50], 3:[300,150]};
-let startAt = 1;
 let me = null, q = null, tries = 0, locked = false;
-function newMe(name, lvl){
-  return {name, score:0, level:lvl, r1: lvl > 1 ? NEED1 : 0, r2: lvl > 2 ? NEED2 : 0, l3:0, finished:false, left:false};
+function newMe(name, lvl, dressed){
+  return {name, score:0, level:lvl, r1: lvl > 1 ? NEED1 : 0, r2: lvl > 2 ? NEED2 : 0, l3: dressed ? L3N : 0, finished:false, left:false};
 }
 
 /* ============ SETUP ============ */
-document.querySelectorAll('#startLvl .len').forEach(b => b.onclick = () => { startAt = +b.dataset.l; document.querySelectorAll('#startLvl .len').forEach(x => x.setAttribute('aria-pressed', x === b)); });
-function needName(){ const n = $('name').value.trim(); if (!n){ $('setupMsg').textContent = 'Type your name first.'; $('name').focus(); return null; } return n.slice(0,16); }
-$('btnSolo').onclick = () => { const n = needName(); if (!n) return; me = newMe(n, startAt); beginPlay(); };
+$('preview').innerHTML = snowmanSVG(newMe('', 3, true), false);   // a finished snowman on the start screen
+$('btnSolo').onclick = () => { me = newMe('', 1); beginPlay(); };
 function show(id){ ['setup','play','final'].forEach(s => $(s).hidden = s !== id); window.scrollTo(0,0); }
 
 /* ============ PLAY ============ */
@@ -631,7 +662,7 @@ function renderFinal(){
   if (isBest) localStorage.setItem(key, me.score);
   $('finalSman').innerHTML = snowmanSVG(me, false);
   $('finalHead').textContent = 'Final score: '+num(me.score);
-  $('finalSub').textContent = isBest ? '⭐ New best score! You built and dressed your snowman, '+me.name+'!' : 'You built and dressed your snowman! Your best: '+num(best);
+  $('finalSub').textContent = isBest ? '⭐ New best score! You built and dressed your snowman!' : 'You built and dressed your snowman! Your best: '+num(best);
 }
 $('btnAgain').onclick = () => location.reload();
 </script>
