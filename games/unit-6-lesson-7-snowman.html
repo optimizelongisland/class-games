@@ -389,18 +389,44 @@ function makeL1(force){
     why});
 }
 
-// Level 2: growth or decay AND the rate (percent) of change, choices in the packet's order
+// Level 2: from an equation, ask for one of: growth or decay and the rate (packet Lesson 7 #9),
+// the percent change, the growth/decay factor, or the growth/decay rate. Choices keep a packet-like order.
 function makeL2(force){
-  const g = force ? force.g : Math.random() < .5, e = makeEq(g);
-  const other = clean(g ? 100 + e.r : 100 - e.r), lo = Math.min(e.r, +other), hi = Math.max(e.r, +other);
-  const list = [['growth',lo],['growth',hi],['decay',lo],['decay',hi]];
-  const right = g ? 'growth' : 'decay';
-  const choices = list.map(([w,p]) => ({html:'exponential '+w+' and '+p+'%', ok: w === right && p === e.r}));
-  const rateSteps = e.split ? ['##Step 3: Find the rate', 'r = '+e.d, e.d+' = '+e.r+'%']
-                            : ['##Step 3: Find the rate', g ? e.b+' = 1 + '+e.d : e.b+' = 1 − '+e.d, e.d+' = '+e.r+'%'];
-  return {lvl:2, g, tag:'Growth or decay, and rate', html:'Is the equation '+e.html+' a model of exponential growth or exponential decay, and what is the rate (percent) of change per time period?', choices,
-    hint:['Factor greater than 1 → growth. Between 0 and 1 → decay.', 'Growth factor = 1 + rate', 'Decay factor = 1 − rate'],
-    why: factorSteps(e).concat(['##Step 2: Growth or decay?', e.b+(g ? ' > 1 → growth' : ' < 1 → decay')], rateSteps, ['##Answer', 'exponential '+right+' and '+e.r+'%'])};
+  const g = force ? force.g : Math.random() < .5, kind = force ? force.kind : pick(['both','pct','factor','rate']), e = makeEq(g);
+  const r = e.r, d = e.d, b = e.b, right = g ? 'growth' : 'decay';
+  const other = clean(g ? 100 + r : 100 - r), lo = Math.min(r, +other), hi = Math.max(r, +other);
+  const opp = clean(g ? 1 - d : 1 + +d);                       // factor if the sign were flipped
+  let ask, tag, list, okText, ans;
+  if (kind === 'both'){
+    tag = 'Growth or decay, and rate';
+    ask = 'Is the equation '+e.html+' a model of exponential growth or exponential decay, and what is the rate (percent) of change per time period?';
+    list = [['growth',lo],['growth',hi],['decay',lo],['decay',hi]].map(([w,p]) => 'exponential '+w+' and '+p+'%');
+    okText = 'exponential '+right+' and '+r+'%';
+  } else if (kind === 'pct'){
+    tag = 'Percent change';
+    ask = 'Given '+e.html+'<span class="ask">What is the percent change per time period?</span>';
+    list = [lo+'% increase', hi+'% increase', lo+'% decrease', hi+'% decrease'];
+    okText = r+'% '+(g ? 'increase' : 'decrease');
+  } else if (kind === 'factor'){
+    tag = 'Growth or decay factor';
+    ask = 'Given '+e.html+'<span class="ask">What is the growth or decay factor?</span>';
+    list = g ? ['growth factor of '+b, 'decay factor of '+b, 'growth factor of '+d, 'decay factor of '+opp]
+             : ['decay factor of '+b, 'growth factor of '+b, 'decay factor of '+d, 'growth factor of '+opp];
+    okText = right+' factor of '+b;
+  } else {
+    tag = 'Growth or decay rate';
+    ask = 'Given '+e.html+'<span class="ask">What is the growth or decay rate?</span>';
+    list = ['growth rate of '+r+'%', 'growth rate of '+d+'%', 'decay rate of '+r+'%', 'decay rate of '+(g ? clean(b*100) : other)+'%'];
+    okText = right+' rate of '+r+'%';
+  }
+  const choices = list.map(h => ({html:h, ok: h === okText}));
+  const rateSteps = e.split ? ['##Step 3: Find the rate', 'r = '+d, d+' = '+r+'%']
+                            : ['##Step 3: Find the rate', g ? b+' = 1 + '+d : b+' = 1 − '+d, d+' = '+r+'%'];
+  const why = kind === 'factor'
+    ? factorSteps(e).concat(['##Step 2: Growth or decay?', b+(g ? ' > 1 → growth' : ' < 1 → decay'), '##Answer', okText])
+    : factorSteps(e).concat(['##Step 2: Growth or decay?', b+(g ? ' > 1 → growth (increase)' : ' < 1 → decay (decrease)')], rateSteps, ['##Answer', okText]);
+  return {lvl:2, g, kind, tag, html:ask, choices,
+    hint:['Factor greater than 1 → growth. Between 0 and 1 → decay.', 'Growth factor = 1 + rate', 'Decay factor = 1 − rate'], why};
 }
 
 // Level 3: what the numbers mean (Lesson 7 and Lesson 5 #5, #7), all multiple choice.
