@@ -547,7 +547,7 @@ function sparkle(hole){
    Press Shoot (or tap the board, or the space bar) to launch it into the column it is under.
    If that column is full, it goes into the nearest open column. */
 let aimPos=3, aimDir=1, aimLast=0, aimOn=false;
-const AIM_SPEED=4.2;   // columns per second
+const AIM_SPEED=3;   // columns per second
 function colCenter(c){ const t=$("track").getBoundingClientRect(), r=$("board").children[c].getBoundingClientRect(); return r.left+r.width/2-t.left; }
 function placeBall(pos){
   const lo=Math.floor(pos), hi=Math.min(6,lo+1), f=pos-lo, x=colCenter(lo)*(1-f)+colCenter(hi)*f;
