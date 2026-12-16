@@ -137,6 +137,10 @@ input[type=text]:focus{border-color:var(--ice);outline:none}
 .sman .melt{animation:melt .9s ease-in forwards}
 @keyframes melt{to{transform:translateY(17px);opacity:.55}}
 .drip{position:absolute;font-size:1.4rem;z-index:2;animation:drip 1s ease-in forwards;pointer-events:none}
+@keyframes shake{20%{transform:translateX(-5px) rotate(-3deg)}40%{transform:translateX(5px) rotate(3deg)}60%{transform:translateX(-4px) rotate(-2deg)}80%{transform:translateX(3px)}}
+.sman .crumble{transform-box:fill-box;transform-origin:center bottom;animation:shake .6s ease-in-out}
+.chunk{position:absolute;z-index:2;border-radius:46% 54% 50% 50%;background:#fff;border:2px solid #1b1d22;pointer-events:none;animation:chunkFall 1.1s cubic-bezier(.4,0,.9,.6) forwards}
+@keyframes chunkFall{from{opacity:1;transform:translate(0,0) rotate(0)}45%{opacity:1}to{opacity:0;transform:translate(var(--dx),120px) rotate(140deg)}}
 @keyframes drip{from{opacity:0;transform:translateY(-10px)}30%{opacity:1}to{opacity:0;transform:translateY(60px)}}
 .sman .roller{transform-box:view-box;transform-origin:0 0;animation:rollIn 1.5s cubic-bezier(.2,.7,.3,1) forwards}
 .sman .roller>*{transform-box:fill-box;transform-origin:center;animation:spin 1.5s cubic-bezier(.2,.7,.3,1) forwards}
@@ -169,7 +173,7 @@ input[type=text]:focus{border-color:var(--ice);outline:none}
       <p class="lbl">How to play</p>
       <ol>
         <li><span class="ic">🫙</span><span><b>Level 1:</b> Growth or decay? Fill your snow jar. Wrong answers melt it!</span></li>
-        <li><span class="ic">⚪</span><span><b>Level 2:</b> Find the factor or rate. Roll a snowman!</span></li>
+        <li><span class="ic">⚪</span><span><b>Level 2:</b> Find the factor or rate. Roll a snowman! Wrong answers knock snow off!</span></li>
         <li><span class="ic">🎩</span><span><b>Level 3:</b> What do the numbers mean? Dress him up!</span></li>
       </ol>
       <p class="tip">Stuck? Tap <b>💡 Hint</b>.</p>
@@ -507,7 +511,7 @@ function snowmanSVG(p, ghost){
     const key = 'b'+i, frac = F[i];
     if (frac <= 0) return ghost && (i === 0 || F[i-1] >= 1) ? '<circle cx="100" cy="'+(BASE[i] - R[i])+'" r="'+R[i]+'" fill="none" stroke="#ffffff40" stroke-width="2" stroke-dasharray="6 6"/>' : '';
     const o = spot(i, frac);
-    return snowBall(o.cx, o.cy, o.r, i*3, cls(key));
+    return snowBall(o.cx, o.cy, o.r, i*3, cls(key)+' data-b="'+i+'"');
   };
   // a ball still on the ground is drawn behind the bottom ball
   [1,2].forEach(i => { if (F[i] > 0 && F[i] < 1) s += ball(i); });
@@ -579,7 +583,7 @@ function renderSide(){
 }
 /* level directions pop-up: short, Go! button, closes itself after 7 seconds */
 const POP = {1:['Level 1','<p>Growth or decay?</p><p>10 right answers fill your snow jar. A wrong answer melts a layer!</p>'],
-             2:['Level 2','<p>Factor, rate or percent change.</p><p>Right answers roll your snowman: 5 bottom, 3 middle, 2 head.</p>'],
+             2:['Level 2','<p>Factor, rate or percent change.</p><p>Right answers roll your snowman: 5 bottom, 3 middle, 2 head. A wrong answer knocks snow off!</p>'],
              3:['Level 3','<p>What do the numbers mean?</p><p>Each right answer adds a piece to your snowman.</p>']};
 let popT = null;
 function popup(l){ $('popH').textContent = POP[l][0]; $('popB').innerHTML = POP[l][1]; $('pop').hidden = false;
@@ -622,8 +626,8 @@ function right(){
 function wrong(){
   tries++;
   if (tries === 1){
-    const melted = meltJar();
-    showHint(); $('fb').innerHTML = '<div class="fb try"><h3>'+(melted ? 'Oh no, some snow melted! 💧' : 'Not quite.')+' Try again!</h3><p style="margin:0">Use the hint.</p></div>'; return; }
+    const melted = meltJar(), fell = !melted && crumbleBall();
+    showHint(); $('fb').innerHTML = '<div class="fb try"><h3>'+(melted ? 'Oh no, some snow melted! 💧' : fell ? 'Oh no, your snowball lost a layer! ❄' : 'Not quite.')+' Try again!</h3><p style="margin:0">Use the hint.</p></div>'; return; }
   locked = true; disableChoices(); $('btnHint').hidden = true; $('hint').innerHTML = '';
   const ansLine = q.choices.find(c => c.ok).html;
   $('fb').innerHTML = '<div class="fb bad"><h3>Answer: '+sup(esc(ansLine))+'</h3>'+stepsHTML(q.why)+'</div>';
@@ -640,6 +644,27 @@ function meltJar(){
   $('qcount').textContent = me.r1+' of '+NEED1+' right';
   $('progTxt').textContent = 'Snow melted! Jar: '+me.r1+' of '+NEED1;
   setTimeout(() => { if (me.level === 1) renderSide(); }, 950);
+  return true;
+}
+// Level 2 only: a wrong answer knocks a layer off the snowball being rolled (once per question).
+// A ball that is already finished and stacked stays put.
+function crumbleBall(){
+  if (me.level !== 2) return false;
+  const r = me.r2, i = r < 5 ? 0 : r < 8 ? 1 : 2;
+  if (r <= 0 || r === 5 || r === 8 || r >= NEED2) return false;
+  const el = $('mySman').querySelector('[data-b="'+i+'"]');
+  if (el){ el.classList.add('crumble');
+    const sb = $('scene').getBoundingClientRect(), bb = el.getBoundingClientRect();
+    [[.2,.15],[.5,0],[.8,.2],[.35,.35],[.65,.3]].forEach((f,k) => { const c = document.createElement('div'); c.className = 'chunk';
+      const sz = Math.max(12, bb.width*.26*(k % 2 ? .75 : 1));
+      c.style.width = c.style.height = sz+'px';
+      c.style.left = (bb.left - sb.left + bb.width*f[0] - sz/2)+'px'; c.style.top = (bb.top - sb.top + bb.height*f[1])+'px';
+      c.style.setProperty('--dx', ((f[0] - .5)*150)+'px'); c.style.animationDelay = (k*0.06)+'s';
+      $('scene').appendChild(c); setTimeout(() => c.remove(), 1300); }); }
+  me.r2--;
+  $('qcount').textContent = me.r2+' of '+NEED2+' right';
+  $('progTxt').textContent = 'Snow fell off! '+progressText(me);
+  setTimeout(() => { if (me.level === 2) renderSide(); }, 900);
   return true;
 }
 function disableChoices(){ document.querySelectorAll('.ch').forEach(b => b.disabled = true); }
