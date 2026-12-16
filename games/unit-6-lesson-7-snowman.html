@@ -56,6 +56,9 @@ input[type=text]:focus{border-color:var(--ice);outline:none}
 .how li{display:flex;gap:14px;align-items:center;font-size:1.55rem;line-height:1.3}
 .how .ic{font-size:2.2rem;flex:none;width:2.6rem;text-align:center}
 .how .tip{font-size:1.3rem;margin:20px 0 0;color:var(--muted)}
+.homebar{grid-column:1/-1;display:flex;justify-content:center;margin-top:4px}
+.homebar .btn{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-size:1.25rem;padding:14px 26px}
+.homebadge{display:inline-block;margin-left:10px;padding:2px 10px;border-radius:999px;background:#2c7be533;border:1px solid #2c7be5;color:#bfe0ff;font-size:.85em;font-weight:700}
 .startcard{display:flex;flex-direction:column;justify-content:center}
 .preview{display:flex;justify-content:center;border-radius:18px;padding:16px 10px 6px;background:radial-gradient(circle at 85% 18%,#fff8d6 0 12px,#fff3b020 13px 34px,transparent 35px),linear-gradient(180deg,#1d4a85,#3a78b8 75%,#e8f3fc 75%)}
 .how .lbl{font-size:1.05rem}
@@ -196,6 +199,7 @@ input[type=text]:focus{border-color:var(--ice);outline:none}
       <div class="preview" id="preview"></div>
       <button class="btn go" id="btnSolo">Let's go! ⛄</button>
     </div>
+    <div class="homebar" id="homebar"><a class="btn plain" id="homeLink" href="?home">🏠 Practice at Home</a></div>
   </section>
 
   <!-- PLAY -->
@@ -579,6 +583,13 @@ function progressText(p){
   return p.l3 >= L3N ? 'All dressed up! ⛄' : 'Next: '+PIECES[p.l3][1];
 }
 
+/* ?home = Practice at Home: same game, but no teacher lockout (a 2nd wrong try just shows the answer and steps) */
+const HOME = new URLSearchParams(location.search).has('home');
+if (HOME){
+  document.title = 'Practice at Home: Snowman Builder';
+  document.querySelector('.top .sub').insertAdjacentHTML('beforeend', '<span class="homebadge">🏠 Practice at Home</span>');
+  $('homeLink').textContent = '← Back to the class game'; $('homeLink').href = location.pathname;
+}
 /* ============ STATE ============ */
 const PTS = {1:[100,50], 2:[100,50], 3:[300,150]};
 let me = null, q = null, tries = 0, locked = false;
@@ -656,8 +667,9 @@ function wrong(){
   const ansLine = q.choices.find(c => c.ok).html;
   redo = q;     // no progress; a similar question of the same type comes next
   // wrong twice: frozen until the teacher types the code; then the answer and steps show
-  $('fb').innerHTML = '<div class="fb bad"><h3>Wrong twice. 🥶</h3></div>';
-  lockOut(() => { $('fb').innerHTML = '<div class="fb bad"><h3>Answer: '+sup(esc(ansLine))+'</h3>'+stepsHTML(q.why)+'</div>'; afterAnswer(); });
+  if (!HOME) $('fb').innerHTML = '<div class="fb bad"><h3>Wrong twice. 🥶</h3></div>';
+  const reveal = () => { $('fb').innerHTML = '<div class="fb bad"><h3>Answer: '+sup(esc(ansLine))+'</h3>'+stepsHTML(q.why)+'</div>'; afterAnswer(); };
+  if (HOME) reveal(); else lockOut(reveal);   // at home there is no teacher to unfreeze, so the answer shows right away
 }
 /* lockout: the teacher comes over and types the code. The code is stored backwards so it isn't plain in the page.
    The lock is remembered, so reloading the page doesn't get around it. */
@@ -674,7 +686,7 @@ function lockOut(then){
     $('lockGo').onclick = go; $('lockTc').onkeydown = e => { if (e.key === 'Enter') go(); };
   }, 700);
 }
-if ((() => { try { return localStorage.getItem(LOCKKEY); } catch(e){ return null; } })()) lockOut(null);
+if (!HOME && (() => { try { return localStorage.getItem(LOCKKEY); } catch(e){ return null; } })()) lockOut(null);
 // Level 1 only: a wrong answer melts one layer of snow out of the jar (once per question)
 function meltJar(){
   if (me.level !== 1 || me.r1 <= 0) return false;
@@ -738,7 +750,7 @@ $('btnUp').onclick = () => {
 
 /* final */
 function renderFinal(){
-  const key = 'u6l7-snowman-best', best = +(localStorage.getItem(key) || 0), isBest = me.score > best;
+  const key = HOME ? 'u6l7-snowman-home-best' : 'u6l7-snowman-best', best = +(localStorage.getItem(key) || 0), isBest = me.score > best;
   if (isBest) localStorage.setItem(key, me.score);
   $('finalSman').innerHTML = snowmanSVG(me, false);
   $('finalHead').textContent = 'Final score: '+num(me.score);
