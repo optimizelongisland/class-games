@@ -204,7 +204,6 @@
         <div class="ansrow">
           <label class="money" for="answer" style="margin:0"><b>$</b><input id="answer" type="text" inputmode="decimal" placeholder="nearest cent, like 1,234.56" autocomplete="off"></label>
           <button id="btnCheck">Check</button>
-          <button id="btnHint" class="ghost">Hint</button>
           <button id="btnSkip" class="ghost hidden">Skip</button>
         </div>
         <div id="askMsg" class="msg"></div>
@@ -244,8 +243,8 @@
     <h2>How to play</h2>
     <ol class="howlist">
       <li><span class="n">1</span><span>On your turn, answer a growth or decay question.</span></li>
-      <li><span class="n">2</span><span>Right answer: tap a column to toss your ornament in. Wrong: you get a hint and one more try.</span></li>
-      <li><span class="n">3</span><span>Wrong twice: your partner can <b>steal</b>! Right = they toss a bonus ornament, then take their own turn.</span></li>
+      <li><span class="n">2</span><span>Right answer: tap a column to toss your ornament in. You get 1 try.</span></li>
+      <li><span class="n">3</span><span>Wrong: your partner can <b>steal</b>! Right = they toss a bonus ornament, then take their own turn.</span></li>
       <li><span class="n">4</span><span>First to get 4 ornaments in a row (across, up and down, or slanted) wins!</span></li>
     </ol>
     <button id="btnGot" style="width:100%;padding:14px;font-size:1.1rem">Got it!</button>
@@ -393,7 +392,7 @@ function onMsg(m){
   switch(m.t){
     case "hello": names[me===1?2:1]=m.name||"Partner"; if(phase==="lobby") startMatch(); break;
     case "q": partnerQ=m.i; used.add(m.i); tries=0; render(); break;
-    case "wrong": tries=m.n; if(m.n>=2) enterSteal(); else render(); break;
+    case "wrong": tries=m.n; enterSteal(); break;
     case "right": phase="pick"; render(); break;
     case "sright": phase="stealpick"; render(); break;
     case "swrong": phase="stealmiss"; stealSkipped=!!m.skip; render(); break;
@@ -436,7 +435,7 @@ function pickQuestion(){
   const i=pool[Math.floor(Math.random()*pool.length)];
   used.add(i); lastG=!!QS[i][0]; return i;
 }
-/* Steal: after a player misses twice, the partner gets one try at the same question.
+/* Steal: after a player misses (one try, no hints), the partner gets one try at the same question.
    Right = the partner drops a bonus chip, then takes their own regular turn.
    Wrong or skip = no chip, and the partner takes their regular turn. */
 function enterSteal(){
@@ -463,14 +462,11 @@ function check(){
   if(a.places<2 && Math.abs(a.v-ans)<1){ msg("bad","Close! Round to the nearest cent (2 decimal places)."); return; }
   $("answer").value="";
   if(stealing){ phase="stealmiss"; send({t:"swrong"}); render(); return; }
-  tries++;
-  if(tries===1){ send({t:"wrong",n:1}); msg("bad","Not quite. Use the hint, then try once more."); render(); $("answer").focus({preventScroll:true}); }
-  else { send({t:"wrong",n:2}); enterSteal(); }
+  tries=1; send({t:"wrong",n:1}); enterSteal();   // one try: a wrong answer opens the steal
 }
 function msg(k,t){ $("askMsg").className="msg "+k; $("askMsg").textContent=t; }
 $("btnCheck").onclick=check;
 $("answer").addEventListener("keydown",e=>{ if(e.key==="Enter") check(); });
-$("btnHint").onclick=()=>{ $("askSteps").innerHTML=steps(curQ,false); };
 $("btnSkip").onclick=()=>{ if(phase!=="steal"||!canSteal()) return; phase="stealmiss"; stealSkipped=true; send({t:"swrong",skip:1}); render(); };
 $("btnMissOk").onclick=()=>{ if(phase!=="stealmiss"||!canSteal()) return; send({t:"sdone"}); stealOver(); };
 
@@ -573,9 +569,8 @@ function banner(kind,text){ const b=$("banner"); b.className="banner "+kind; b.t
 function showAsk(q,tag,stealing){
   $("askBox").classList.remove("hidden"); $("askTag").textContent=tag;
   if($("askQ").dataset.i!=String(q)){ $("askQ").dataset.i=q; $("askQ").textContent=QS[q][1]; $("answer").value=""; $("askMsg").textContent=""; $("askSteps").innerHTML=""; }
-  $("btnHint").classList.toggle("hidden",stealing); $("btnSkip").classList.toggle("hidden",!stealing);
-  $("tries").textContent = stealing ? "1 try to steal" : tries===1 ? "Last try!" : "2 tries";
-  if(!stealing && tries===1) $("askSteps").innerHTML=steps(q,false);
+  $("btnSkip").classList.toggle("hidden",!stealing);
+  $("tries").textContent = stealing ? "1 try to steal" : "1 try. If you miss, your partner can steal it!";
 }
 function render(){
   $("w1").textContent=wins[1]; $("w2").textContent=wins[2];
@@ -630,7 +625,7 @@ function render(){
   }
   // network: partner's regular turn
   $("waitBox").classList.remove("hidden");
-  const st = phase==="pick" ? who+" got it right and is picking a column…" : tries===1 ? who+" missed once and is trying again…" : who+" is answering a question…";
+  const st = phase==="pick" ? who+" got it right and is picking a column…" : who+" is answering a question…";
   banner("opp", who+"'s turn");
   $("waitStatus").textContent=st;
   $("waitTag").textContent=who+"'s question (try it too! If "+who+" misses, you can steal it.)";
