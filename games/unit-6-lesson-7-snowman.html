@@ -126,6 +126,10 @@ input[type=text]:focus{border-color:var(--ice);outline:none}
 .final{text-align:center}
 .final h2{font:800 2.2rem var(--display);margin:0;color:var(--gold)}
 .final .sman{max-width:260px}
+.sman .melt{animation:melt .9s ease-in forwards}
+@keyframes melt{to{transform:translateY(17px);opacity:.55}}
+.drip{position:absolute;font-size:1.4rem;z-index:2;animation:drip 1s ease-in forwards;pointer-events:none}
+@keyframes drip{from{opacity:0;transform:translateY(-10px)}30%{opacity:1}to{opacity:0;transform:translateY(60px)}}
 .sman .new{transform-box:fill-box;transform-origin:center;animation:popIn .6s cubic-bezier(.3,1.6,.5,1)}
 @keyframes popIn{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 .sman .fill{animation:fillUp .6s ease-out}
@@ -157,7 +161,7 @@ input[type=text]:focus{border-color:var(--ice);outline:none}
     <div class="card how">
       <p class="lbl">How to play</p>
       <ol>
-        <li><b>Level 1:</b> Look at the equation. Is it exponential growth or decay? 10 right answers fill your snow jar.</li>
+        <li><b>Level 1:</b> Look at the equation. Is it exponential growth or decay? 10 right answers fill your snow jar, but a wrong answer melts a layer.</li>
         <li><b>Level 2:</b> Find the factor, rate or percent change. Right answers roll your snowman: 5 for the bottom, 3 for the middle, 2 for the head.</li>
         <li><b>Level 3:</b> What do the numbers in the equation mean? Each right answer adds arms, a nose, a hat, eyes, buttons, a mouth, a scarf and mittens.</li>
         <li>Try to beat your best score. Tap <b>Hint</b> any time you are stuck.</li>
@@ -437,12 +441,12 @@ function freshKey(p){
   if (p.level === 2){ const r = p.r2; return r <= 0 ? '' : r <= 5 ? 'b0' : r <= 8 ? 'b1' : 'b2'; }
   return p.l3 > 0 ? PIECES[Math.min(p.l3, L3N) - 1][0] : '';
 }
-function jarSVG(p, big){
+function jarSVG(p, big, melting){
   const f = clamp01((p.r1 || 0)/NEED1), id = 'jc' + (++svgN), top = 240 - f*172;
   let s = '<defs><clipPath id="'+id+'"><rect x="47" y="64" width="116" height="176" rx="20"/></clipPath></defs>';
   s += '<ellipse cx="105" cy="254" rx="78" ry="9" fill="#ffffff22"/>';
   s += '<rect x="45" y="60" width="120" height="182" rx="22" fill="#7fd8ff14" stroke="#bfe6ff" stroke-width="4"/>';
-  if (f > 0) s += '<g clip-path="url(#'+id+')"'+(big ? ' class="fill"' : '')+'><path d="M40 '+(top+6)+' Q62 '+(top-6)+' 84 '+(top+4)+' T128 '+(top+2)+' T172 '+top+' L172 250 L40 250 Z" fill="#f4faff"/>'+
+  if (f > 0) s += '<g clip-path="url(#'+id+')"'+(melting ? ' class="melt"' : big ? ' class="fill"' : '')+'><path d="M40 '+(top+6)+' Q62 '+(top-6)+' 84 '+(top+4)+' T128 '+(top+2)+' T172 '+top+' L172 250 L40 250 Z" fill="#f4faff"/>'+
        [[70,top+26],[118,top+40],[96,top+70],[140,top+90],[64,top+110]].filter(d => d[1] < 236).map(d => '<circle cx="'+d[0]+'" cy="'+d[1]+'" r="3" fill="#cfe6fa"/>').join('')+'</g>';
   for (let i = 1; i < NEED1; i++) s += '<line x1="150" x2="160" y1="'+(240 - i*17.2)+'" y2="'+(240 - i*17.2)+'" stroke="#bfe6ff55" stroke-width="2"/>';
   s += '<rect x="55" y="38" width="100" height="26" rx="7" fill="#3d8bff"/><rect x="55" y="38" width="100" height="8" rx="4" fill="#7fb6ff"/>';
@@ -510,7 +514,7 @@ function renderSide(){
   renderLevels();
 }
 /* level directions pop-up: short, Go! button, closes itself after 7 seconds */
-const POP = {1:['Level 1','<p>Growth or decay?</p><p>10 right answers fill your snow jar.</p>'],
+const POP = {1:['Level 1','<p>Growth or decay?</p><p>10 right answers fill your snow jar. A wrong answer melts a layer!</p>'],
              2:['Level 2','<p>Factor, rate or percent change.</p><p>Right answers roll your snowman: 5 bottom, 3 middle, 2 head.</p>'],
              3:['Level 3','<p>What do the numbers mean?</p><p>Each right answer adds a piece to your snowman.</p>']};
 let popT = null;
@@ -553,12 +557,26 @@ function right(){
 }
 function wrong(){
   tries++;
-  if (tries === 1){ showHint(); $('fb').innerHTML = '<div class="fb try"><h3>Not quite. Try again!</h3><p style="margin:0">Use the hint.</p></div>'; return; }
+  if (tries === 1){
+    const melted = meltJar();
+    showHint(); $('fb').innerHTML = '<div class="fb try"><h3>'+(melted ? 'Oh no, some snow melted! 💧' : 'Not quite.')+' Try again!</h3><p style="margin:0">Use the hint.</p></div>'; return; }
   locked = true; disableChoices(); $('btnHint').hidden = true; $('hint').innerHTML = '';
   const ansLine = q.choices.find(c => c.ok).html;
   $('fb').innerHTML = '<div class="fb bad"><h3>Answer: '+sup(esc(ansLine))+'</h3>'+stepsHTML(q.why)+'</div>';
   redo = q;     // no progress; a similar question of the same type comes next
   afterAnswer();
+}
+// Level 1 only: a wrong answer melts one layer of snow out of the jar (once per question)
+function meltJar(){
+  if (me.level !== 1 || me.r1 <= 0) return false;
+  $('mySman').innerHTML = jarSVG(me, true, true);            // old level of snow, sinking
+  [28,48,66].forEach((x,i) => { const d = document.createElement('div'); d.className = 'drip'; d.textContent = '💧';
+    d.style.left = x+'%'; d.style.top = (52 + i*6)+'%'; d.style.animationDelay = (i*0.15)+'s'; $('scene').appendChild(d); setTimeout(() => d.remove(), 1400); });
+  me.r1--;
+  $('qcount').textContent = me.r1+' of '+NEED1+' right';
+  $('progTxt').textContent = 'Snow melted! Jar: '+me.r1+' of '+NEED1;
+  setTimeout(() => { if (me.level === 1) renderSide(); }, 950);
+  return true;
 }
 function disableChoices(){ document.querySelectorAll('.ch').forEach(b => b.disabled = true); }
 function afterAnswer(){
