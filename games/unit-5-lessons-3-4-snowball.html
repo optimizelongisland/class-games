@@ -109,6 +109,17 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
 .fb p{margin:0 0 6px}
 .fb p b{color:#fff;background:#ffffff14;border-radius:6px;padding:0 6px}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.pform{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.pform label{display:block;font-weight:700;margin-bottom:6px}
+.pform .prow{display:flex;gap:8px}
+.pform input{flex:1;min-width:0;font:700 1.15rem var(--mono);text-transform:uppercase;background:var(--panel2);color:var(--fg);border:2px solid var(--line);border-radius:12px;padding:10px 12px}
+.pform .pmsg{margin:6px 0 0;font-size:.88rem;color:var(--muted)}
+.pform .pmsg.bad{color:var(--red);font-weight:600}
+.pcodes{display:flex;flex-direction:column;gap:10px;margin:22px auto 0;max-width:560px}
+.pcode{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;justify-content:center;background:var(--panel2);border:2px dashed var(--gold);border-radius:16px;padding:12px 16px}
+.pcode b{font:800 1.7rem var(--mono);color:var(--gold);letter-spacing:.04em}
+.pcodes .pnote{margin:0;color:var(--muted);font-size:.92rem}
+.fb .feel{margin:6px 0 0;color:var(--muted);font-weight:600}
 .btn{border:0;border-radius:14px;padding:13px 24px;font:800 1.15rem var(--display);background:var(--ice);color:#04121d;min-height:48px;box-shadow:0 4px 0 #1d6a95}
 .btn:active{transform:translateY(2px);box-shadow:0 2px 0 #1d6a95}
 .btn.gold{background:var(--gold);box-shadow:0 4px 0 #a37c00}
@@ -192,6 +203,7 @@ h1 .x{font-family:var(--xmas);font-weight:700;color:var(--ice);text-shadow:0 0 2
         </div>
         <button class="go" id="start">Let's throw! ❄️</button>
         <p class="best" id="best"></p>
+        <form class="pform" id="pform"><label for="pcode">🏠 Have a practice code?</label><div class="prow"><input id="pcode" maxlength="20" placeholder="Example: Fox7K" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" type="submit">Practice</button></div><p class="pmsg" id="pmsg">The game gives you a code at the end. Type it here to practice just what you missed.</p></form>
       </div>
       <div class="card how">
         <p class="lbl">How to play</p>
@@ -576,21 +588,67 @@ function setMode(m){
 }
 $('mSolo').onclick = () => setMode('solo');
 $('mDuo').onclick = () => setMode('duo');
-$('start').onclick = () => {
+function begin(){
   audio();
+  const BANK = S.practice ? QB.filter(q => S.practice.includes(q.t)) : QB;
+  S.per = S.practice ? Math.min(30, Math.max(10, BANK.length * 2)) : 30;
   const n1 = $('n1').value.trim() || 'Player 1', n2 = $('n2').value.trim() || 'Player 2';
   S.players = (S.mode === 'solo' ? [n1] : [n1, n2]).map((n, i) => ({ name:n, score:0, right:0, asked:0, streak:0, missed:[], steals:0, color:COLORS[i] }));
   // each player gets their own questions; nobody sees a repeat until the bank runs out
   const hands = S.players.map(() => {
     // at least 4 questions that use −∞ and ∞, then fill up with the rest
-    const inf = shuffle(QB.filter(q => q.inf)).slice(0, 4), rest = QB.filter(q => !inf.includes(q));
+    const inf = shuffle(BANK.filter(q => q.inf)).slice(0, 4), rest = BANK.filter(q => !inf.includes(q));
     let h = inf.concat(shuffle(rest)).slice(0, S.per);
-    while (h.length < S.per) h = h.concat(shuffle(QB));
+    while (h.length < S.per) h = h.concat(shuffle(BANK));
     return spread(shuffle(h.slice(0, S.per)));
   });
   S.deck = []; for (let i = 0; i < S.per; i++) for (const h of hands) S.deck.push(h[i]); S.qi = 0; S.turn = 0; S.dodgeFor = null;
   show('game'); askTurn();
 };
+$('start').onclick = () => { S.practice = null; begin(); };
+/* ---------------- practice codes ----------------
+   At the end, each player gets a short code like "Fox7K" for the question types they missed on the 1st try
+   (or asked for another one like). Typing it on the opening screen starts a solo game with only those types.
+   The letters after the animal are the types as a bitmask (no look-alike characters: no 0, O, 1, I, L).
+   The animal is a check worked out from the types and this game, so a typo or another game's code is caught. */
+const TYPES = [...new Set(QB.map(q => q.t))];
+const CODE_SALT = [...document.title].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+const ANIMALS = ['Bear', 'Fox', 'Owl', 'Wolf', 'Hawk', 'Otter', 'Tiger', 'Panda', 'Koala', 'Moose', 'Lynx', 'Eagle', 'Shark', 'Zebra', 'Llama', 'Gecko', 'Bison', 'Raven'];
+const ABC = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+const animalOf = m => ANIMALS[(Math.imul((m ^ CODE_SALT) >>> 0, 2654435761) >>> 0) % ANIMALS.length];
+function practiceCode(types){
+  let m = 0, t = '';
+  for (const x of types) { const i = TYPES.indexOf(x); if (i >= 0) m |= 1 << i; }
+  if (!m) return '';
+  const m0 = m;
+  while (m) { t = ABC[m % ABC.length] + t; m = Math.floor(m / ABC.length); }
+  return animalOf(m0) + t;
+}
+function readCode(code){
+  const c = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const an = ANIMALS.find(a => c.startsWith(a.toUpperCase()));
+  if (!an) return null;
+  let m = 0;
+  for (const ch of c.slice(an.length)) { const d = ABC.indexOf(ch); if (d < 0) return null; m = m * ABC.length + d; }
+  if (!m || m >= (1 << TYPES.length) || animalOf(m) !== an) return null;
+  return TYPES.filter((_, i) => m & (1 << i));
+}
+const struggled = p => p.missed.map(q => q.t).concat(p.more || []);
+function startPractice(types, name){
+  S.practice = types; setMode('solo');
+  if (name) $('n1').value = name;
+  begin();
+}
+$('pform').onsubmit = e => {
+  e.preventDefault();
+  const types = readCode($('pcode').value);
+  if (!types) { $('pmsg').textContent = 'That code doesn\u2019t look right. Check each letter and number and try again.'; $('pmsg').classList.add('bad'); return; }
+  $('pmsg').classList.remove('bad'); $('pmsg').textContent = 'The game gives you a code at the end. Type it here to practice just what you missed.';
+  audio(); startPractice(types);
+};
+// a link like ...?code=Fox7K fills in the code
+try { const c = new URLSearchParams(location.search).get('code'); if (c) $('pcode').value = c.replace(/[^A-Za-z0-9]/g, '').slice(0, 20); } catch (e) {}
+
 // avoid back-to-back questions on the same graph
 function spread(a){ for (let i = 1; i < a.length; i++) if (a[i].g && a[i].g === a[i-1].g) { const j = a.findIndex((q, k) => k > i && q.g !== a[i-1].g && (!a[k+1] || q.g !== a[i+1]?.g)); if (j > 0) [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
@@ -599,7 +657,7 @@ function show(id){ for (const s of ['setup','game','throw','results']) $(s).hidd
 function barHTML(){
   const P = S.players;
   return P.map((p, i) => '<div class="chip' + (P.length > 1 && i === S.turn ? ' on' : '') + '" style="--pc:' + p.color + '"><span class="dot"></span><span class="nm">' + esc(p.name) + '</span><span class="sc">' + p.score + '</span>' + (p.streak >= 2 ? '<span class="stk">🔥' + p.streak + '</span>' : '') + '</div>').join('') +
-    '<span class="qc">Question ' + Math.min(Math.floor(S.qi / P.length) + 1, S.deck.length / P.length) + ' of ' + (S.deck.length / P.length) + '</span>';
+    '<span class="qc">' + (S.practice ? '🏠 Practice · ' : '') + 'Question ' + Math.min(Math.floor(S.qi / P.length) + 1, S.deck.length / P.length) + ' of ' + (S.deck.length / P.length) + '</span>';
 }
 
 /* ---------------- turns ---------------- */
@@ -718,9 +776,21 @@ function explain(good, head, extra, next, msg){
   if (q.g && q.hl && !msg) $('gbox').innerHTML = graphSVG(GR[q.g], q.hl);
   if ($('hintBtn')) $('hintBtn').hidden = true;
   $('fb').innerHTML = '<div class="fb ' + (good ? 'good' : 'bad') + '"><h3>' + esc(head) + '</h3>' + (msg ? '<p>' + msg + '</p>' : good ? '' : '<p>' + prose(q.why) + '</p>') + (extra ? '<p style="color:var(--gold);font-weight:700">' + extra + '</p>' : '') +
-    '<div class="acts"><button class="btn' + (good ? ' gold' : '') + '" id="nx">' + (good ? (S.nextBtn || 'Throw snowballs! ❄️') : (S.qi + 1 >= S.deck.length ? 'See results' : 'Next question')) + '</button></div></div>';
+    (good ? '<p class="feel">Pick one, then play your snow game ❄️</p><div class="acts"><button class="btn gold" id="nx">👍 I got this</button><button class="btn gold" id="nxMore">📝 Give me another one like this</button></div></div>'
+      : '<div class="acts"><button class="btn" id="nx">' + (S.qi + 1 >= S.deck.length ? 'See results' : 'Next question') + '</button></div></div>');
   $('nx').onclick = next; $('nx').focus({ preventScroll:true });
+  // "Give me another one like this": the player's next question is a similar one of the same type, then the snow game starts as usual
+  if (good) $('nxMore').onclick = () => { moreLike(q, S.cur.stealing ? 1 - S.turn : S.turn); next(); };
   $('fb').scrollIntoView({ behavior:'smooth', block:'nearest' });
+}
+// put a question like q in as this player's next question (solo: right after this one; 2 players: their next turn, so turns still alternate)
+function moreLike(q, who){
+  const pl = S.players[who]; pl.more = (pl.more || []).concat(q.t);
+  const sim = similar(q); if (!sim) return;
+  const n = S.players.length;
+  if (n === 1) { S.deck.splice(S.qi + 1, 0, sim); return; }
+  let j = S.qi + 1; while (j % n !== who) j++;
+  if (j < S.deck.length) S.deck[j] = sim; else S.deck.push(...Array.from({ length:n }, (_, k) => k === who ? sim : similar(S.deck[S.deck.length - n + k]) || sim));
 }
 function nextQ(){
   S.qi++; askTurn();
@@ -2410,7 +2480,7 @@ function finish(){
   const P = S.players, duo = P.length > 1;
   let head;
   if (!duo) {
-    const best = loadBest(), nb = P[0].score > best;
+    const best = loadBest(), nb = !S.practice && P[0].score > best;
     if (nb) try { localStorage.setItem(bestKey(), P[0].score); } catch (e) {}
     head = nb ? 'New best score!' : 'Great game!';
   } else head = P[0].score === P[1].score ? 'It’s a tie!' : (P[0].score > P[1].score ? P[0].name : P[1].name) + ' wins!';
@@ -2418,12 +2488,15 @@ function finish(){
   for (const p of P) for (const q of p.missed) if (!missed.includes(q)) missed.push(q);
   $('results').innerHTML = '<div class="card res"><h2>' + esc(head) + '</h2><p class="sub">Domain and Range · ' + S.per + ' questions each</p>' +
     '<div class="podium">' + P.map(p => '<div class="pod" style="--pc:' + p.color + '"><div style="font-weight:700">' + esc(p.name) + '</div><div class="s">' + p.score + '</div><div class="d">' + p.right + ' of ' + p.asked + ' right' + (p.steals ? ' · ' + p.steals + (p.steals === 1 ? ' steal' : ' steals') : '') + '</div></div>').join('') + '</div>' +
+    (P.some(p => practiceCode(struggled(p))) ? '<div class="pcodes">' + P.map((p, i) => { const c = practiceCode(struggled(p)); return c ? '<div class="pcode"><span>' + (duo ? esc(p.name) + ', your' : 'Your') + ' practice code:</span><b>' + c + '</b><button class="btn alt" data-pi="' + i + '" data-code="' + c + '">Practice now</button></div>' : ''; }).join('') +
+      '<p class="pnote">📝 Write it down! At home, open this game and type it under <b>Have a practice code?</b> to get extra problems on just what you missed.</p></div>' : '') +
     '<div class="acts" style="justify-content:center"><button class="btn gold" id="again">Play again</button><button class="btn alt" id="change">Change players</button></div>' +
     (missed.length ? '<p class="lbl" style="margin-top:26px;text-align:left">Look back at the ones that got away (' + missed.length + ')</p><div class="missed">' +
       missed.map(q => '<div class="miss' + (q.g ? '' : ' nog') + '">' + (q.g ? '<div class="paper">' + graphSVG(GR[q.g], q.hl) + '</div>' : '') + '<div><p style="font-weight:600">' + (q.ctx ? prose(q.ctx) + ' ' : '') + prose(q.q) + '</p><p class="ans">Answer: ' + (q.txt ? prose(q.c[0]) : mth(q.c[0])) + '</p><p>' + prose(q.why) + '</p></div></div>').join('') + '</div>'
       : '<p style="margin-top:20px;color:var(--green);font-weight:700">Every question right. Amazing! ⛄</p>') + '</div>';
   show('results');
-  $('again').onclick = () => $('start').click();
+  $('again').onclick = () => begin();
+  for (const b of $('results').querySelectorAll('[data-pi]')) b.onclick = () => { const p = P[+b.dataset.pi]; startPractice(readCode(b.dataset.code), p.name); };
   $('change').onclick = () => { show('setup'); showBest(); };
   sfx('big');
 }
