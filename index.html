@@ -271,7 +271,10 @@ const SUBJECTS = [
       { title: 'Snowball Showdown: Rational and Irrational Numbers', lesson: 'Unit 5 Quest review', kind: 'Throwing game', mode: 'Solo or 2 players', color: 'cyan', file: '8th-unit-5-snowball-rational.html',
         about: 'Rational or irrational, square roots between whole numbers, number lines, simplest radical form, cube roots and solving with x\u00b2 and x\u00b3. Pick an answer, tap Hint if you get stuck, then play a snow game.' }
     ]}
-  ]}
+  ]},
+  { name: 'Peer Tutoring', id: 'peer-tutoring', note: 'Lunch sign-up',
+    tools: [{ title: 'Sign Up for Peer Tutoring', icon: '✏️', about: 'Pick your lunch period and sign up for a math tutoring appointment in the library', href: 'tutoring/index.html' }],
+    units: [] }
 ];
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -287,7 +290,7 @@ function render(){
     '<button class="tab" role="tab" id="tab-' + i + '" aria-selected="' + (i === cur) + '" data-i="' + i + '"><b>' + esc(s.name) + '</b><span>' + esc(s.note || '') + '</span></button>').join('');
   const units = SUBJECTS[cur].units;
   // tools (like the calculator) sit at the top of a subject, above the units
-  const tools = (SUBJECTS[cur].tools || []).map(t => '<a class="tool" href="games/' + esc(t.file) + '"><span class="ti" aria-hidden="true">' + t.icon + '</span><span><b>' + esc(t.title) + '</b><small>' + esc(t.about) + '</small></span><span class="ta" aria-hidden="true">&rarr;</span></a>').join('');
+  const tools = (SUBJECTS[cur].tools || []).map(t => '<a class="tool" href="' + esc(t.href || 'games/' + t.file) + '"><span class="ti" aria-hidden="true">' + t.icon + '</span><span><b>' + esc(t.title) + '</b><small>' + esc(t.about) + '</small></span><span class="ta" aria-hidden="true">&rarr;</span></a>').join('');
   document.getElementById('units').innerHTML = tools + (units.length ? units.map(u =>
     '<details class="unit" style="--uc:var(--c-' + (u.color || 'cyan') + ')">' +
       '<summary class="uhead"><span class="unum">' + esc(u.num) + '</span><h2>' + esc(u.name) + '</h2><span class="ucount">' + (G(u).length ? G(u).length + (G(u).length === 1 ? ' game' : ' games') : 'No games yet') + '</span></summary><div class="ubody">' + (u.blurb ? '<p class="blurb">' + esc(u.blurb) + '</p>' : '') +
@@ -311,7 +314,7 @@ function render(){
                                  : '<a class="card" href="games/' + esc(g.file) + '"' + st + '>' + inner + '</a>';
       }).join('') + '</div>' : '<p class="empty">No games for this unit yet.</p>') +
       u.games.filter(g => g.link).map(g => '<a class="xlink" href="games/' + esc(g.file) + '">📝 ' + esc(g.title) + ' <span aria-hidden="true">&rarr;</span></a>').join('') +
-    '</div></details>').join('') : '<p class="empty">No games here yet. Check back soon.</p>');
+    '</div></details>').join('') : tools ? '' : '<p class="empty">No games here yet. Check back soon.</p>');
 }
 document.getElementById('tabs').addEventListener('click', e => {
   const b = e.target.closest('.tab'); if (!b) return;

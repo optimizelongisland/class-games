@@ -84,33 +84,27 @@
     },
     getUuid: function () { return 'xxxxxxxx-xxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); }
   };
+  window.MailApp = { sendEmail: function (to, subject, body) { var m = load('emails', []); m.push({ to: to, subject: subject, body: body }); save('emails', m); } };
+  window.ScriptApp = { getProjectTriggers: function () { return []; } };
   window.LockService = { getScriptLock: function () { return { waitLock: function () {}, releaseLock: function () {} }; } };
   window.Logger = { log: function (x) { console.log(x); } };
 
-  function runner(ok, fail) {
-    return new Proxy({}, {
-      get: function (_, name) {
-        if (name === 'withSuccessHandler') return function (f) { return runner(f, fail); };
-        if (name === 'withFailureHandler') return function (f) { return runner(ok, f); };
-        return function () {
-          var args = arguments;
-          setTimeout(function () {
-            try {
-              var r = window[name].apply(null, args);
-              if (ok) ok(r === undefined ? r : JSON.parse(JSON.stringify(r)));
-            } catch (e) { if (fail) fail(e); }
-          }, 200);
-        };
-      }
+  window.__demoCall = function (name, args) {
+    return new Promise(function (res, rej) {
+      setTimeout(function () {
+        try {
+          var r = window[name].apply(null, args);
+          res(r === undefined ? r : JSON.parse(JSON.stringify(r)));
+        } catch (e) { rej(e); }
+      }, 200);
     });
-  }
+  };
 
   window.__demoReady = fetch('Code.gs').then(function (r) { return r.text(); }).then(function (code) {
     var s = document.createElement('script');
     s.textContent = code;
     document.head.appendChild(s);
     window.ADMIN_PASSWORD = 'demo';
-    window.google = { script: { run: runner(null, null) } };
     if (!load('sheet:Tutors', null)) {
       write_('Tutors', [
         { name: 'Maya Chen', grade: '6', periods: 'All', active: 'TRUE' },
@@ -122,10 +116,29 @@
         { name: 'Ruby Patel', grade: 'Algebra', periods: '4, 5, 6', active: 'TRUE' }
       ]);
     }
+    if (!load('sheet:Appointments', null)) {
+      // A few past sessions so the Students, Tutor Hours and Raffle tabs have something to show.
+      var past = [], d = today_();
+      while (past.length < 12) { d = addDays_(d, -1); var w = weekday_(d); if (w && w !== 6) past.push(d); }
+      var seed = [
+        ['Jane', 'Doe', '7', 5, ['Sofia Rossi', 'Ethan Brooks', 'Owen Diaz', 'Nora Kim', 'Sofia Rossi'], 'Solving equations'],
+        ['Marcus', 'Lee', 'Algebra', 4, ['Owen Diaz', 'Ruby Patel', 'Owen Diaz'], 'Slope and graphing lines'],
+        ['Priya', 'Shah', '6', 6, ['Maya Chen', 'Leo Park'], 'Dividing fractions'],
+        ['Tom', 'Vega', '8', 7, ['Nora Kim', 'Ethan Brooks', 'Nora Kim', 'Ethan Brooks'], 'Pythagorean theorem']
+      ];
+      var rows = [], n = 0;
+      seed.forEach(function (st) {
+        st[4].forEach(function (tutor, i) {
+          rows.push({ id: 'seed' + (n++), date: past[(i * 2 + n) % past.length], period: st[3], grade: st[2], first: st[0], last: st[1],
+                      topic: st[5], tutor: tutor, signedUp: past[past.length - 1] + ' 08:00', eventId: 'demo', attended: '' });
+        });
+      });
+      write_('Appointments', rows);
+    }
     var bar = document.getElementById('demoBar');
     if (bar) {
       bar.className = 'demo';
-      bar.innerHTML = 'Preview only: sign-ups here are saved in this browser, not in Google. Admin password: <b>demo</b> <button type="button">Reset preview</button>';
+      bar.innerHTML = 'Preview only: sign-ups here are saved in this browser, not in Google. Admin passcode: <b>demo</b> <button type="button">Reset preview</button>';
       bar.querySelector('button').addEventListener('click', function () {
         Object.keys(localStorage).forEach(function (k) { if (k.indexOf(P) === 0) localStorage.removeItem(k); });
         try { sessionStorage.removeItem('tutorAdminPw'); } catch (e) {}

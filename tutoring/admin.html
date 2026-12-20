@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Math Tutoring Admin</title>
+<script src="config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -60,6 +61,15 @@
   .table-wrap { overflow-x:auto; }
   table.appt { table-layout:fixed; min-width:900px; }
   table.appt select { width:100%; }
+  .banner { background:#fff4d6; border:1px solid #f3dd8b; color:#7a4a00; border-radius:10px; padding:12px 14px; margin-bottom:14px; font-weight:600; cursor:pointer; }
+  tr.new td { background:#fffbea; }
+  .draw { text-align:center; background:linear-gradient(135deg,#7f0019,#a3122f); color:#fff; border-radius:14px; padding:28px 16px; margin:8px 0 14px; }
+  .draw-name { font-family:'Playfair Display', Georgia, serif; font-size:clamp(30px,6vw,52px); min-height:1.3em; }
+  .draw .muted { color:#f3d6dc; }
+  .draw.win .draw-name { animation:pop .5s ease; }
+  @keyframes pop { 0% { transform:scale(.6); } 70% { transform:scale(1.12); } 100% { transform:scale(1); } }
+  .detail td { background:#fafbfc; font-size:13.5px; color:#3b4047; }
+  .att { font-size:12.5px; }
   .demo { background:#1f2a44; color:#fff; text-align:center; padding:8px 12px; font-size:14px; }
   .demo button { margin-left:8px; background:#fff; color:#1f2a44; border:0; border-radius:6px; padding:3px 10px; cursor:pointer; font-weight:600; }
   @media (max-width:700px) { td, th { padding:6px 5px; } .box { padding:14px 10px; } }
@@ -77,7 +87,7 @@
 <div class="wrap">
   <div class="login" id="login">
     <h2>Admin sign-in</h2>
-    <p class="muted" style="margin-top:0">Type the admin password.</p>
+    <p class="muted" style="margin-top:0">Type the admin passcode.</p>
     <input id="pw" type="password" style="width:100%" autocomplete="current-password">
     <div class="msg bad" id="loginErr"></div>
     <button class="btn" id="loginBtn" style="margin-top:12px;width:100%">Open admin page</button>
@@ -86,7 +96,10 @@
   <div id="main" style="display:none">
     <div class="tabs">
       <button class="tab on" data-tab="appts">Appointments</button>
+      <button class="tab" data-tab="students">Students</button>
       <button class="tab" data-tab="tutors">Tutors</button>
+      <button class="tab" data-tab="hours">Tutor Hours</button>
+      <button class="tab" data-tab="raffle">Raffle</button>
       <button class="tab" data-tab="settings">Settings &amp; Calendar</button>
     </div>
     <div class="box">
@@ -105,8 +118,47 @@
           <span class="grow"></span>
           <button class="btn light small" id="refresh">↻ Refresh</button>
         </div>
+        <div id="mileBanner"></div>
         <div class="stats" id="stats"></div>
         <div id="apptList"></div>
+      </section>
+
+      <section id="tab-students" style="display:none">
+        <h3>🎉 Tutoring milestones</h3>
+        <p class="muted" style="margin-top:0" id="mileNote"></p>
+        <div id="mileList"></div>
+        <h3>Student log</h3>
+        <p class="muted" style="margin-top:0">A session counts once its lunch period is over, unless it is marked as a no-show on the Appointments tab.</p>
+        <div class="bar"><input id="studentSearch" placeholder="Search for a student" style="min-width:240px"></div>
+        <div class="table-wrap"><table><thead><tr><th>Student</th><th>Grade</th><th>Sessions done</th><th>Coming up</th><th>Last session</th><th>Worked with</th></tr></thead><tbody id="studentRows"></tbody></table></div>
+      </section>
+
+      <section id="tab-hours" style="display:none">
+        <p class="muted" style="margin-top:0" id="hoursNote"></p>
+        <div class="bar">
+          <label>From <input type="date" id="hFrom"></label>
+          <label>To <input type="date" id="hTo"></label>
+          <button class="btn light small" id="hAll">All time</button>
+          <span class="grow"></span>
+          <button class="btn light small" id="updSheets">Update the Google Sheet tabs</button>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Tutor</th><th>Grade</th><th>Sessions</th><th>Hours</th><th></th></tr></thead><tbody id="hourRows"></tbody></table></div>
+      </section>
+
+      <section id="tab-raffle" style="display:none">
+        <p class="muted" style="margin-top:0">Every session a student comes to between the two dates is one ticket with their name on it. The drawing is random and is saved below.</p>
+        <div class="bar">
+          <label>Raffle name <input id="rLabel" placeholder="Quarter 2" style="width:150px"></label>
+          <label>From <input type="date" id="rFrom"></label>
+          <label>To <input type="date" id="rTo"></label>
+        </div>
+        <div class="bar"><label><input type="checkbox" id="rSkip" checked> Leave out students who already won this raffle</label></div>
+        <div class="draw" id="drawBox"><div class="draw-name" id="drawName">🎟️</div><div class="muted" id="drawSub">Pick the dates, then draw a winner.</div></div>
+        <div class="bar" style="justify-content:center"><button class="btn" id="drawBtn" style="font-size:18px;padding:13px 26px">🎲 Draw a winner</button></div>
+        <h3 id="ticketTitle">Tickets</h3>
+        <div class="table-wrap"><table><thead><tr><th>Student</th><th>Grade</th><th>Tickets</th><th>Chance</th></tr></thead><tbody id="ticketRows"></tbody></table></div>
+        <h3>Past drawings</h3>
+        <div class="table-wrap"><table><thead><tr><th>Drawn</th><th>Raffle</th><th>Dates</th><th>Winner</th><th>Tickets</th></tr></thead><tbody id="drawRows"></tbody></table></div>
       </section>
 
       <section id="tab-tutors" style="display:none">
@@ -162,7 +214,9 @@
 <script>
 var PW = '', DATA = null, TUTORS = [], CLOSED = [], DIRTY = false;
 
-var READY = (window.google && google.script && google.script.run) ? Promise.resolve() : new Promise(function (res, rej) {
+// The Google Apps Script web app URL goes in config.js. Without it the page runs as a preview (demo-backend.js).
+var API_URL = window.TUTORING_API_URL || '';
+var READY = API_URL ? Promise.resolve() : new Promise(function (res, rej) {
   var s = document.createElement('script');
   s.src = 'demo-backend.js';
   s.onload = function () { window.__demoReady.then(res, rej); };
@@ -173,9 +227,14 @@ var READY = (window.google && google.script && google.script.run) ? Promise.reso
 function api(name) {
   var args = Array.prototype.slice.call(arguments, 1);
   return READY.then(function () {
-    return new Promise(function (res, rej) {
-      var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej);
-      r[name].apply(r, args);
+    if (!API_URL) return window.__demoCall(name, args);
+    return fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fn: name, args: args })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.ok) throw new Error(j.error);
+      return j.result;
     });
   });
 }
@@ -217,7 +276,10 @@ function setData(d, keepTutors) {
   CLOSED = d.settings.closedDates.slice();
   $('sub').textContent = d.school + ' · Lunch math tutoring';
   renderAppts();
+  renderStudents();
   renderTutors();
+  renderHours();
+  renderRaffle();
   renderSettings();
 }
 
@@ -245,7 +307,7 @@ document.querySelector('.tabs').addEventListener('click', function (e) {
   var b = e.target.closest('.tab');
   if (!b) return;
   Array.prototype.forEach.call(this.children, function (t) { t.classList.toggle('on', t === b); });
-  ['appts', 'tutors', 'settings'].forEach(function (n) { $('tab-' + n).style.display = n === b.dataset.tab ? '' : 'none'; });
+  ['appts', 'students', 'tutors', 'hours', 'raffle', 'settings'].forEach(function (n) { $('tab-' + n).style.display = n === b.dataset.tab ? '' : 'none'; });
 });
 
 /* ---------- Appointments ---------- */
@@ -264,6 +326,9 @@ function renderAppts() {
     '<div class="stat"><b>' + DATA.appointments.filter(function (a) { return a.date === today; }).length + '</b>Today</div>' +
     '<div class="stat"><b>' + upcoming.length + '</b>Upcoming</div>' +
     '<div class="stat"><b>' + upcoming.filter(function (a) { return !a.tutor; }).length + '</b>Need a tutor</div>';
+  var waiting = DATA.milestones.filter(function (m) { return !m.told; });
+  $('mileBanner').innerHTML = waiting.length ? '<div class="banner" id="goStudents">🎉 ' + waiting.length + ' student' + (waiting.length === 1 ? ' has' : 's have') +
+    ' reached a tutoring milestone (' + DATA.milestoneEvery + ' sessions). Their teachers haven\'t been told yet. See the Students tab.</div>' : '';
   if (!list.length) { $('apptList').innerHTML = '<p class="muted">No appointments here yet.</p>'; return; }
   var html = '', lastDate = '';
   list.forEach(function (a) {
@@ -271,7 +336,7 @@ function renderAppts() {
       if (lastDate) html += '</tbody></table></div>';
       lastDate = a.date;
       html += '<div class="day">' + esc(a.dateLabel) + (a.date === today ? ' (today)' : '') + '</div>' +
-        '<div class="table-wrap"><table class="appt"><colgroup><col style="width:120px"><col style="width:100px"><col style="width:150px"><col><col style="width:260px"><col style="width:100px"><col style="width:150px"></colgroup><thead><tr><th>Period</th><th>Grade</th><th>Student</th><th>Working on</th><th>Tutor</th><th>Calendar</th><th></th></tr></thead><tbody>';
+        '<div class="table-wrap"><table class="appt"><colgroup><col style="width:120px"><col style="width:100px"><col style="width:150px"><col><col style="width:260px"><col style="width:100px"><col style="width:150px"></colgroup><thead><tr><th>Period</th><th>Grade</th><th>Student</th><th>Working on</th><th>Tutor</th><th>Status</th><th></th></tr></thead><tbody>';
     }
     var opts = eligibleTutors(a.grade);
     var busy = {};
@@ -288,7 +353,11 @@ function renderAppts() {
       '<td><b>' + esc(a.first + ' ' + a.last) + '</b></td>' +
       '<td class="topic">' + esc(a.topic) + '</td>' +
       '<td>' + sel + (a.tutor ? '' : ' <span class="tag warn">needs tutor</span>') + '</td>' +
-      '<td>' + (a.eventId ? '<span class="tag ok">✓ added</span>' : '<span class="tag no">not added</span>') + '</td>' +
+      '<td>' + (a.over
+        ? (a.attended === 'No-show'
+          ? '<span class="tag no">No-show</span><br><button class="btn light small att" data-id="' + esc(a.id) + '" data-v="">Mark as came</button>'
+          : '<span class="tag ok">✓ Came</span><br><button class="btn light small att" data-id="' + esc(a.id) + '" data-v="No-show">Mark no-show</button>')
+        : (a.eventId ? '<span class="tag ok">✓ on calendar</span>' : '<span class="tag no">not on calendar</span>')) + '</td>' +
       '<td><button class="btn danger small cancelBtn" data-id="' + esc(a.id) + '">Cancel</button></td></tr>';
   });
   html += '</tbody></table></div>';
@@ -303,7 +372,10 @@ $('apptList').addEventListener('change', function (e) {
   s.disabled = true;
   call(null, 'adminSetTutor', s.dataset.id, s.value).then(function () { flash('Tutor updated.', true); }, function () { renderAppts(); });
 });
+$('mileBanner').addEventListener('click', function () { document.querySelector('.tab[data-tab="students"]').click(); });
 $('apptList').addEventListener('click', function (e) {
+  var at = e.target.closest('.att');
+  if (at) { call(at, 'adminSetAttendance', at.dataset.id, at.dataset.v); return; }
   var b = e.target.closest('.cancelBtn');
   if (!b) return;
   if (!b.classList.contains('sure')) {
@@ -313,6 +385,130 @@ $('apptList').addEventListener('click', function (e) {
     return;
   }
   call(b, 'adminCancel', b.dataset.id).then(function () { flash('Appointment canceled and removed from the calendar.', true); });
+});
+
+/* ---------- Students ---------- */
+function renderStudents() {
+  var waiting = DATA.milestones.filter(function (m) { return !m.told; }).length;
+  $('mileNote').innerHTML = 'Students show up here when they reach ' + DATA.milestoneEvery + ', ' + DATA.milestoneEvery * 2 + ', ' + DATA.milestoneEvery * 3 +
+    '… sessions, so you can tell their teachers about a homework pass or extra credit. Check <b>Teacher told</b> when it is done.' +
+    (DATA.notifyEmail ? ' An email also goes to ' + esc(DATA.notifyEmail) + '.' : '');
+  var ms = DATA.milestones.slice().sort(function (x, y) { return (x.told - y.told) || (x.date < y.date ? 1 : -1); });
+  $('mileList').innerHTML = ms.length ? '<div class="table-wrap"><table><thead><tr><th>Student</th><th>Grade</th><th>Reached</th><th>On</th><th>Teacher told</th></tr></thead><tbody>' +
+    ms.map(function (m) {
+      return '<tr class="' + (m.told ? '' : 'new') + '"><td><b>' + esc(m.student) + '</b></td><td>' + esc(gradeLabel(m.grade)) + '</td><td>' + m.count + ' sessions</td><td>' + esc(m.date) + '</td>' +
+        '<td><label><input type="checkbox" class="told" data-s="' + esc(m.student) + '" data-c="' + m.count + '"' + (m.told ? ' checked' : '') + '> ' + (m.told ? 'Yes' : 'Not yet') + '</label></td></tr>';
+    }).join('') + '</tbody></table></div>' : '<p class="muted">No student has reached ' + DATA.milestoneEvery + ' sessions yet.</p>';
+  var by = {};
+  DATA.appointments.forEach(function (a) {
+    var k = (a.first + ' ' + a.last).toLowerCase();
+    var s = by[k] = by[k] || { name: a.first + ' ' + a.last, grade: a.grade, done: 0, up: 0, last: '', tutors: {} };
+    s.grade = a.grade;
+    if (a.done) { s.done++; if (a.date > s.last) s.last = a.date; if (a.tutor) s.tutors[a.tutor] = true; }
+    else if (!a.over) s.up++;
+  });
+  var q = $('studentSearch').value.trim().toLowerCase();
+  var rows = Object.keys(by).map(function (k) { return by[k]; })
+    .filter(function (s) { return !q || s.name.toLowerCase().indexOf(q) >= 0; })
+    .sort(function (x, y) { return (y.done - x.done) || (x.name < y.name ? -1 : 1); });
+  $('studentRows').innerHTML = rows.length ? rows.map(function (s) {
+    var toNext = DATA.milestoneEvery - (s.done % DATA.milestoneEvery);
+    return '<tr><td><b>' + esc(s.name) + '</b></td><td>' + esc(gradeLabel(s.grade)) + '</td><td><b>' + s.done + '</b> <span class="muted" style="font-size:12.5px">(' + toNext + ' more to ' + (s.done + toNext) + ')</span></td>' +
+      '<td>' + s.up + '</td><td>' + esc(s.last || '') + '</td><td class="muted">' + esc(Object.keys(s.tutors).join(', ')) + '</td></tr>';
+  }).join('') : '<tr><td colspan="6" class="muted">No students yet.</td></tr>';
+}
+$('studentSearch').addEventListener('input', renderStudents);
+$('mileList').addEventListener('change', function (e) {
+  var c = e.target.closest('.told');
+  if (!c) return;
+  c.disabled = true;
+  call(null, 'adminSetTold', c.dataset.s, Number(c.dataset.c), c.checked);
+});
+
+/* ---------- Tutor hours ---------- */
+var OPEN_TUTOR = '';
+function renderHours() {
+  $('hoursNote').innerHTML = 'Each session a tutor works counts as <b>' + DATA.sessionMinutes + ' minutes</b> of community service. ' +
+    'Sessions count once the lunch period is over, unless the student was a no-show. The Google Sheet has the same numbers in the <b>Tutor Hours</b> and <b>Session Log</b> tabs for printing.';
+  var from = $('hFrom').value, to = $('hTo').value;
+  var by = {};
+  DATA.tutors.forEach(function (t) { by[t.name.toLowerCase()] = { name: t.name, grade: t.grade, list: [] }; });
+  DATA.appointments.forEach(function (a) {
+    if (!a.done || !a.tutor || (from && a.date < from) || (to && a.date > to)) return;
+    var k = a.tutor.toLowerCase();
+    (by[k] = by[k] || { name: a.tutor, grade: '', list: [] }).list.push(a);
+  });
+  var rows = Object.keys(by).map(function (k) { return by[k]; }).sort(function (x, y) { return (y.list.length - x.list.length) || (x.name < y.name ? -1 : 1); });
+  $('hourRows').innerHTML = rows.length ? rows.map(function (t) {
+    var hrs = t.list.length * DATA.sessionMinutes / 60;
+    var open = OPEN_TUTOR === t.name;
+    var html = '<tr><td><b>' + esc(t.name) + '</b></td><td>' + esc(t.grade ? gradeLabel(t.grade) : '') + '</td><td>' + t.list.length + '</td><td><b>' + (Math.round(hrs * 100) / 100) + '</b></td>' +
+      '<td>' + (t.list.length ? '<button class="btn light small showLog" data-n="' + esc(t.name) + '">' + (open ? 'Hide' : 'Show') + ' sessions</button>' : '') + '</td></tr>';
+    if (open) html += t.list.map(function (a) {
+      return '<tr class="detail"><td>' + esc(a.dateLabel) + '</td><td>Period ' + a.period + '</td><td colspan="2">' + esc(a.first + ' ' + a.last) + ' (' + esc(gradeLabel(a.grade)) + ')</td><td>' + DATA.sessionMinutes + ' min</td></tr>';
+    }).join('');
+    return html;
+  }).join('') : '<tr><td colspan="5" class="muted">No tutors yet.</td></tr>';
+}
+['hFrom', 'hTo'].forEach(function (id) { $(id).addEventListener('change', renderHours); });
+$('hAll').addEventListener('click', function () { $('hFrom').value = ''; $('hTo').value = ''; renderHours(); });
+$('hourRows').addEventListener('click', function (e) {
+  var b = e.target.closest('.showLog');
+  if (!b) return;
+  OPEN_TUTOR = OPEN_TUTOR === b.dataset.n ? '' : b.dataset.n;
+  renderHours();
+});
+$('updSheets').addEventListener('click', function () { call(this, 'adminUpdateSheets'); });
+
+/* ---------- Raffle ---------- */
+function tickets() {
+  var from = $('rFrom').value, to = $('rTo').value, label = $('rLabel').value.trim();
+  if (!from || !to) return null;
+  var skip = {};
+  if ($('rSkip').checked) DATA.draws.forEach(function (d) { if (d.from === from && d.to === to) skip[d.winner.toLowerCase()] = true; });
+  var by = {};
+  DATA.appointments.forEach(function (a) {
+    if (!a.done || a.date < from || a.date > to) return;
+    var n = a.first + ' ' + a.last, k = n.toLowerCase();
+    if (skip[k]) return;
+    (by[k] = by[k] || { name: n, grade: a.grade, n: 0 }).n++;
+  });
+  return Object.keys(by).map(function (k) { return by[k]; }).sort(function (x, y) { return (y.n - x.n) || (x.name < y.name ? -1 : 1); });
+}
+function renderRaffle() {
+  var t = tickets();
+  if (!t) {
+    $('ticketTitle').textContent = 'Tickets';
+    $('ticketRows').innerHTML = '<tr><td colspan="4" class="muted">Pick the start and end dates of the quarter.</td></tr>';
+  } else {
+    var total = t.reduce(function (s, x) { return s + x.n; }, 0);
+    $('ticketTitle').textContent = 'Tickets: ' + total + ' from ' + t.length + ' student' + (t.length === 1 ? '' : 's');
+    $('ticketRows').innerHTML = t.length ? t.map(function (x) {
+      return '<tr><td><b>' + esc(x.name) + '</b></td><td>' + esc(gradeLabel(x.grade)) + '</td><td>' + x.n + ' 🎟️</td><td>' + Math.round(x.n / total * 1000) / 10 + '%</td></tr>';
+    }).join('') : '<tr><td colspan="4" class="muted">No tickets for these dates.</td></tr>';
+  }
+  $('drawRows').innerHTML = DATA.draws.length ? DATA.draws.map(function (d) {
+    return '<tr><td>' + esc(d.drawnAt) + '</td><td>' + esc(d.label) + '</td><td>' + esc(d.from + ' to ' + d.to) + '</td><td><b>' + esc(d.winner) + '</b></td><td>' + esc(d.tickets) + ' of ' + esc(d.total) + '</td></tr>';
+  }).join('') : '<tr><td colspan="5" class="muted">No drawings yet.</td></tr>';
+}
+['rFrom', 'rTo', 'rSkip'].forEach(function (id) { $(id).addEventListener('change', renderRaffle); });
+$('drawBtn').addEventListener('click', function () {
+  var t = tickets();
+  if (!t || !t.length) { flash(t ? 'There are no tickets for these dates.' : 'Pick the start and end dates first.', false); return; }
+  var btn = this, box = $('drawBox'), name = $('drawName');
+  box.classList.remove('win');
+  $('drawSub').textContent = 'Drawing…';
+  var names = t.map(function (x) { return x.name; }), i = 0;
+  var spin = setInterval(function () { name.textContent = names[i++ % names.length]; }, 70);
+  var started = Date.now();
+  call(btn, 'adminDraw', { from: $('rFrom').value, to: $('rTo').value, label: $('rLabel').value, skipWinners: $('rSkip').checked }).then(function (d) {
+    setTimeout(function () {
+      clearInterval(spin);
+      name.textContent = '🎉 ' + d.draw.winner + ' 🎉';
+      $('drawSub').textContent = gradeLabel(d.draw.grade) + ' · had ' + d.draw.tickets + ' of ' + d.draw.total + ' tickets';
+      box.classList.add('win');
+    }, Math.max(0, 2200 - (Date.now() - started)));
+  }, function () { clearInterval(spin); name.textContent = '🎟️'; $('drawSub').textContent = ''; });
 });
 
 /* ---------- Tutors ---------- */

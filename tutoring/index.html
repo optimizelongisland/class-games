@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lunch Math Tutoring Sign-up</title>
+<title>Peer Tutoring Sign-up</title>
+<script src="config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
 <style>
@@ -68,6 +69,8 @@
   .done h3 { font-family:'Playfair Display', Georgia, serif; color:var(--maroon); font-size:30px; margin:6px 0 14px; }
   .details { display:inline-block; text-align:left; background:var(--maroon-soft); border-radius:10px; padding:14px 18px; line-height:1.8; }
   .loading { text-align:center; color:var(--muted); padding:30px; }
+  .back { display:inline-block; color:#fff; text-decoration:none; font-size:14px; opacity:.85; margin-bottom:8px; }
+  .back:hover { opacity:1; text-decoration:underline; }
   .demo { background:#1f2a44; color:#fff; text-align:center; padding:8px 12px; font-size:14px; }
   .demo button { margin-left:8px; background:#fff; color:#1f2a44; border:0; border-radius:6px; padding:3px 10px; cursor:pointer; font-weight:600; }
   @media (max-width:860px) { .periods { grid-template-columns:repeat(3,1fr); } .steps { grid-template-columns:1fr 1fr; } }
@@ -78,15 +81,16 @@
 <div id="demoBar"></div>
 <header>
   <div class="wrap">
+    <a href="../index.html" class="back">&larr; Class Game Room</a>
     <h1>🦅 <span id="school">Robert Frost Middle School</span></h1>
-    <p>Lunch Math Tutoring Sign-up</p>
+    <p>Lunch Peer Math Tutoring Sign-up</p>
   </div>
 </header>
 
 <main class="wrap">
   <section class="hero">
     <h2>Get Math Help During Lunch!</h2>
-    <p>Meet with a math tutor in the library during your lunch period. Pick your lunch period below to sign up for an appointment.</p>
+    <p>Meet with a peer math tutor in the library during your lunch period. Pick your lunch period below to sign up for an appointment.</p>
   </section>
 
   <h3 class="center">Select Your Lunch Period</h3>
@@ -131,7 +135,9 @@
 <script>
 var INFO = null, STATE = {};
 
-var READY = (window.google && google.script && google.script.run) ? Promise.resolve() : new Promise(function (res, rej) {
+// The Google Apps Script web app URL goes in config.js. Without it the page runs as a preview (demo-backend.js).
+var API_URL = window.TUTORING_API_URL || '';
+var READY = API_URL ? Promise.resolve() : new Promise(function (res, rej) {
   var s = document.createElement('script');
   s.src = 'demo-backend.js';
   s.onload = function () { window.__demoReady.then(res, rej); };
@@ -142,9 +148,14 @@ var READY = (window.google && google.script && google.script.run) ? Promise.reso
 function api(name) {
   var args = Array.prototype.slice.call(arguments, 1);
   return READY.then(function () {
-    return new Promise(function (res, rej) {
-      var r = google.script.run.withSuccessHandler(res).withFailureHandler(rej);
-      r[name].apply(r, args);
+    if (!API_URL) return window.__demoCall(name, args);
+    return fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fn: name, args: args })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j.ok) throw new Error(j.error);
+      return j.result;
     });
   });
 }
