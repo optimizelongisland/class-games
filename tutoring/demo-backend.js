@@ -138,7 +138,7 @@
     var bar = document.getElementById('demoBar');
     if (bar) {
       bar.className = 'demo';
-      bar.innerHTML = 'Preview only: sign-ups here are saved in this browser, not in Google. Admin passcode: <b>demo</b> <button type="button">Reset preview</button>';
+      bar.innerHTML = 'Preview only: sign-ups here are saved in this browser, not in Google. <button type="button">Reset preview</button>';
       bar.querySelector('button').addEventListener('click', function () {
         Object.keys(localStorage).forEach(function (k) { if (k.indexOf(P) === 0) localStorage.removeItem(k); });
         try { sessionStorage.removeItem('tutorAdminPw'); } catch (e) {}
