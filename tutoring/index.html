@@ -122,6 +122,17 @@
   </section>
 </main>
 
+<div class="overlay" id="notOpen" role="dialog" aria-modal="true" aria-labelledby="notOpenTitle">
+  <div class="panel" style="max-width:520px;margin-top:8vh">
+    <div class="panel-head"><h3 id="notOpenTitle">🚧 Coming Soon!</h3></div>
+    <div class="panel-body" style="text-align:center">
+      <p style="font-size:19px;font-weight:700;color:var(--maroon);margin:4px 0 10px">Peer tutoring sign-ups are not open yet.</p>
+      <p style="font-size:16px;line-height:1.55;color:var(--muted);margin:0">You can look around, but any sign-up you make now will <b>not</b> be saved and you will <b>not</b> get an appointment. Check back soon!</p>
+      <button class="go" id="notOpenOk">OK</button>
+    </div>
+  </div>
+</div>
+
 <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
   <div class="panel">
     <div class="panel-head">
@@ -297,6 +308,11 @@ function submit() {
     go.textContent = 'Sign Me Up';
     load().then(function () { if ($('dates')) renderDates(); });
   });
+}
+
+if (window.TUTORING_NOT_OPEN_YET) {
+  $('notOpen').classList.add('open');
+  $('notOpenOk').addEventListener('click', function () { $('notOpen').classList.remove('open'); });
 }
 
 load();
